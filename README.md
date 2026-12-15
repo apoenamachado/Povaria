@@ -19,7 +19,7 @@ funcionalidade nova entra como módulo, sem precisar refazer o que já existe.
 ## Arquitetura
 
 - `backend/` — Django + PostgreSQL, um app Django por domínio
-  (ritmos, loops, pessoas, grupos, espaços, professores, agenda, escolas,
+  (ritmos, loops, instrumentos, pessoas, grupos, espaços, professores, agenda, escolas,
   loja, parceiros, curadoria). API REST para os clientes.
 - `frontend/` — PWA em React + TypeScript (Vite), focado no celular.
   Depois da validação, o mobile vem em React Native/Expo reaproveitando a
@@ -41,6 +41,27 @@ cp .env.example .env          # ajuste os valores locais
 python manage.py migrate
 python manage.py runserver
 ```
+
+## Admin de cadastros
+
+O Django Admin é a tela de cadastro do Povaria: ritmos (com loops dentro da
+página do ritmo), loops (com os instrumentos/stems dentro da página do
+loop), instrumentos (com links Aprender e Comprar), mestres e mestras,
+grupos, professores e espaços culturais.
+
+```bash
+cd backend
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python manage.py migrate                 # SQLite local, sem instalar nada
+python manage.py loaddata dados_iniciais # 4 ritmos do MVP + instrumentos
+python manage.py createsuperuser         # seu usuário de administração
+python manage.py runserver
+```
+
+Abra http://127.0.0.1:8000/admin/ e entre com o superusuário criado.
+Para usar o PostgreSQL do `docker compose`, defina `USE_POSTGRES=1` antes
+dos comandos de banco.
 
 ## Idealizador
 

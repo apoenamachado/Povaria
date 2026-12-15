@@ -21,6 +21,7 @@ INSTALLED_APPS = [
     "apps.core",
     "apps.ritmos",
     "apps.loops",
+    "apps.instrumentos",
     "apps.pessoas",
     "apps.grupos",
     "apps.espacos",
@@ -80,4 +81,6 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 MEDIA_URL = "media/"
+MEDIA_ROOT = BASE_DIR / "media"
+FIXTURE_DIRS = [BASE_DIR / "fixtures"]
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

@@ -1,0 +1,632 @@
+[
+  {
+    "model": "ritmos.ritmo",
+    "pk": 1,
+    "fields": {
+      "nome": "Jongo",
+      "slug": "jongo",
+      "descricao": "Roda afro-brasileira de canto, dança e tambores, nascida nas fazendas de café do Sudeste.",
+      "historia": "",
+      "territorio": "Vale do Paraíba e litoral do Sudeste",
+      "matriz": "afro",
+      "patrimonio": "Patrimônio imaterial do Brasil (IPHAN, 2005)",
+      "imagem_capa": "",
+      "ordem": 1,
+      "ativo": true,
+      "criado_em": "2026-12-15T12:00:00-03:00",
+      "atualizado_em": "2026-12-15T12:00:00-03:00"
+    }
+  },
+  {
+    "model": "ritmos.ritmo",
+    "pk": 2,
+    "fields": {
+      "nome": "Capoeira Angola",
+      "slug": "capoeira-angola",
+      "descricao": "Capoeira de matriz africana, jogo baixo e ritual, com bateria de berimbaus, atabaque, pandeiros, agogô e reco-reco.",
+      "historia": "",
+      "territorio": "Salvador e Recôncavo Baiano",
+      "matriz": "afro",
+      "patrimonio": "Patrimônio imaterial do Brasil (IPHAN, 2008)",
+      "imagem_capa": "",
+      "ordem": 2,
+      "ativo": true,
+      "criado_em": "2026-12-15T12:00:00-03:00",
+      "atualizado_em": "2026-12-15T12:00:00-03:00"
+    }
+  },
+  {
+    "model": "ritmos.ritmo",
+    "pk": 3,
+    "fields": {
+      "nome": "Samba de Roda",
+      "slug": "samba-de-roda",
+      "descricao": "Samba do Recôncavo Baiano, com viola, pandeiro, prato-e-faca e palmas na roda.",
+      "historia": "",
+      "territorio": "Recôncavo Baiano",
+      "matriz": "afro",
+      "patrimonio": "Patrimônio imaterial do Brasil (IPHAN, 2004)",
+      "imagem_capa": "",
+      "ordem": 3,
+      "ativo": true,
+      "criado_em": "2026-12-15T12:00:00-03:00",
+      "atualizado_em": "2026-12-15T12:00:00-03:00"
+    }
+  },
+  {
+    "model": "ritmos.ritmo",
+    "pk": 4,
+    "fields": {
+      "nome": "Coco",
+      "slug": "coco",
+      "descricao": "Ritmo nordestino de canto responsorial e dança, com zabumba, pandeiro, ganzá e triângulo.",
+      "historia": "",
+      "territorio": "Nordeste (litoral e sertão)",
+      "matriz": "afro-indigena",
+      "patrimonio": "",
+      "imagem_capa": "",
+      "ordem": 4,
+      "ativo": true,
+      "criado_em": "2026-12-15T12:00:00-03:00",
+      "atualizado_em": "2026-12-15T12:00:00-03:00"
+    }
+  },
+  {
+    "model": "instrumentos.instrumento",
+    "pk": 1,
+    "fields": {
+      "nome": "Candongueiro",
+      "slug": "candongueiro",
+      "descricao": "Tambor menor do jongo, que conversa e improvisa sobre a base.",
+      "detalhes": "",
+      "imagem": "",
+      "link_aprender": "",
+      "link_comprar": "",
+      "ordem": 1,
+      "ativo": true,
+      "criado_em": "2026-12-15T12:00:00-03:00",
+      "atualizado_em": "2026-12-15T12:00:00-03:00"
+    }
+  },
+  {
+    "model": "instrumentos.instrumento",
+    "pk": 2,
+    "fields": {
+      "nome": "Caxambu",
+      "slug": "caxambu",
+      "descricao": "Tambor grande do jongo, sustentação grave da roda.",
+      "detalhes": "",
+      "imagem": "",
+      "link_aprender": "",
+      "link_comprar": "",
+      "ordem": 2,
+      "ativo": true,
+      "criado_em": "2026-12-15T12:00:00-03:00",
+      "atualizado_em": "2026-12-15T12:00:00-03:00"
+    }
+  },
+  {
+    "model": "instrumentos.instrumento",
+    "pk": 3,
+    "fields": {
+      "nome": "Tambu",
+      "slug": "tambu",
+      "descricao": "Tambor do jongo paulista, marcação característica do toque.",
+      "detalhes": "",
+      "imagem": "",
+      "link_aprender": "",
+      "link_comprar": "",
+      "ordem": 3,
+      "ativo": true,
+      "criado_em": "2026-12-15T12:00:00-03:00",
+      "atualizado_em": "2026-12-15T12:00:00-03:00"
+    }
+  },
+  {
+    "model": "instrumentos.instrumento",
+    "pk": 4,
+    "fields": {
+      "nome": "Chocalho",
+      "slug": "chocalho",
+      "descricao": "Idiofone que costura o balanço da roda.",
+      "detalhes": "",
+      "imagem": "",
+      "link_aprender": "",
+      "link_comprar": "",
+      "ordem": 4,
+      "ativo": true,
+      "criado_em": "2026-12-15T12:00:00-03:00",
+      "atualizado_em": "2026-12-15T12:00:00-03:00"
+    }
+  },
+  {
+    "model": "instrumentos.instrumento",
+    "pk": 5,
+    "fields": {
+      "nome": "Berimbau",
+      "slug": "berimbau",
+      "descricao": "Arco musical que comanda a roda de capoeira.",
+      "detalhes": "",
+      "imagem": "",
+      "link_aprender": "",
+      "link_comprar": "",
+      "ordem": 5,
+      "ativo": true,
+      "criado_em": "2026-12-15T12:00:00-03:00",
+      "atualizado_em": "2026-12-15T12:00:00-03:00"
+    }
+  },
+  {
+    "model": "instrumentos.instrumento",
+    "pk": 6,
+    "fields": {
+      "nome": "Atabaque",
+      "slug": "atabaque",
+      "descricao": "Tambor alto de mão, presente na capoeira e em várias rodas.",
+      "detalhes": "",
+      "imagem": "",
+      "link_aprender": "",
+      "link_comprar": "",
+      "ordem": 6,
+      "ativo": true,
+      "criado_em": "2026-12-15T12:00:00-03:00",
+      "atualizado_em": "2026-12-15T12:00:00-03:00"
+    }
+  },
+  {
+    "model": "instrumentos.instrumento",
+    "pk": 7,
+    "fields": {
+      "nome": "Pandeiro",
+      "slug": "pandeiro",
+      "descricao": "Percussão de mão presente em quase todas as rodas brasileiras.",
+      "detalhes": "",
+      "imagem": "",
+      "link_aprender": "",
+      "link_comprar": "",
+      "ordem": 7,
+      "ativo": true,
+      "criado_em": "2026-12-15T12:00:00-03:00",
+      "atualizado_em": "2026-12-15T12:00:00-03:00"
+    }
+  },
+  {
+    "model": "instrumentos.instrumento",
+    "pk": 8,
+    "fields": {
+      "nome": "Agogô",
+      "slug": "agogo",
+      "descricao": "Sino duplo de metal que marca o desenho rítmico.",
+      "detalhes": "",
+      "imagem": "",
+      "link_aprender": "",
+      "link_comprar": "",
+      "ordem": 8,
+      "ativo": true,
+      "criado_em": "2026-12-15T12:00:00-03:00",
+      "atualizado_em": "2026-12-15T12:00:00-03:00"
+    }
+  },
+  {
+    "model": "instrumentos.instrumento",
+    "pk": 9,
+    "fields": {
+      "nome": "Reco-reco",
+      "slug": "reco-reco",
+      "descricao": "Idiofone raspado da bateria de capoeira angola.",
+      "detalhes": "",
+      "imagem": "",
+      "link_aprender": "",
+      "link_comprar": "",
+      "ordem": 9,
+      "ativo": true,
+      "criado_em": "2026-12-15T12:00:00-03:00",
+      "atualizado_em": "2026-12-15T12:00:00-03:00"
+    }
+  },
+  {
+    "model": "instrumentos.instrumento",
+    "pk": 10,
+    "fields": {
+      "nome": "Viola machete",
+      "slug": "viola-machete",
+      "descricao": "Viola pequena do samba de roda do Recôncavo.",
+      "detalhes": "",
+      "imagem": "",
+      "link_aprender": "",
+      "link_comprar": "",
+      "ordem": 10,
+      "ativo": true,
+      "criado_em": "2026-12-15T12:00:00-03:00",
+      "atualizado_em": "2026-12-15T12:00:00-03:00"
+    }
+  },
+  {
+    "model": "instrumentos.instrumento",
+    "pk": 11,
+    "fields": {
+      "nome": "Prato-e-faca",
+      "slug": "prato-e-faca",
+      "descricao": "Prato de louça tocado com faca, assinatura do samba de roda.",
+      "detalhes": "",
+      "imagem": "",
+      "link_aprender": "",
+      "link_comprar": "",
+      "ordem": 11,
+      "ativo": true,
+      "criado_em": "2026-12-15T12:00:00-03:00",
+      "atualizado_em": "2026-12-15T12:00:00-03:00"
+    }
+  },
+  {
+    "model": "instrumentos.instrumento",
+    "pk": 12,
+    "fields": {
+      "nome": "Zabumba",
+      "slug": "zabumba",
+      "descricao": "Tambor grave do coco e do forró, tocado com baqueta e bacalhau.",
+      "detalhes": "",
+      "imagem": "",
+      "link_aprender": "",
+      "link_comprar": "",
+      "ordem": 12,
+      "ativo": true,
+      "criado_em": "2026-12-15T12:00:00-03:00",
+      "atualizado_em": "2026-12-15T12:00:00-03:00"
+    }
+  },
+  {
+    "model": "instrumentos.instrumento",
+    "pk": 13,
+    "fields": {
+      "nome": "Ganzá",
+      "slug": "ganza",
+      "descricao": "Chocalho cilíndrico do coco.",
+      "detalhes": "",
+      "imagem": "",
+      "link_aprender": "",
+      "link_comprar": "",
+      "ordem": 13,
+      "ativo": true,
+      "criado_em": "2026-12-15T12:00:00-03:00",
+      "atualizado_em": "2026-12-15T12:00:00-03:00"
+    }
+  },
+  {
+    "model": "instrumentos.instrumento",
+    "pk": 14,
+    "fields": {
+      "nome": "Triângulo",
+      "slug": "triangulo",
+      "descricao": "Idiofone de metal que desenha o contratempo.",
+      "detalhes": "",
+      "imagem": "",
+      "link_aprender": "",
+      "link_comprar": "",
+      "ordem": 14,
+      "ativo": true,
+      "criado_em": "2026-12-15T12:00:00-03:00",
+      "atualizado_em": "2026-12-15T12:00:00-03:00"
+    }
+  },
+  {
+    "model": "loops.loop",
+    "pk": 1,
+    "fields": {
+      "ritmo": 1,
+      "titulo": "Jongo — toque de referência (gravar)",
+      "andamento_bpm": 96,
+      "compasso": "4/4",
+      "variacao": "referência do MVP",
+      "audio_referencia": "",
+      "creditos": "",
+      "ordem": 1,
+      "ativo": true,
+      "criado_em": "2026-12-15T12:00:00-03:00",
+      "atualizado_em": "2026-12-15T12:00:00-03:00"
+    }
+  },
+  {
+    "model": "loops.loop",
+    "pk": 2,
+    "fields": {
+      "ritmo": 2,
+      "titulo": "Capoeira Angola — toque de referência (gravar)",
+      "andamento_bpm": 96,
+      "compasso": "4/4",
+      "variacao": "referência do MVP",
+      "audio_referencia": "",
+      "creditos": "",
+      "ordem": 1,
+      "ativo": true,
+      "criado_em": "2026-12-15T12:00:00-03:00",
+      "atualizado_em": "2026-12-15T12:00:00-03:00"
+    }
+  },
+  {
+    "model": "loops.loop",
+    "pk": 3,
+    "fields": {
+      "ritmo": 3,
+      "titulo": "Samba de Roda — toque de referência (gravar)",
+      "andamento_bpm": 96,
+      "compasso": "4/4",
+      "variacao": "referência do MVP",
+      "audio_referencia": "",
+      "creditos": "",
+      "ordem": 1,
+      "ativo": true,
+      "criado_em": "2026-12-15T12:00:00-03:00",
+      "atualizado_em": "2026-12-15T12:00:00-03:00"
+    }
+  },
+  {
+    "model": "loops.loop",
+    "pk": 4,
+    "fields": {
+      "ritmo": 4,
+      "titulo": "Coco — toque de referência (gravar)",
+      "andamento_bpm": 96,
+      "compasso": "4/4",
+      "variacao": "referência do MVP",
+      "audio_referencia": "",
+      "creditos": "",
+      "ordem": 1,
+      "ativo": true,
+      "criado_em": "2026-12-15T12:00:00-03:00",
+      "atualizado_em": "2026-12-15T12:00:00-03:00"
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 1,
+    "fields": {
+      "loop": 1,
+      "instrumento": 2,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 1,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 2,
+    "fields": {
+      "loop": 1,
+      "instrumento": 1,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 2,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 3,
+    "fields": {
+      "loop": 1,
+      "instrumento": 3,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 3,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 4,
+    "fields": {
+      "loop": 1,
+      "instrumento": 4,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 4,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 5,
+    "fields": {
+      "loop": 2,
+      "instrumento": 5,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 1,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 6,
+    "fields": {
+      "loop": 2,
+      "instrumento": 6,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 2,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 7,
+    "fields": {
+      "loop": 2,
+      "instrumento": 7,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 3,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 8,
+    "fields": {
+      "loop": 2,
+      "instrumento": 8,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 4,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 9,
+    "fields": {
+      "loop": 2,
+      "instrumento": 9,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 5,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 10,
+    "fields": {
+      "loop": 3,
+      "instrumento": 10,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 1,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 11,
+    "fields": {
+      "loop": 3,
+      "instrumento": 7,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 2,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 12,
+    "fields": {
+      "loop": 3,
+      "instrumento": 11,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 3,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 13,
+    "fields": {
+      "loop": 3,
+      "instrumento": 6,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 4,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 14,
+    "fields": {
+      "loop": 3,
+      "instrumento": 4,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 5,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 15,
+    "fields": {
+      "loop": 4,
+      "instrumento": 12,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 1,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 16,
+    "fields": {
+      "loop": 4,
+      "instrumento": 7,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 2,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 17,
+    "fields": {
+      "loop": 4,
+      "instrumento": 13,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 3,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 18,
+    "fields": {
+      "loop": 4,
+      "instrumento": 14,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 4,
+      "ativo": true
+    }
+  }
+]
