@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Povaria">
+  <rect width="512" height="512" rx="96" fill="#7a3b12"/>
+  <!-- Atabaque estilizado: corpo, cordas de tensão e couro -->
+  <ellipse cx="256" cy="128" rx="118" ry="34" fill="#f3e2c7"/>
+  <path d="M138 128 L176 408 Q256 448 336 408 L374 128 Q256 164 138 128 Z" fill="#a85a24"/>
+  <path d="M150 168 L362 168 M164 252 L348 252 M176 336 L336 336" stroke="#5d2c0d" stroke-width="14" stroke-linecap="round"/>
+  <path d="M168 168 L196 336 M256 176 L256 344 M344 168 L316 336" stroke="#5d2c0d" stroke-width="10" stroke-linecap="round" opacity="0.65"/>
+  <ellipse cx="256" cy="128" rx="118" ry="34" fill="none" stroke="#5d2c0d" stroke-width="12"/>
+</svg>

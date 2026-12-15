@@ -1,0 +1,10 @@
+{
+  "description": "PWA offline-first do App Povaria em JavaScript puro, sem dependências e sem etapa de build. Este package.json só declara os módulos ES e os comandos de teste/servidor local; a stack React + TypeScript + Vite entra depois reaproveitando service worker, camada de dados e botão offline.",
+  "name": "povaria-frontend",
+  "private": true,
+  "scripts": {
+    "serve": "python3 -m http.server 8000",
+    "test": "node --test \"testes/*.test.mjs\""
+  },
+  "type": "module"
+}

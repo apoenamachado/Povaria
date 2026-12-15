@@ -21,3 +21,7 @@ dist/
 .idea/
 .vscode/
 *.swp
+
+# Pacote de dados consolidado (gerado por consolidar_dados)
+backend/pacote_dados/
+backend/pacote_dados.zip

@@ -82,5 +82,9 @@ USE_TZ = True
 STATIC_URL = "static/"
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+# Pacote de dados offline-first gerado por `manage.py consolidar_dados`
+# (catalogo.json + manifesto.json + midia/; o zip fica ao lado da pasta).
+# Servido publicamente em api/pacote/. Não versionar: é artefato gerado.
+PACOTE_DADOS_DIR = Path(os.environ.get("PACOTE_DADOS_DIR", BASE_DIR / "pacote_dados"))
 FIXTURE_DIRS = [BASE_DIR / "fixtures"]
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

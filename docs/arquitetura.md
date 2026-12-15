@@ -19,6 +19,12 @@ culturais. MVP: jongo, capoeira angola, samba de roda e coco.
 - **Interface simples e minimalista.** A tela do loop mostra só o mixer e o
   toque. **Aprender** e **Comprar** aparecem apenas dentro do detalhe de
   cada instrumento.
+- **Offline-first desde o início.** Os cadastros são consolidados antes de
+  publicar num pacote versionado (`catalogo.json` + manifesto com SHA-256
+  de cada mídia + zip), servido em `/api/pacote/`. O PWA guarda catálogo e
+  mídias no aparelho (service worker, IndexedDB, Cache Storage), lê local
+  primeiro e só baixa o que mudou. Botão **Navegar offline** baixa o pacote
+  e liga a navegação 100% local. Ver `docs/offline-first.md`.
 - **Mídia:** stems de áudio servidos via armazenamento de objetos + CDN;
   cada loop creditado a quem tocou, com consentimento registrado.
 - **Ética e direitos:** mestres, mestras e comunidades nomeados e

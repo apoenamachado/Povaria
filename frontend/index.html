@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#7a3b12">
+  <meta name="description" content="Povaria — catálogo de ritmos da cultura popular brasileira, com loops tocáveis e navegação offline.">
+  <title>Povaria</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="src/shared/styles.css">
+  <!-- Para usar uma API em outra origem, descomente e ajuste:
+  <script>window.POVARIA_API_BASE = "http://localhost:8000";</script>
+  -->
+</head>
+<body>
+  <header class="topo">
+    <div class="topo-linha">
+      <h1><a href="#/">Povaria</a></h1>
+      <span id="selo-offline" class="selo" hidden>Offline</span>
+    </div>
+    <p class="subtitulo">Ritmos da cultura popular brasileira</p>
+
+    <div class="painel-offline">
+      <button type="button" id="botao-offline" class="botao-offline" aria-pressed="false">
+        Navegar offline
+      </button>
+      <p id="estado-linha" class="estado" role="status">Carregando…</p>
+
+      <div id="progresso" hidden>
+        <progress id="progresso-barra" max="100" value="0"></progress>
+        <p id="progresso-texto" class="estado"></p>
+        <button type="button" id="botao-cancelar" class="botao-secundario">Cancelar download</button>
+      </div>
+
+      <div id="atualizacao" class="atualizacao" hidden>
+        <p id="atualizacao-texto"></p>
+        <button type="button" id="botao-atualizar" class="botao-secundario">Atualizar agora</button>
+      </div>
+
+      <div id="selecao" hidden>
+        <p><strong>Quais ritmos baixar?</strong><br>
+        <span class="meta">Baixa o catálogo e os áudios e imagens dos ritmos
+        marcados, para navegar sem internet. O que já está no aparelho não
+        é baixado de novo.</span></p>
+        <label class="selecao-todos">
+          <input type="checkbox" id="selecao-todos" checked> Todos os ritmos
+        </label>
+        <ul id="selecao-lista" class="selecao-lista"></ul>
+        <p id="selecao-estimativa" class="estado"></p>
+        <div class="selecao-acoes">
+          <button type="button" id="botao-baixar" class="botao-offline">Baixar e ativar</button>
+          <button type="button" id="botao-fechar-selecao" class="botao-secundario">Agora não</button>
+        </div>
+      </div>
+
+      <p class="acoes-menores">
+        <button type="button" id="botao-gerenciar" class="botao-texto" hidden>Gerenciar download</button>
+        <button type="button" id="botao-verificar" class="botao-texto" hidden>Verificar atualização</button>
+      </p>
+      <p id="mensagem" class="mensagem" role="alert" hidden></p>
+    </div>
+  </header>
+
+  <main id="conteudo" class="conteudo">
+    <p class="aviso">Carregando o catálogo…</p>
+  </main>
+
+  <footer class="rodape">
+    <p>Povaria — cultura popular brasileira, no bolso e sem depender de sinal.</p>
+  </footer>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

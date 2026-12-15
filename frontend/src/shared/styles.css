@@ -1,0 +1,209 @@
+/* Povaria — interface simples e minimalista, pensada para o celular. */
+
+:root {
+  --fundo: #fdf8f1;
+  --texto: #2b1a10;
+  --meta: #7c6a5c;
+  --destaque: #7a3b12;
+  --destaque-texto: #fff7ec;
+  --borda: #e6d9c8;
+  --cartao: #ffffff;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.5;
+}
+
+a { color: var(--destaque); }
+
+.topo, .conteudo, .rodape {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.topo-linha {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.topo h1 { margin: 0; font-size: 2rem; letter-spacing: 0.02em; }
+.topo h1 a { color: inherit; text-decoration: none; }
+.subtitulo { margin: 0.15rem 0 1rem; color: var(--meta); }
+
+.selo {
+  background: var(--destaque);
+  color: var(--destaque-texto);
+  border-radius: 999px;
+  padding: 0.15rem 0.7rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.painel-offline {
+  border: 1px solid var(--borda);
+  border-radius: 0.9rem;
+  background: var(--cartao);
+  padding: 1rem;
+}
+
+.botao-offline {
+  display: block;
+  width: 100%;
+  padding: 0.9rem 1rem;
+  border: 0;
+  border-radius: 0.7rem;
+  background: var(--destaque);
+  color: var(--destaque-texto);
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.botao-offline[aria-pressed="true"] {
+  background: var(--texto);
+}
+.botao-offline:disabled { opacity: 0.55; cursor: wait; }
+
+.botao-secundario, .botao-principal {
+  display: inline-block;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--destaque);
+  border-radius: 0.6rem;
+  background: transparent;
+  color: var(--destaque);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.botao-principal {
+  background: var(--destaque);
+  color: var(--destaque-texto);
+}
+
+.botao-texto {
+  border: 0;
+  background: none;
+  padding: 0.25rem 0.5rem 0.25rem 0;
+  color: var(--destaque);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.estado, .meta { color: var(--meta); font-size: 0.92rem; }
+.mensagem { color: #9c1c1c; font-weight: 600; }
+.aviso { color: var(--meta); }
+
+#progresso progress { width: 100%; height: 1.1rem; }
+
+.atualizacao {
+  border-top: 1px solid var(--borda);
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+}
+
+.selecao-lista { list-style: none; margin: 0.5rem 0; padding: 0; }
+.selecao-lista li { padding: 0.35rem 0; border-bottom: 1px solid var(--borda); }
+.selecao-lista label, .selecao-todos {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  cursor: pointer;
+}
+.selecao-lista input, .selecao-todos input { width: 1.15rem; height: 1.15rem; }
+.selecao-acoes { display: grid; gap: 0.5rem; margin-top: 0.75rem; }
+.acoes-menores { margin: 0.5rem 0 0; }
+
+.busca input {
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--borda);
+  border-radius: 0.6rem;
+  font: inherit;
+  background: var(--cartao);
+}
+
+.cartoes {
+  list-style: none;
+  margin: 1rem 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+.cartao a {
+  display: grid;
+  gap: 0.2rem;
+  padding: 1rem;
+  border: 1px solid var(--borda);
+  border-radius: 0.9rem;
+  background: var(--cartao);
+  color: inherit;
+  text-decoration: none;
+}
+.cartao strong { font-size: 1.2rem; }
+.cartao .resumo { color: var(--meta); }
+.cartao-midia img, .foto img {
+  width: 100%;
+  max-height: 16rem;
+  object-fit: cover;
+  border-radius: 0.6rem;
+  display: block;
+}
+.cartao-midia [data-midia-aviso], .foto [data-midia-aviso] {
+  color: var(--meta);
+  font-size: 0.9rem;
+}
+.foto { display: block; margin: 0.75rem 0; }
+
+.lista-simples { list-style: none; padding: 0; }
+.lista-simples li {
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--borda);
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.player {
+  border: 1px solid var(--borda);
+  border-radius: 0.9rem;
+  background: var(--cartao);
+  padding: 1rem;
+  margin: 0.75rem 0;
+}
+.stems { list-style: none; padding: 0; margin: 0.75rem 0 0; }
+.stem { padding: 0.7rem 0; border-top: 1px solid var(--borda); }
+.stem-cabeca { display: flex; gap: 0.6rem; align-items: baseline; flex-wrap: wrap; }
+.stem-cabeca a { font-weight: 700; }
+.stem-controles {
+  display: flex;
+  gap: 1.25rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 0.4rem;
+}
+.stem-controles input[type="range"] { vertical-align: middle; }
+.mix audio { width: 100%; }
+
+.acoes-instrumento { display: flex; gap: 0.75rem; flex-wrap: wrap; margin: 1rem 0 0.5rem; }
+
+.rodape { color: var(--meta); font-size: 0.9rem; }
+
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

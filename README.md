@@ -21,7 +21,9 @@ funcionalidade nova entra como módulo, sem precisar refazer o que já existe.
 - `backend/` — Django + PostgreSQL, um app Django por domínio
   (ritmos, loops, instrumentos, pessoas, grupos, espaços, professores, agenda, escolas,
   loja, parceiros, curadoria). API REST para os clientes.
-- `frontend/` — PWA em React + TypeScript (Vite), focado no celular.
+- `frontend/` — PWA focado no celular, offline-first (service worker,
+  IndexedDB, botão Navegar offline), em JavaScript puro sem build nesta
+  base; a evolução para React + TypeScript (Vite) reaproveita essa camada.
   Depois da validação, o mobile vem em React Native/Expo reaproveitando a
   mesma API e a mesma linguagem.
 - `docs/` — decisões de arquitetura e produto.
@@ -29,6 +31,23 @@ funcionalidade nova entra como módulo, sem precisar refazer o que já existe.
 Princípios de interface: simples e minimalista. Na tela do loop, só o mixer
 e o toque. Os links **Aprender** e **Comprar** aparecem apenas dentro do
 detalhe de cada instrumento, quando o usuário pede.
+
+## Offline-first
+
+O Povaria funciona offline-first desde o início: catálogo, página do ritmo
+e player leem primeiro dos dados guardados no aparelho, e áudio/imagem
+baixados uma vez não trafegam de novo. Antes de publicar, os cadastros são
+consolidados num pacote versionado:
+
+```bash
+cd backend
+python manage.py consolidar_dados   # catalogo.json + manifesto + mídias + zip
+```
+
+No app, o botão **Navegar offline** baixa esse pacote (com progresso e
+tamanho) e liga a navegação 100% local; atualizações baixam só o que mudou,
+conferido pelo SHA-256 de cada mídia. Detalhes em
+[`docs/offline-first.md`](docs/offline-first.md).
 
 ## Como rodar (desenvolvimento)
 
