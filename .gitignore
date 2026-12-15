@@ -1,11 +1,22 @@
-notes.md
-.vscode
-# pycache
-*__pycache__
-pages/__pycache__/
-core/__pycache__/
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Django
+*.log
+staticfiles/
 media/
-static/
-users/__pycache__/
-db.sqlite3
-*.pyc
+
+# Node / frontend
+node_modules/
+dist/
+.env.local
+
+# Sistema e editores
+.DS_Store
+.idea/
+.vscode/
+*.swp
