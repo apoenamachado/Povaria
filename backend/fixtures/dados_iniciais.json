@@ -125,7 +125,7 @@
       "slug": "toque-angola",
       "descricao": "O toque da capoeira angola: berimbau, atabaque, pandeiro, agogô e reco-reco.",
       "historia": "",
-      "ordem": 1,
+      "ordem": 2,
       "ativo": true,
       "criado_em": "2026-12-18T03:49:00-03:00",
       "atualizado_em": "2026-12-18T03:49:00-03:00"
@@ -140,7 +140,7 @@
       "slug": "toque-cavalaria",
       "descricao": "Variação de exemplo: loop de teste sintetizado até a gravação própria.",
       "historia": "",
-      "ordem": 2,
+      "ordem": 3,
       "ativo": true,
       "criado_em": "2026-12-18T03:49:00-03:00",
       "atualizado_em": "2026-12-18T03:49:00-03:00"
@@ -155,7 +155,7 @@
       "slug": "toque-iuna",
       "descricao": "Variação de exemplo: loop de teste sintetizado até a gravação própria.",
       "historia": "",
-      "ordem": 3,
+      "ordem": 4,
       "ativo": true,
       "criado_em": "2026-12-18T03:49:00-03:00",
       "atualizado_em": "2026-12-18T03:49:00-03:00"
@@ -170,7 +170,7 @@
       "slug": "toque-sao-bento",
       "descricao": "Variação de exemplo: loop de teste sintetizado até a gravação própria.",
       "historia": "",
-      "ordem": 4,
+      "ordem": 5,
       "ativo": true,
       "criado_em": "2026-12-18T03:49:00-03:00",
       "atualizado_em": "2026-12-18T03:49:00-03:00"
@@ -1068,7 +1068,7 @@
       "slug": "regional",
       "descricao": "Capoeira Regional com berimbau, atabaque, pandeiro e agogô reais, extraídos de reel de André Hosoi (@hosoi_music) — provisório, até a gravação própria. Crédito: André Hosoi (@hosoi_music).",
       "historia": "",
-      "ordem": 5,
+      "ordem": 1,
       "ativo": true,
       "criado_em": "2026-12-18T12:22:00-03:00",
       "atualizado_em": "2026-12-18T12:22:00-03:00"

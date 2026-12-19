@@ -76,8 +76,19 @@ export function ligarPerfil(raiz) {
 // principal, logo após "Sobre", com tela própria desde a v0.11).
 // A cada versão nova, acrescente um item NO TOPO da lista e atualize
 // VERSAO_ATUAL — a tela Versão monta a lista a partir daqui.
-export const VERSAO_ATUAL = "0.35-teste";
+export const VERSAO_ATUAL = "0.36-teste";
 export const ATUALIZACOES = [
+  {
+    versao: "0.36-teste",
+    itens: [
+      "Loja com lojas reais cadastradas a partir de dados públicos: Instituto Tambor, Contemporânea Musical, Busca Longe Instrumentos (com preços conferidos no site) e Instrumentos Pilado — cada uma com mini página como mini site (capa, sobre, produtos e link para a loja), também no Comprar de cada instrumento. Não são parcerias confirmadas: preços e disponibilidade se conferem na loja",
+      "A mini página do profissional que ensina também virou mini site, com capa e sobre — profissionais seguem de exemplo, marcados, até os cadastros reais",
+      "Limpeza dos dados: Jongo do Tamandaré e Regional são os primeiros das listas dos seus ritmos e perderam o selo Exemplo, porque os áudios são reais (provisórios, com o crédito do André Hosoi mantido nos dados da Regional)",
+      "Informações de cada ritmo completadas a partir da Wikipedia — descrição, história, território, patrimônio, mestres e grupos, com a fonte indicada no Detalhe do Ritmo",
+      "Detalhe do instrumento sem o tópico Sobre o loop, que tinha entrado errado",
+      "Ícone do instalador novo: opção Branco quente escolhida, em todos os tamanhos do Android com respiro de máscara segura",
+    ],
+  },
   {
     versao: "0.35-teste",
     itens: [
@@ -519,12 +530,12 @@ const AJUDA_VIDEOS = [
 ];
 const AJUDA_INSTRUMENTOS = [
   ["A lista", "Todos os instrumentos do catálogo, com busca para filtrar. Toque num instrumento para abrir o detalhe dele."],
-  ["Detalhe do instrumento", "Sobre o Instrumento conta o que ele é; Onde aparece lista os ritmos e variações em que ele toca — tocar numa linha leva ao loop daquela variação. O quadro Sobre o loop mostra, para cada loop dele, a quantidade de ciclos do loop (1 ciclo por volta, com BPM e compasso) e o ciclo atual: tocando, parado no último ciclo com o total de ciclos completos, ou ainda não tocou nesta abertura."],
+  ["Detalhe do instrumento", "Sobre o Instrumento conta o que ele é; Onde aparece lista os ritmos e variações em que ele toca — tocar numa linha leva ao loop daquela variação."],
   ["Aprender e Comprar", "Quem ensina e quem vende ou fabrica, com mini perfil e mini loja ao tocar. Registros com selo Exemplo são só para visualização."],
 ];
 const AJUDA_LOJA = [
-  ["A Loja", "Reúne todos os cadastros de venda e construção de instrumentos e de onde aprender, de todos os instrumentos, em cards menores, 3 por linha, com foto, nome e valor, busca e filtro Tudo/Comprar/Aprender."],
-  ["Produto e serviço", "Tocando num card você abre a página de detalhes, com fotos, valor, descrição e dados — e de lá vai à mini loja, ao mini perfil e ao instrumento."],
+  ["A Loja", "Reúne as lojas reais cadastradas a partir de dados públicos — Instituto Tambor, Contemporânea Musical, Busca Longe e Instrumentos Pilado, cada uma com mini página como mini site — e todos os cadastros de venda, construção e onde aprender, em cards menores, 3 por linha, com busca e filtro Tudo/Comprar/Aprender. Loja cadastrada não é parceria confirmada: preço e disponibilidade se conferem na loja."],
+  ["Produto e serviço", "Tocando num card você abre a página de detalhes, com fotos, valor, descrição e dados — e de lá vai à mini página da loja ou do profissional, como mini site, e ao instrumento."],
   ["Exemplos", "Registros com o selo Exemplo e valor de exemplo são só para visualização, até os cadastros reais entrarem."],
 ];
 const CONTEUDO_AJUDA = {
@@ -651,7 +662,7 @@ function passosTour({ ritmoSlug, instrumentoSlug } = {}) {
     { rota: "#/meus-arquivos", seletor: ".meus-arquivos", titulo: "Meus Arquivos", texto: "Áudios exportados e vídeos gravados com o loop ficam aqui, neste aparelho, em cards com capa e duração, em duas abas e com busca simples.", trecho: "meus-arquivos" },
     { rota: "#/meus-arquivos", seletor: "[data-arquivos-aba]", titulo: "Áudios e Vídeos", texto: "Alterne entre as abas Áudios e Vídeos; no ícone ⋮ de cada arquivo ficam ouvir ou assistir, renomear, compartilhar e excluir ou apagar.", trecho: "meus-arquivos" },
     { rota: "#/instrumentos", seletor: ".lista-instrumentos", titulo: "Instrumentos", texto: "Todos os instrumentos do catálogo. Toque num deles para ver o que é, onde aparece e onde aprender ou comprar.", trecho: "instrumentos" },
-    { rota: rotaInstrumento, seletor: "[data-sobre-instrumento]", titulo: "Sobre o Instrumento", texto: "No detalhe, este painel conta o que é o instrumento. Logo abaixo, Onde aparece lista os ritmos e variações em que ele toca, e o quadro Sobre o loop mostra a quantidade de ciclos de cada loop e o ciclo atual.", trecho: "instrumento" },
+    { rota: rotaInstrumento, seletor: "[data-sobre-instrumento]", titulo: "Sobre o Instrumento", texto: "No detalhe, este painel conta o que é o instrumento. Logo abaixo, Onde aparece lista os ritmos e variações em que ele toca.", trecho: "instrumento" },
     { rota: rotaInstrumento, seletor: "[data-aprender]", titulo: "Aprender", texto: "Quem ensina este instrumento: profissionais e locais, com mini perfil ao tocar.", trecho: "instrumento" },
     { rota: rotaInstrumento, seletor: "[data-comprar]", titulo: "Comprar", texto: "Quem vende ou fabrica: lojas e artesãos, com mini loja ao tocar. Bom toque!", trecho: "instrumento" },
   ].filter((passo) => passo.rota);

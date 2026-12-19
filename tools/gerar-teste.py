@@ -200,6 +200,142 @@ for instrumento in catalogo["instrumentos"]:
     ]
 
 
+# --- Lojas reais enviadas por Apoena (2026-12-19) ---
+# Dados públicos conferidos nos links enviados e em busca pública
+# em 2026-12-19. Ele enviará propostas comerciais a essas lojas:
+# NÃO são parceiras confirmadas. Preço só onde o site mostra
+# (Busca Longe); nas outras, "consultar na loja". Sem contato
+# inventado: contato só o público do site da Busca Longe.
+# Instituto Tambor: site não entregou texto legível na conferência;
+# dados de busca pública (fundado em 2008 por Luiz Poeira, Vila
+# Sônia/SP, fabricação artesanal, cursos e acervo de tambores).
+# Instrumentos Pilado: só o perfil do Instagram foi enviado; busca
+# pública indica loja de instrumentos musicais em Planaltina/DF,
+# sem produtos/preços públicos conferidos.
+catalogo["lojas"] = [
+    {"slug": "instituto-tambor", "nome": "Instituto Tambor", "real": True,
+     "descricao": "Fabricação artesanal de instrumentos de percussão, cursos de percussão afro-brasileira e acervo de tambores brasileiros, africanos e indígenas.",
+     "detalhes": "Fundado em 2008 por Luiz Poeira, referência na construção artesanal de tambores sob encomenda, peça a peça, e em práticas educativas que conectam música, ancestralidade e memória.",
+     "cidade": "São Paulo", "uf": "SP", "contato": "", "imagem": None,
+     "url": "https://www.institutotambor.com.br/",
+     "instrumentos": ["candongueiro", "caxambu", "tambu", "atabaque", "zabumba"],
+     "produtos": [
+         {"nome": "Tambores artesanais sob encomenda", "preco": "Consultar na loja",
+          "descricao": "Tambores feitos um a um, sob medida para cada músico."},
+         {"nome": "Cursos de percussão afro-brasileira", "preco": "Consultar na loja",
+          "descricao": "Cursos online e presenciais, segundo a divulgação do Instituto."},
+     ]},
+    {"slug": "contemporanea-musical", "nome": "Contemporânea Musical", "real": True,
+     "descricao": "Empresa de percussão com linhas próprias de instrumentos e peles, catálogo e rede de onde comprar.",
+     "detalhes": "O site apresenta a Contemporânea como a maior empresa de percussão da América Latina, com linhas de instrumentos, estilos musicais, peles, catálogo e loja própria.",
+     "cidade": "", "uf": "", "contato": "", "imagem": None,
+     "url": "https://contemporaneamusical.com.br/",
+     "instrumentos": ["pandeiro", "atabaque", "agogo", "reco-reco", "ganza", "triangulo", "zabumba", "chocalho"],
+     "produtos": [
+         {"nome": "Pandeiro Contemporânea", "preco": "Consultar na loja",
+          "descricao": "Linha de pandeiros da marca; modelos e preços no site."},
+         {"nome": "Instrumentos de percussão e peles", "preco": "Consultar na loja",
+          "descricao": "Catálogo completo de instrumentos e peles no site da empresa."},
+     ]},
+    {"slug": "busca-longe", "nome": "Busca Longe Instrumentos", "real": True,
+     "descricao": "Instrumentos profissionais para capoeira e percussão, de fabricação própria: atabaques, berimbau, agogô, pandeiro, reco-reco, alfaias, capas e acessórios.",
+     "detalhes": "Loja em Santana, São Paulo, aberta de segunda a sexta, das 9h às 18h, segundo o site. Preços abaixo conferidos na página inicial em 19/12/2026 e podem mudar.",
+     "cidade": "São Paulo", "uf": "SP",
+     "contato": "Telefone (11) 3796-7982 · WhatsApp (11) 98439-6918 · buscalonge@gmail.com",
+     "imagem": None, "url": "https://www.buscalonge.com/",
+     "instrumentos": ["atabaque", "berimbau", "agogo", "pandeiro", "reco-reco"],
+     "produtos": [
+         {"nome": "Agogô de Castanha", "preco": "R$ 145,00",
+          "descricao": "Agogô de castanha da fabricação da loja."},
+         {"nome": "Atabaque tradicional pequeno (75 cm)", "preco": "R$ 1.090,00",
+          "descricao": "Atabaque tradicional pequeno, ideal para tocar sentado, segundo o site."},
+         {"nome": "Atabaque tradicional de corda com afinação em cunha", "preco": "R$ 1.200,00",
+          "descricao": "Atabaque tradicional de corda, afinação em cunha."},
+         {"nome": "Caxixi duplo", "preco": "R$ 210,00",
+          "descricao": "Caxixi duplo para a bateria da capoeira."},
+     ]},
+    {"slug": "instrumentos-pilado", "nome": "Instrumentos Pilado", "real": True,
+     "descricao": "Loja de instrumentos musicais em Planaltina, no Distrito Federal, com perfil no Instagram.",
+     "detalhes": "Cadastro a partir do perfil enviado: produtos, preços e encomendas devem ser consultados direto no perfil da loja.",
+     "cidade": "Planaltina", "uf": "DF", "contato": "@instrumentos_pilado no Instagram",
+     "imagem": None, "url": "https://www.instagram.com/instrumentos_pilado",
+     "instrumentos": [],
+     "produtos": [
+         {"nome": "Instrumentos musicais", "preco": "Consultar na loja",
+          "descricao": "Confira os instrumentos disponíveis no perfil da loja."},
+     ]},
+]
+
+# --- Informações dos ritmos completadas da Wikipedia (2026-12-19) ---
+# Fontes: pt.wikipedia.org/wiki/Jongo, en.wikipedia.org/wiki/
+# Capoeira_Angola, pt.wikipedia.org/wiki/Samba_de_roda e
+# pt.wikipedia.org/wiki/Coco_(dança). Textos resumidos com as
+# próprias palavras; mestres/grupos só os que a fonte sustenta.
+_INFO_RITMOS = {
+    "jongo": {
+        "descricao": "Dança afro-brasileira do Sudeste, também chamada caxambu, corimá, tambu ou batuque: roda com tambores consagrados, cantos em pontos de desafio e um casal dançando no centro.",
+        "historia": "Trazido por africanos bantus escravizados, o jongo se formou nas fazendas de café do Vale do Paraíba e do Sudeste, com pontos cantados em metáfora e desafio entre jongueiros. A roda, com um casal ao centro e a umbigada, guarda símbolos de ancestralidade: o fogo afina os tambores e ilumina os antepassados. No Rio, o Morro da Serrinha virou referência, com o Jongo da Serrinha e Mestre Darcy levando a dança a palcos e oficinas a partir dos anos 1970. O jongo influenciou a formação do samba carioca e foi registrado como Patrimônio Cultural Imaterial do Brasil pelo IPHAN.",
+        "territorio": "Vale do Paraíba e Sudeste (RJ, SP, MG e ES)",
+        "patrimonio": "Patrimônio Cultural Imaterial do Brasil (IPHAN)",
+        "fonte": "Wikipedia — Jongo", "fonte_url": "https://pt.wikipedia.org/wiki/Jongo",
+    },
+    "capoeira-angola": {
+        "descricao": "Estilo tradicional da capoeira, jogo baixo, lento e ritual, comandado pela bateria de berimbaus, atabaque, pandeiros, agogô e reco-reco.",
+        "historia": "A capoeira angola guarda as formas mais antigas do jogo, de matriz africana. Mestre Pastinha (Vicente Ferreira Pastinha, 1889–1981) organizou e preservou essa tradição em Salvador: em 1941 assumiu o centro que viraria o Centro Esportivo de Capoeira Angola, formalizou a bateria e formou discípulos como Mestre João Grande e Mestre João Pequeno. Do outro lado, Mestre Bimba criou a Capoeira Regional, mais atlética — os dois estilos seguem como as grandes tradições da capoeira.",
+        "territorio": "Salvador e Recôncavo Baiano, espalhada pelo Brasil e pelo mundo",
+        "patrimonio": "Patrimônio imaterial do Brasil (IPHAN, 2008)",
+        "fonte": "Wikipedia — Capoeira Angola", "fonte_url": "https://en.wikipedia.org/wiki/Capoeira_Angola",
+    },
+    "samba-de-roda": {
+        "descricao": "Forma ancestral do samba, nascida no Recôncavo Baiano: uma pessoa samba no meio da roda enquanto o grupo canta, bate palmas e toca prato-e-faca, pandeiro, ganzá e viola.",
+        "historia": "Com primeiros registros na década de 1860 e elementos desde o século XVII, o samba de roda é matriz do samba urbano carioca e do samba rural baiano. Divide-se em samba chula, em que a dança começa depois da poesia cantada, e samba corrido, em que todos sambam com canto alternado entre solistas e coro. Ligado ao culto aos orixás e caboclos e à capoeira, foi registrado como patrimônio imaterial pelo IPHAN em 2005 e reconhecido pela UNESCO como obra-prima do patrimônio oral e imaterial da humanidade. Dona Edith do Prato, de Santo Amaro, é nome histórico do prato-e-faca.",
+        "territorio": "Recôncavo Baiano (BA)",
+        "patrimonio": "Patrimônio imaterial do Brasil (IPHAN, 2005) e da humanidade (UNESCO)",
+        "fonte": "Wikipedia — Samba de roda", "fonte_url": "https://pt.wikipedia.org/wiki/Samba_de_roda",
+    },
+    "coco": {
+        "descricao": "Manifestação do litoral e do sertão nordestino, com canto, poesia, dança de roda e sapateado de tamancos marcando a cadência, ao som de ganzá, pandeiro, triângulo e bombo.",
+        "historia": "O coco nasceu no século XVIII nos engenhos de açúcar da antiga Capitania de Pernambuco — hoje Pernambuco, Alagoas e Paraíba — do encontro do batuque angolano-conguense com bailados indígenas. Dançado em pares, fileiras ou círculos nas festas populares, o repicar dos tamancos imita o barulho do coco sendo quebrado e funciona quase como um quinto instrumento, junto das palmas. Na Paraíba, grupos como o Coco de Roda Novo Quilombo mantêm a brincadeira com bombo, caixa, ganzá e triângulo.",
+        "territorio": "Litoral e sertão do Nordeste (PE, AL, PB e vizinhanças)",
+        "patrimonio": "",
+        "fonte": "Wikipedia — Coco (dança)", "fonte_url": "https://pt.wikipedia.org/wiki/Coco_(dan%C3%A7a)",
+    },
+}
+for _ritmo in catalogo["ritmos"]:
+    _info = _INFO_RITMOS.get(_ritmo["slug"])
+    if _info:
+        _ritmo.update(_info)
+
+catalogo["pessoas"] += [
+    {"slug": "mestre-darcy", "nome": "Mestre Darcy",
+     "descricao": "Darcy Monteiro, do Morro da Serrinha (RJ), dedicou-se a partir dos anos 1970 à difusão e recriação do jongo em palcos, centros culturais e oficinas.",
+     "cidade": "Rio de Janeiro", "uf": "RJ", "ritmos": ["jongo"], "ordem": 2, "imagem": None, "contato": ""},
+    {"slug": "mestre-pastinha", "nome": "Mestre Pastinha",
+     "descricao": "Vicente Ferreira Pastinha (1889–1981), codificador da capoeira angola e fundador do Centro Esportivo de Capoeira Angola, em Salvador.",
+     "cidade": "Salvador", "uf": "BA", "ritmos": ["capoeira-angola"], "ordem": 1, "imagem": None, "contato": ""},
+    {"slug": "mestre-bimba", "nome": "Mestre Bimba",
+     "descricao": "Criador da Capoeira Regional, o outro grande estilo da capoeira, ao lado da angola de Mestre Pastinha.",
+     "cidade": "Salvador", "uf": "BA", "ritmos": ["capoeira-angola"], "ordem": 2, "imagem": None, "contato": ""},
+    {"slug": "dona-edith-do-prato", "nome": "Dona Edith do Prato",
+     "descricao": "Nome histórico do samba de roda de Santo Amaro (BA), conhecida por tocar batendo a faca no prato.",
+     "cidade": "Santo Amaro", "uf": "BA", "ritmos": ["samba-de-roda"], "ordem": 1, "imagem": None, "contato": ""},
+]
+catalogo["grupos"] += [
+    {"slug": "jongo-da-serrinha", "nome": "Jongo da Serrinha",
+     "descricao": "Comunidade jongueira do Morro da Serrinha, no Rio de Janeiro, referência histórica do jongo.",
+     "cidade": "Rio de Janeiro", "uf": "RJ", "ritmos": ["jongo"], "ordem": 2, "imagem": None, "contato": ""},
+    {"slug": "centro-esportivo-capoeira-angola", "nome": "Centro Esportivo de Capoeira Angola",
+     "descricao": "Escola de Mestre Pastinha em Salvador, marco da organização e preservação da capoeira angola.",
+     "cidade": "Salvador", "uf": "BA", "ritmos": ["capoeira-angola"], "ordem": 1, "imagem": None, "contato": ""},
+    {"slug": "vozes-da-purificacao", "nome": "Vozes da Purificação",
+     "descricao": "Coral que gravou sambas de roda com Dona Edith do Prato, em sua maioria de domínio público.",
+     "cidade": "Santo Amaro", "uf": "BA", "ritmos": ["samba-de-roda"], "ordem": 1, "imagem": None, "contato": ""},
+    {"slug": "coco-novo-quilombo", "nome": "Coco de Roda Novo Quilombo",
+     "descricao": "Grupo paraibano de coco de roda, com bombo, caixa e ganzá — em algumas regiões, também triângulo.",
+     "cidade": "", "uf": "PB", "ritmos": ["coco"], "ordem": 1, "imagem": None, "contato": ""},
+]
+
+
 # --- Ritmo -> Variação -> Loop (v0.17) ---
 # Decisão do Apoena: um ritmo com variações/toques dentro, não um
 # ritmo por toque. O loop atual de cada ritmo vira a variação
@@ -219,19 +355,19 @@ catalogo["variacoes"] = [
      "historia": "", "ordem": 3, "exemplo": True},
     {"slug": "toque-angola", "ritmo": "capoeira-angola", "nome": "Toque Angola",
      "descricao": "O toque da capoeira angola: berimbau, atabaque, pandeiro, agogô e reco-reco.",
-     "historia": "", "ordem": 1, "exemplo": False},
+     "historia": "", "ordem": 2, "exemplo": True},
     {"slug": "toque-cavalaria", "ritmo": "capoeira-angola", "nome": "Toque Cavalaria",
      "descricao": "Variação de exemplo: loop de teste sintetizado até a gravação própria.",
-     "historia": "", "ordem": 2, "exemplo": True},
+     "historia": "", "ordem": 3, "exemplo": True},
     {"slug": "toque-iuna", "ritmo": "capoeira-angola", "nome": "Toque Iúna",
      "descricao": "Variação de exemplo: loop de teste sintetizado até a gravação própria.",
-     "historia": "", "ordem": 3, "exemplo": True},
+     "historia": "", "ordem": 4, "exemplo": True},
     {"slug": "toque-sao-bento", "ritmo": "capoeira-angola", "nome": "Toque São Bento",
      "descricao": "Variação de exemplo: loop de teste sintetizado até a gravação própria.",
-     "historia": "", "ordem": 4, "exemplo": True},
+     "historia": "", "ordem": 5, "exemplo": True},
     {"slug": "regional", "ritmo": "capoeira-angola", "nome": "Regional",
      "descricao": "Capoeira Regional com berimbau, atabaque, pandeiro e agogô reais, extraídos de reel de André Hosoi (@hosoi_music) — provisório, até a gravação própria. Crédito: André Hosoi (@hosoi_music).",
-     "historia": "", "ordem": 5, "exemplo": True, "creditos": "André Hosoi (@hosoi_music) — stems extraídos do reel “O tempo do berimbau — Capoeira Regional · Ritmo em estrelas”, uso provisório aprovado para teste; publicação depende de autorização do autor."},
+     "historia": "", "ordem": 1, "exemplo": False, "creditos": "André Hosoi (@hosoi_music) — stems extraídos do reel “O tempo do berimbau — Capoeira Regional · Ritmo em estrelas”, uso provisório aprovado para teste; publicação depende de autorização do autor."},
     {"slug": "samba-de-roda-referencia", "ritmo": "samba-de-roda", "nome": "Toque de referência",
      "descricao": "Viola machete, pandeiro, prato-e-faca, atabaque e chocalho.",
      "historia": "", "ordem": 1, "exemplo": False},
@@ -333,7 +469,7 @@ manifesto = {
                  "sha256": hashlib.sha256(cat_json.encode()).hexdigest(),
                  "tamanho": len(cat_json.encode())},
     "contagens": {k: len(catalogo.get(k, [])) for k in
-                  ("espacos", "grupos", "instrumentos", "loops", "noticias", "pessoas", "professores", "ritmos", "stems", "variacoes")},
+                  ("espacos", "grupos", "instrumentos", "loops", "noticias", "pessoas", "professores", "ritmos", "stems", "variacoes", "lojas")},
     "gerado_em": "2026-12-17T23:00:00+00:00",
     "hash_conteudo": hash_conteudo,
     "midia_incluida": True,

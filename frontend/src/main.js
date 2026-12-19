@@ -37,6 +37,7 @@ import {
   renderFicha,
   renderInstrumento,
   renderLoja,
+  renderLojaReal,
   renderPaginaLoja,
   renderProdutoDetalhe,
   renderProfissional,
@@ -212,7 +213,7 @@ function pintarAbas(secao) {
       ? "ritmos"
       : secao === "meus-arquivos" || secao === "meus-videos"
         ? "meus-arquivos"
-        : secao === "loja" || secao === "profissional" || secao === "produto"
+        : secao === "loja" || secao === "loja-real" || secao === "profissional" || secao === "produto"
           ? "loja"
           : secao === "instrumentos" || secao === "instrumento"
             ? "instrumentos"
@@ -335,6 +336,8 @@ async function renderizar() {
     html = renderProfissional(catalogo, resto[0], resto[1]);
   } else if (secao === "produto" && resto[0] && resto[1] && resto[2]) {
     html = renderProdutoDetalhe(catalogo, resto[0], resto[1], resto[2], resto[3] || null);
+  } else if (secao === "loja-real" && resto[0]) {
+    html = renderLojaReal(catalogo, resto[0]);
   } else if (secao === "loja" && resto[0] && resto[1]) {
     html = renderLoja(catalogo, resto[0], resto[1]);
   } else if (secao === "loja") {

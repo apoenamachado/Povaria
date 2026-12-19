@@ -501,6 +501,7 @@ export function renderRitmoDetalhes(catalogo, slug) {
                .join("")}</ul>`
           : ""
       }
+      ${ritmo.fonte ? `<p class="meta">Fonte das informações: <a href="${esc(ritmo.fonte_url || "#")}" target="_blank" rel="noopener noreferrer">${esc(ritmo.fonte)}</a></p>` : ""}
       <p class="acoes-ritmo">
         <a class="botao-principal" href="#/ritmo/${encodeURIComponent(ritmo.slug)}">Tocar o loop</a>
       </p>

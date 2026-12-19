@@ -736,18 +736,28 @@ with tempfile.TemporaryDirectory() as tmp:
     fonte.mkdir(parents=True)
     (fonte / "MainActivity.java").write_text(MAIN_ACTIVITY, encoding="utf-8")
 
-    # Ícone simples (tambor marrom sobre fundo creme), xxxhdpi.
-    from PIL import Image, ImageDraw
-    icone_dir = t / "res/mipmap-xxxhdpi"
-    icone_dir.mkdir(parents=True)
-    img = Image.new("RGB", (192, 192), (253, 248, 241))
-    d = ImageDraw.Draw(img)
-    d.rounded_rectangle([28, 28, 164, 164], 36, fill=(122, 59, 18))
-    d.ellipse([52, 48, 140, 78], outline=(255, 247, 236), width=7)
-    d.line([52, 63, 52, 138], fill=(255, 247, 236), width=7)
-    d.line([140, 63, 140, 138], fill=(255, 247, 236), width=7)
-    d.arc([52, 108, 140, 152], 0, 180, fill=(255, 247, 236), width=7)
-    img.save(icone_dir / "ic_launcher.png")
+    # Ícone do instalador (v0.36): opção 3 "Branco quente" escolhida
+    # por Apoena em 2026-12-19. Tamanhos Android a partir da arte,
+    # com respiro de máscara segura: a arte entra a 82% sobre a cor
+    # de fundo amostrada do canto, para a máscara circular/
+    # arredondada dos launchers não cortar o tambor.
+    from PIL import Image
+    arte = Image.open(
+        RAIZ / "frontend/assets/ilustracoes/icone-paulista/icone-paulista-3-branco.jpg"
+    ).convert("RGB")
+    lado = min(arte.size)
+    arte = arte.crop(((arte.width - lado) // 2, (arte.height - lado) // 2,
+                      (arte.width + lado) // 2, (arte.height + lado) // 2))
+    fundo = arte.getpixel((4, 4))
+    for densidade, tamanho in (("mdpi", 48), ("hdpi", 72), ("xhdpi", 96),
+                               ("xxhdpi", 144), ("xxxhdpi", 192)):
+        icone_dir = t / f"res/mipmap-{densidade}"
+        icone_dir.mkdir(parents=True)
+        img = Image.new("RGB", (tamanho, tamanho), fundo)
+        interno = round(tamanho * 0.82)
+        img.paste(arte.resize((interno, interno), Image.LANCZOS),
+                  ((tamanho - interno) // 2, (tamanho - interno) // 2))
+        img.save(icone_dir / "ic_launcher.png")
 
     rodar(BT / "aapt2", "compile", "--dir", t / "res", "-o", t / "res.zip")
     assets = t / "assets"

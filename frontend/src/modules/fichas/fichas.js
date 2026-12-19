@@ -11,7 +11,6 @@ import { capaGrafica, iconeInstrumento } from "../../shared/icones.js";
 import {
   esc,
   lista,
-  obterEstadoLoop,
   porSlug,
   slugDe,
   variacaoDoLoop,
@@ -102,8 +101,10 @@ function profissionaisDoInstrumento(instrumento) {
     : [];
 }
 
-function lojasDoInstrumento(instrumento) {
-  const itens = lista(instrumento.lojas || instrumento.comprar_lista);
+function lojasDoInstrumento(instrumento, catalogo) {
+  const reais = lista(catalogo?.lojas).filter((loja) =>
+    lista(loja.instrumentos).map(slugDe).includes(instrumento.slug));
+  const itens = [...reais, ...lista(instrumento.lojas || instrumento.comprar_lista)];
   if (itens.length) return itens;
   const link = instrumento.link_comprar || instrumento.comprar;
   return typeof link === "string" && link
@@ -242,62 +243,11 @@ function painelOndeAparece(catalogo, instrumento) {
     </section>`;
 }
 
-// Quadro "Sobre o loop" (v0.32, pedido dele): para cada loop em
-// que o instrumento aparece, quantos ciclos o loop tem e o ciclo
-// atual. Um loop do catálogo é um ciclo por volta (os stems são
-// aparados para o ciclo no player); se um cadastro futuro
-// declarar ciclos/quantidade_ciclos, é esse número que aparece.
-// O ciclo atual vem do estado do player nesta abertura: tocando,
-// é o ciclo em curso; parado depois de tocar, o último ciclo e o
-// total de ciclos completos; nunca tocou, diz isso sem inventar.
-function painelSobreLoop(catalogo, instrumento) {
-  const grupos = ondeAparece(catalogo, instrumento);
-  if (!grupos.length) {
-    return `
-    <section class="painel-instrumento" data-quadro-loop>
-      <h3 class="secao-titulo">Sobre o loop</h3>
-      <p class="aviso estado-vazio">Ainda não aparece em nenhum loop cadastrado.</p>
-    </section>`;
-  }
-  const linhas = [];
-  for (const { ritmo, variacoes } of grupos) {
-    for (const { variacao, loop } of variacoes) {
-      const ciclosDoLoop = Math.max(
-        1,
-        Math.round(Number(loop?.ciclos ?? loop?.quantidade_ciclos) || 1),
-      );
-      const estado = loop ? obterEstadoLoop(loop.slug) : null;
-      const cicloAtual = !estado || !estado.cicloAtual
-        ? "ainda não tocou nesta abertura"
-        : estado.tocando
-          ? `${estado.cicloAtual} (tocando; ${estado.ciclosCompletos} ${estado.ciclosCompletos === 1 ? "ciclo completo" : "ciclos completos"})`
-          : `${estado.cicloAtual} (parado; ${estado.ciclosCompletos} ${estado.ciclosCompletos === 1 ? "ciclo completo" : "ciclos completos"})`;
-      const dados = [
-        `${ciclosDoLoop} ${ciclosDoLoop === 1 ? "ciclo" : "ciclos"} por volta`,
-        loop?.andamento_bpm ? `${loop.andamento_bpm} BPM` : null,
-        loop?.compasso ? `compasso ${loop.compasso}` : null,
-      ].filter(Boolean).join(" · ");
-      linhas.push(`<li class="quadro-loop-linha" data-quadro-loop-linha="${esc(loop?.slug || "")}">
-            <span class="linha-texto">
-              <strong>${esc(ritmo.nome)}${variacao ? ` — ${esc(variacao.nome)}` : ""}</strong>
-              <span class="meta" data-quadro-loop-ciclos>Quantidade de ciclos do loop: ${esc(dados)}</span>
-              <span class="meta" data-quadro-loop-atual>Ciclo atual: ${esc(cicloAtual)}</span>
-            </span>
-          </li>`);
-    }
-  }
-  return `
-    <section class="painel-instrumento" data-quadro-loop>
-      <h3 class="secao-titulo">Sobre o loop</h3>
-      <ul class="lista-instrumentos quadro-loop-lista">${linhas.join("")}</ul>
-    </section>`;
-}
-
 export function renderInstrumento(catalogo, slug) {
   const instrumento = porSlug(catalogo?.instrumentos).get(slug);
   if (!instrumento) return `<p class="aviso">Instrumento não encontrado.</p>`;
   const profissionais = profissionaisDoInstrumento(instrumento);
-  const lojas = lojasDoInstrumento(instrumento);
+  const lojas = lojasDoInstrumento(instrumento, catalogo);
   return `
     <article class="instrumento">
       <p><a class="voltar" href="#/instrumentos">‹ Instrumentos</a></p>
@@ -319,7 +269,6 @@ export function renderInstrumento(catalogo, slug) {
       </div>
       ${painelSobreInstrumento(catalogo, instrumento)}
       ${painelOndeAparece(catalogo, instrumento)}
-      ${painelSobreLoop(catalogo, instrumento)}
       ${painel("Aprender", profissionais, "Em breve: profissionais cadastrados.", (item) =>
         `#/profissional/${encodeURIComponent(instrumento.slug)}/${encodeURIComponent(item.slug)}`,
       )}
@@ -381,7 +330,7 @@ function cartaoProdutoLoja({ tipo, instrumento, item, produto, indiceProduto }) 
 export function renderPaginaLoja(catalogo) {
   const cartoes = [];
   for (const instrumento of lista(catalogo?.instrumentos)) {
-    for (const item of lojasDoInstrumento(instrumento)) {
+    for (const item of lojasDoInstrumento(instrumento, catalogo)) {
       const produtos = lista(item.produtos);
       if (produtos.length) {
         produtos.forEach((produto, indiceProduto) => {
@@ -408,6 +357,7 @@ export function renderPaginaLoja(catalogo) {
         <button type="button" data-loja-filtro="comprar" aria-pressed="false">Comprar</button>
         <button type="button" data-loja-filtro="aprender" aria-pressed="false">Aprender</button>
       </div>
+      ${secaoLojasReais(catalogo)}
       ${
         cartoes.length
           ? `<ul class="loja-grade" data-loja-grade>${cartoes.join("")}</ul>
@@ -450,45 +400,15 @@ export function ligarPaginaLoja(raiz) {
   }
 }
 
-// Mini perfil do profissional/local que ensina o instrumento.
-export function renderProfissional(catalogo, slugInstrumento, slug) {
-  const instrumento = porSlug(catalogo?.instrumentos).get(slugInstrumento);
-  const item = instrumento
-    ? profissionaisDoInstrumento(instrumento).find((p) => p.slug === slug)
-    : null;
-  if (!instrumento || !item) return `<p class="aviso">Profissional não encontrado.</p>`;
-  const lugar = [item.cidade, item.uf].filter(Boolean).join(" / ");
-  return `
-    <article class="mini-perfil">
-      <p><a class="voltar" href="#/instrumento/${encodeURIComponent(instrumento.slug)}">‹ ${esc(instrumento.nome)}</a></p>
-      <div class="perfil-cartao">
-        <span class="perfil-avatar" aria-hidden="true">${esc(String(item.nome || "?").trim().charAt(0).toUpperCase())}</span>
-        <div>
-          <h2 class="titulo-tela">${esc(item.nome)}</h2>
-          <p class="meta">${item.exemplo ? `<span class="selo-exemplo">Exemplo</span> ` : ""}Ensina ${esc(instrumento.nome)}${lugar ? ` · ${esc(lugar)}` : ""}</p>
-        </div>
-      </div>
-      ${imagem(item)}
-      ${item.descricao ? `<p>${esc(item.descricao)}</p>` : ""}
-      ${item.detalhes ? `<p>${esc(item.detalhes)}</p>` : ""}
-      ${item.contato ? `<p class="meta">Contato: ${esc(item.contato)}</p>` : ""}
-      ${item.url ? `<p><a class="botao-principal" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Abrir página</a></p>` : ""}
-    </article>`;
-}
 
-// Mini loja interna de quem vende ou fabrica o instrumento.
-export function renderLoja(catalogo, slugInstrumento, slug) {
-  const instrumento = porSlug(catalogo?.instrumentos).get(slugInstrumento);
-  const item = instrumento
-    ? lojasDoInstrumento(instrumento).find((l) => l.slug === slug)
-    : null;
-  if (!instrumento || !item) return `<p class="aviso">Loja não encontrada.</p>`;
+// Mini site da loja/profissional (v0.36): capa, sobre, produtos ou
+// serviços, contato e link — só com dados do catálogo. Loja real
+// cadastrada a partir de dados públicos não é parceria confirmada:
+// o texto diz isso, sem selo Exemplo.
+function cabecalhoMiniSite(item, subtitulo) {
   const lugar = [item.cidade, item.uf].filter(Boolean).join(" / ");
-  const produtos = lista(item.produtos);
   return `
-    <article class="mini-loja">
-      <p><a class="voltar" href="#/instrumento/${encodeURIComponent(instrumento.slug)}">‹ ${esc(instrumento.nome)}</a></p>
-      <div class="ritmo-capa hero instrumento-hero">
+      <div class="ritmo-capa hero instrumento-hero mini-site-capa" data-mini-site>
         ${
           item.imagem
             ? `<img data-midia="${esc(item.imagem)}" alt=""><span data-midia-aviso hidden></span>`
@@ -496,35 +416,108 @@ export function renderLoja(catalogo, slugInstrumento, slug) {
         }
         <div class="ritmo-capa-texto">
           <h2>${esc(item.nome)}</h2>
-          <p class="hero-descricao">${item.exemplo ? `<span class="selo-exemplo">Exemplo</span> ` : ""}Vende ou fabrica ${esc(instrumento.nome)}${lugar ? ` · ${esc(lugar)}` : ""}</p>
+          <p class="hero-descricao">${item.exemplo ? `<span class="selo-exemplo">Exemplo</span> ` : ""}${esc(subtitulo)}${lugar ? ` · ${esc(lugar)}` : ""}</p>
         </div>
       </div>
-      ${item.descricao ? `<p>${esc(item.descricao)}</p>` : ""}
+      ${item.descricao ? `<h3 class="secao-titulo">Sobre</h3><p>${esc(item.descricao)}</p>` : ""}
       ${item.detalhes ? `<p>${esc(item.detalhes)}</p>` : ""}
-      ${
-        produtos.length
-          ? `<h3 class="secao-titulo">Produtos</h3>
+      ${item.real ? `<p class="meta">Loja real, cadastrada a partir de dados públicos. Preços e disponibilidade: confira na loja.</p>` : ""}`;
+}
+
+function rodapeMiniSite(item, rotuloLink) {
+  return `
+      ${item.contato ? `<p class="meta">Contato: ${esc(item.contato)}</p>` : ""}
+      ${item.url ? `<p><a class="botao-principal" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${rotuloLink}</a></p>` : ""}`;
+}
+
+function cartoesProdutos(item, instrumento) {
+  const produtos = lista(item.produtos);
+  if (!produtos.length) return "";
+  return `<h3 class="secao-titulo">Produtos</h3>
              <ul class="loja-grade">${produtos
                .map((produto, indiceProduto) => {
-                 const foto = produto.imagem || item.imagem || instrumento.imagem || null;
+                 const foto = produto.imagem || item.imagem || instrumento?.imagem || null;
                  const valor = produto.preco || produto.valor || "";
-                 return `<li><a class="produto-card" data-produto-card href="${hrefProduto(instrumento, "comprar", item, produto, indiceProduto)}">
+                 const href = instrumento
+                   ? hrefProduto(instrumento, "comprar", item, produto, indiceProduto)
+                   : (produto.url || item.url || "#/loja");
+                 const externo = !instrumento && (produto.url || item.url);
+                 return `<li><a class="produto-card" data-produto-card href="${esc(href)}"${externo ? ' target="_blank" rel="noopener noreferrer"' : ""}>
                    <span class="produto-foto">${foto
                      ? `<img data-midia="${esc(foto)}" alt="" loading="lazy"><span data-midia-aviso hidden></span>`
-                     : iconeInstrumento(instrumento.slug, instrumento.nome)}</span>
+                     : ""}</span>
                    <span class="produto-texto">
                      <strong>${esc(produto.nome)}${item.exemplo || produto.exemplo ? ` <span class="selo-exemplo">Exemplo</span>` : ""}</strong>
-                     <span class="meta">${esc(instrumento.nome)} · ${esc(item.nome)}</span>
+                     <span class="meta">${esc(item.nome)}</span>
                      ${produto.descricao ? `<span class="meta produto-descricao">${esc(produto.descricao)}</span>` : ""}
                      ${valor ? `<span class="produto-valor">${esc(valor)}</span>` : ""}
                    </span>
                  </a></li>`;
                })
-               .join("")}</ul>`
-          : ""
-      }
-      ${item.contato ? `<p class="meta">Contato: ${esc(item.contato)}</p>` : ""}
-      ${item.url ? `<p><a class="botao-principal" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Abrir loja</a></p>` : ""}
+               .join("")}</ul>`;
+}
+
+function secaoLojasReais(catalogo) {
+  const lojas = lista(catalogo?.lojas);
+  if (!lojas.length) return "";
+  const cartoes = lojas.map((loja) => {
+    const lugar = [loja.cidade, loja.uf].filter(Boolean).join(" / ");
+    return `<li><a class="produto-card" data-loja-real href="#/loja-real/${encodeURIComponent(loja.slug)}">
+      <span class="produto-foto">${loja.imagem
+        ? `<img data-midia="${esc(loja.imagem)}" alt="" loading="lazy"><span data-midia-aviso hidden></span>`
+        : capaGrafica(loja, "ritmo-capa-grafica capa-grafica")}</span>
+      <span class="produto-texto">
+        <strong>${esc(loja.nome)}</strong>
+        <span class="meta">Loja${lugar ? ` · ${esc(lugar)}` : ""}</span>
+        ${loja.descricao ? `<span class="meta produto-descricao">${esc(loja.descricao)}</span>` : ""}
+      </span>
+    </a></li>`;
+  }).join("");
+  return `<h3 class="secao-titulo">Lojas</h3><ul class="loja-grade" data-lojas-reais>${cartoes}</ul>`;
+}
+
+// Mini site da loja real, sem instrumento de origem (ex.: loja que
+// só tem perfil em rede social, sem produto por instrumento).
+export function renderLojaReal(catalogo, slug) {
+  const item = lista(catalogo?.lojas).find((loja) => loja.slug === slug);
+  if (!item) return `<p class="aviso">Loja não encontrada.</p>`;
+  return `
+    <article class="mini-loja mini-site">
+      <p><a class="voltar" href="#/loja">‹ Loja</a></p>
+      ${cabecalhoMiniSite(item, "Loja de instrumentos")}
+      ${cartoesProdutos(item, null)}
+      ${rodapeMiniSite(item, "Abrir loja")}
+    </article>`;
+}
+
+// Mini perfil do profissional/local que ensina o instrumento.
+export function renderProfissional(catalogo, slugInstrumento, slug) {
+  const instrumento = porSlug(catalogo?.instrumentos).get(slugInstrumento);
+  const item = instrumento
+    ? profissionaisDoInstrumento(instrumento).find((p) => p.slug === slug)
+    : null;
+  if (!instrumento || !item) return `<p class="aviso">Profissional não encontrado.</p>`;
+  return `
+    <article class="mini-perfil mini-site">
+      <p><a class="voltar" href="#/instrumento/${encodeURIComponent(instrumento.slug)}">‹ ${esc(instrumento.nome)}</a></p>
+      ${cabecalhoMiniSite(item, `Ensina ${instrumento.nome}`)}
+      ${rodapeMiniSite(item, "Abrir página")}
+    </article>`;
+}
+
+// Mini loja interna de quem vende ou fabrica o instrumento.
+export function renderLoja(catalogo, slugInstrumento, slug) {
+  const instrumento = porSlug(catalogo?.instrumentos).get(slugInstrumento);
+  const item = instrumento
+    ? lojasDoInstrumento(instrumento, catalogo).find((l) => l.slug === slug)
+    : null;
+  if (!instrumento || !item) return `<p class="aviso">Loja não encontrada.</p>`;
+  return `
+    <article class="mini-loja mini-site">
+      <p><a class="voltar" href="#/instrumento/${encodeURIComponent(instrumento.slug)}">‹ ${esc(instrumento.nome)}</a></p>
+      ${cabecalhoMiniSite(item, `Vende ou fabrica ${instrumento.nome}`)}
+      ${cartoesProdutos(item, instrumento)}
+      ${rodapeMiniSite(item, "Abrir loja")}
     </article>`;
 }
 
@@ -555,7 +548,7 @@ export function renderProdutoDetalhe(catalogo, slugInstrumento, tipo, slugItem, 
   const instrumento = porSlug(catalogo?.instrumentos).get(slugInstrumento);
   const aprender = tipo === "aprender";
   const item = instrumento
-    ? (aprender ? profissionaisDoInstrumento(instrumento) : lojasDoInstrumento(instrumento))
+    ? (aprender ? profissionaisDoInstrumento(instrumento) : lojasDoInstrumento(instrumento, catalogo))
         .find((i) => i.slug === slugItem)
     : null;
   if (!instrumento || !item) return `<p class="aviso">Produto não encontrado.</p>`;
