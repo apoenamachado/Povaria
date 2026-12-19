@@ -60,7 +60,7 @@ from apps.instrumentos.models import Instrumento
 from apps.loops.models import InstrumentoDoLoop, Loop
 from apps.pessoas.models import Pessoa
 from apps.professores.models import Professor
-from apps.ritmos.models import Ritmo
+from apps.ritmos.models import Ritmo, Variacao
 
 NOME_CATALOGO = "catalogo.json"
 NOME_MANIFESTO = "manifesto.json"
@@ -132,9 +132,16 @@ def coletar_catalogo(ritmos_slugs=None):
     ritmos = list(ritmos_qs.order_by("ordem", "nome", "slug"))
     slugs_ritmos = {r.slug for r in ritmos}
 
-    loops = list(
-        Loop.objects.filter(ativo=True, ritmo__in=ritmos)
+    variacoes = list(
+        Variacao.objects.filter(ativo=True, ritmo__in=ritmos)
         .select_related("ritmo")
+        .order_by("ritmo__ordem", "ritmo__nome", "ordem", "nome", "pk")
+    )
+
+    loops = list(
+        Loop.objects.filter(ativo=True, ritmo__in=ritmos,
+                            variacao__in=variacoes)
+        .select_related("ritmo", "variacao")
         .order_by("ritmo__ordem", "ritmo__nome", "ordem", "titulo", "pk")
     )
     # Slug derivado do título, único dentro do catálogo.
@@ -203,6 +210,20 @@ def coletar_catalogo(ritmos_slugs=None):
             }
             for i in instrumentos
         ],
+        "variacoes": [
+            {
+                "slug": v.slug,
+                "ritmo": v.ritmo.slug,
+                "nome": v.nome,
+                "descricao": v.descricao,
+                "historia": v.historia,
+                # Imagem própria opcional (v0.24); sem ela, o app
+                # usa a ilustração do ritmo.
+                "imagem": _registrar_midia(midias, _caminho_midia(v.imagem)),
+                "ordem": v.ordem,
+            }
+            for v in variacoes
+        ],
         "loops": [
             {
                 "id": loop.pk,
@@ -211,7 +232,7 @@ def coletar_catalogo(ritmos_slugs=None):
                 "titulo": loop.titulo,
                 "andamento_bpm": loop.andamento_bpm,
                 "compasso": loop.compasso,
-                "variacao": loop.variacao,
+                "variacao": loop.variacao.slug,
                 "audio_referencia": _registrar_midia(
                     midias, _caminho_midia(loop.audio_referencia)),
                 "creditos": loop.creditos,

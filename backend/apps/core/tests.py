@@ -18,12 +18,15 @@ class AdminSmokeTest(TestCase):
     def test_dados_iniciais(self):
         from apps.instrumentos.models import Instrumento
         from apps.loops.models import Loop
-        from apps.ritmos.models import Ritmo
+        from apps.ritmos.models import Ritmo, Variacao
         self.assertEqual(Ritmo.objects.count(), 4)
-        self.assertEqual(Loop.objects.count(), 4)
+        self.assertEqual(Variacao.objects.count(), 9)
+        self.assertEqual(Loop.objects.count(), 9)
         self.assertGreaterEqual(Instrumento.objects.count(), 14)
         jongo = Ritmo.objects.get(slug="jongo")
-        nomes = [s.instrumento.nome for s in jongo.loops.first().stems.all()]
+        tamandare = jongo.variacoes.get(slug="jongo-do-tamandare")
+        nomes = [s.instrumento.nome
+                 for s in tamandare.loops.first().stems.all()]
         self.assertIn("Candongueiro", nomes)
 
     def test_paginas_do_admin(self):
@@ -32,6 +35,8 @@ class AdminSmokeTest(TestCase):
             reverse("admin:ritmos_ritmo_changelist"),
             reverse("admin:ritmos_ritmo_add"),
             reverse("admin:ritmos_ritmo_change", args=[1]),
+            reverse("admin:ritmos_variacao_changelist"),
+            reverse("admin:ritmos_variacao_change", args=[1]),
             reverse("admin:loops_loop_changelist"),
             reverse("admin:loops_loop_change", args=[1]),
             reverse("admin:instrumentos_instrumento_changelist"),

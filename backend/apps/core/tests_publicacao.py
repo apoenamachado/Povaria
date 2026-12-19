@@ -60,7 +60,8 @@ class ConsolidacaoTest(PublicacaoTestCase):
         jongo = catalogo["ritmos"][0]
         self.assertEqual(jongo["imagem_capa"], "midia/ritmos/capas/jongo.jpg")
         # Referências por slug: loop -> ritmo, stem -> loop + instrumento.
-        loop_jongo = next(l for l in catalogo["loops"] if l["ritmo"] == "jongo")
+        loop_jongo = next(l for l in catalogo["loops"]
+                          if l["variacao"] == "jongo-do-tamandare")
         stems = [s for s in catalogo["stems"] if s["loop"] == loop_jongo["slug"]]
         self.assertEqual(len(stems), 4)
         slugs_instrumentos = {i["slug"] for i in catalogo["instrumentos"]}
@@ -69,8 +70,9 @@ class ConsolidacaoTest(PublicacaoTestCase):
         manifesto = self.ler_json("manifesto.json")
         self.assertRegex(manifesto["versao"], r"^\d{4}\.\d{2}\.\d{2}-[0-9a-f]{8}$")
         self.assertEqual(manifesto["contagens"]["ritmos"], 4)
-        self.assertEqual(manifesto["contagens"]["loops"], 4)
-        self.assertEqual(manifesto["contagens"]["stems"], 18)
+        self.assertEqual(manifesto["contagens"]["loops"], 10)
+        self.assertEqual(manifesto["contagens"]["variacoes"], 10)
+        self.assertEqual(manifesto["contagens"]["stems"], 37)
         self.assertEqual(manifesto["contagens"]["midias"], 1)
         self.assertFalse(manifesto["parcial"])
         self.assertEqual(manifesto["midias_ausentes"], [])
@@ -162,9 +164,11 @@ class ConsolidacaoTest(PublicacaoTestCase):
         catalogo = self.ler_json("catalogo.json")
         self.assertEqual([r["slug"] for r in catalogo["ritmos"]], ["jongo"])
         self.assertTrue(all(l["ritmo"] == "jongo" for l in catalogo["loops"]))
-        # Só os instrumentos usados pelos stems do jongo (4).
+        # Só os instrumentos usados pelos stems do jongo (4), nas
+        # 3 variações dele (Tamandaré, Carioca, Paulista).
         self.assertEqual(len(catalogo["instrumentos"]), 4)
-        self.assertEqual(len(catalogo["stems"]), 4)
+        self.assertEqual(len(catalogo["variacoes"]), 3)
+        self.assertEqual(len(catalogo["stems"]), 9)
         # Ficha ligada ao jongo entra (ritmos recortados); a só-coco, não.
         self.assertEqual([p["slug"] for p in catalogo["pessoas"]],
                          ["mestra-teste"])

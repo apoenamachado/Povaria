@@ -1,7 +1,21 @@
-// Fichas: mestres (pessoas), grupos, professores, espaços — e o detalhe
-// do instrumento, único lugar onde Aprender e Comprar aparecem.
+// Fichas: mestres (pessoas), grupos, professores, espaços — e o
+// detalhe do instrumento, único lugar onde Aprender e Comprar
+// aparecem, como painéis com profissionais/locais e lojas/artesãos.
+//
+// Nada é inventado: profissionais e lojas vêm do catálogo
+// (instrumento.profissionais / instrumento.lojas, ou os campos
+// link_aprender/link_comprar). Sem dado cadastrado, o painel mostra
+// estado vazio elegante.
 
-import { esc, lista, porSlug, slugDe } from "../../shared/util.js";
+import { capaGrafica, iconeInstrumento } from "../../shared/icones.js";
+import {
+  esc,
+  lista,
+  obterEstadoLoop,
+  porSlug,
+  slugDe,
+  variacaoDoLoop,
+} from "../../shared/util.js";
 
 export const TIPOS_FICHA = {
   pessoas: "Mestre / mestra",
@@ -32,10 +46,11 @@ export function renderListaFichas(titulo, colecao, fichas) {
       return `<li>
         <a href="#/ficha/${colecao}/${encodeURIComponent(ficha.slug)}">${esc(ficha.nome)}</a>
         ${lugar ? `<span class="meta">${esc(lugar)}</span>` : ""}
+        ${ficha.descricao ? `<span class="meta ficha-resumo">${esc(ficha.descricao)}</span>` : ""}
       </li>`;
     })
     .join("");
-  return `<section><h3>${esc(titulo)}</h3><ul class="lista-simples">${itens}</ul></section>`;
+  return `<section>${titulo ? `<h3>${esc(titulo)}</h3>` : ""}<ul class="lista-simples">${itens}</ul></section>`;
 }
 
 function imagem(ficha) {
@@ -56,8 +71,8 @@ export function renderFicha(catalogo, colecao, slug) {
     .filter(Boolean);
   const lugar = [ficha.cidade, ficha.uf].filter(Boolean).join(" / ");
   return `
-    <p><a href="#/">← Ritmos</a></p>
-    <h2>${esc(ficha.nome)}</h2>
+    <p><a class="voltar" href="#/ritmos">‹ Ritmos</a></p>
+    <h2 class="titulo-tela">${esc(ficha.nome)}</h2>
     <p class="meta">${esc(TIPOS_FICHA[colecao] || "")}${lugar ? ` · ${esc(lugar)}` : ""}</p>
     ${imagem(ficha)}
     ${ficha.descricao ? `<p>${esc(ficha.descricao)}</p>` : ""}
@@ -74,29 +89,530 @@ export function renderFicha(catalogo, colecao, slug) {
     }`;
 }
 
-// Detalhe do instrumento: aqui, e só aqui, entram Aprender e Comprar.
+// ---------------------------------------------------------------------------
+// Instrumento: hero, descrição, detalhes e painéis Aprender/Comprar
+// ---------------------------------------------------------------------------
+
+function profissionaisDoInstrumento(instrumento) {
+  const itens = lista(instrumento.profissionais || instrumento.aprender_lista);
+  if (itens.length) return itens;
+  const link = instrumento.link_aprender || instrumento.aprender;
+  return typeof link === "string" && link
+    ? [{ slug: "parceiro", nome: "Aprender com parceiro", url: link, externo: true }]
+    : [];
+}
+
+function lojasDoInstrumento(instrumento) {
+  const itens = lista(instrumento.lojas || instrumento.comprar_lista);
+  if (itens.length) return itens;
+  const link = instrumento.link_comprar || instrumento.comprar;
+  return typeof link === "string" && link
+    ? [{ slug: "parceiro", nome: "Comprar com parceiro", url: link, externo: true }]
+    : [];
+}
+
+function linhaPainel(item, href) {
+  const lugar = [item.cidade, item.uf].filter(Boolean).join(" / ");
+  const resumo = item.descricao || item.resumo || "";
+  const conteudo = `
+    <span class="linha-texto">
+      <strong>${esc(item.nome)}${item.exemplo ? ` <span class="selo-exemplo">Exemplo</span>` : ""}</strong>
+      ${resumo ? `<span class="meta">${esc(resumo)}</span>` : ""}
+      ${lugar ? `<span class="meta">${esc(lugar)}</span>` : ""}
+    </span>
+    <span class="linha-seta" aria-hidden="true">›</span>`;
+  return item.externo && item.url
+    ? `<li><a class="linha-instrumento" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${conteudo}</a></li>`
+    : `<li><a class="linha-instrumento" href="${href}">${conteudo}</a></li>`;
+}
+
+function painel(titulo, itens, vazio, hrefDe) {
+  const marcador = titulo === "Aprender" ? " data-aprender" : titulo === "Comprar" ? " data-comprar" : "";
+  return `
+    <section class="painel-instrumento"${marcador}>
+      <h3 class="secao-titulo">${titulo}</h3>
+      ${
+        itens.length
+          ? `<ul class="lista-instrumentos">${itens.map((item) => linhaPainel(item, hrefDe(item))).join("")}</ul>`
+          : `<p class="aviso estado-vazio">${vazio}</p>`
+      }
+    </section>`;
+}
+
+// Painel ocultável "Sobre o Instrumento" (v0.11), antes de
+// Aprender: descrição completa só com dados que já existem no
+// catálogo — a descrição e os detalhes cadastrados e os ritmos em
+// cujo loop o instrumento aparece. Nada é inventado: sem descrição
+// cadastrada, o painel diz isso em vez de preencher com texto novo.
+function painelSobreInstrumento(catalogo, instrumento) {
+  const ritmos = porSlug(catalogo?.ritmos);
+  const loops = porSlug(catalogo?.loops);
+  const ritmosDoInstrumento = [];
+  for (const stem of lista(catalogo?.stems)) {
+    if (slugDe(stem.instrumento) !== instrumento.slug) continue;
+    const ritmo = ritmos.get(slugDe(loops.get(slugDe(stem.loop))?.ritmo));
+    if (ritmo && !ritmosDoInstrumento.some((r) => r.slug === ritmo.slug)) {
+      ritmosDoInstrumento.push(ritmo);
+    }
+  }
+  const paragrafos = [];
+  if (instrumento.descricao_completa) paragrafos.push(instrumento.descricao_completa);
+  else if (instrumento.descricao) paragrafos.push(instrumento.descricao);
+  if (instrumento.detalhes) paragrafos.push(instrumento.detalhes);
+  if (ritmosDoInstrumento.length) {
+    paragrafos.push(
+      `No Povaria, ${instrumento.nome} aparece em ${ritmosDoInstrumento
+        .map((ritmo) => ritmo.nome)
+        .join(", ")}: entre no ritmo para ouvir o canal dele no mixer, ` +
+        "ajustar o volume, silenciar e tocar junto.",
+    );
+  }
+  const corpo = paragrafos.length
+    ? paragrafos.map((texto) => `<p>${esc(texto)}</p>`).join("")
+    : `<p class="aviso estado-vazio">Descrição completa em breve: ainda não há texto cadastrado para este instrumento.</p>`;
+  return `
+    <details class="painel-instrumento painel-sobre-instrumento" data-sobre-instrumento open>
+      <summary class="secao-titulo painel-resumo">Sobre o Instrumento</summary>
+      ${corpo}
+    </details>`;
+}
+
+
+// "Onde aparece" (v0.17): um instrumento toca em vários ritmos e
+// em várias variações de cada ritmo (berimbau nos toques da
+// capoeira, pandeiro em capoeira, samba de roda e coco). A relação
+// vem dos stems: cada stem liga instrumento -> loop -> variação ->
+// ritmo. Tocar numa linha leva direto ao loop daquela variação.
+function ondeAparece(catalogo, instrumento) {
+  const ritmos = porSlug(catalogo?.ritmos);
+  const loops = porSlug(catalogo?.loops);
+  const porRitmo = new Map();
+  for (const stem of lista(catalogo?.stems)) {
+    if (slugDe(stem.instrumento) !== instrumento.slug) continue;
+    const loop = loops.get(slugDe(stem.loop));
+    const ritmo = ritmos.get(slugDe(loop?.ritmo));
+    if (!ritmo) continue;
+    const variacao = variacaoDoLoop(catalogo, loop);
+    if (!porRitmo.has(ritmo.slug)) porRitmo.set(ritmo.slug, { ritmo, variacoes: [] });
+    const entrada = porRitmo.get(ritmo.slug);
+    const chave = variacao?.slug || loop.slug;
+    if (!entrada.variacoes.some((v) => v.chave === chave)) {
+      entrada.variacoes.push({ chave, variacao, loop });
+    }
+  }
+  return [...porRitmo.values()].sort(
+    (a, b) => (a.ritmo.ordem ?? 0) - (b.ritmo.ordem ?? 0),
+  );
+}
+
+function painelOndeAparece(catalogo, instrumento) {
+  const grupos = ondeAparece(catalogo, instrumento);
+  if (!grupos.length) {
+    return `
+    <section class="painel-instrumento" data-onde-aparece>
+      <h3 class="secao-titulo">Onde aparece</h3>
+      <p class="aviso estado-vazio">Ainda não aparece em nenhum loop cadastrado.</p>
+    </section>`;
+  }
+  const blocos = grupos
+    .map(({ ritmo, variacoes }) => {
+      const linhas = variacoes
+        .map(({ variacao }) => {
+          const href = variacao
+            ? `#/ritmo/${encodeURIComponent(ritmo.slug)}/${encodeURIComponent(variacao.slug)}`
+            : `#/ritmo/${encodeURIComponent(ritmo.slug)}`;
+          const nome = variacao?.nome || ritmo.nome;
+          return `<li><a class="linha-instrumento" data-onde-aparece-linha="${esc(ritmo.slug)}/${esc(variacao?.slug || "")}" href="${href}">
+            <span class="linha-texto">
+              <strong>${esc(nome)}</strong>
+              ${variacao?.descricao ? `<span class="meta">${esc(variacao.descricao)}</span>` : ""}
+            </span>
+            <span class="linha-seta" aria-hidden="true">›</span>
+          </a></li>`;
+        })
+        .join("");
+      return `<h4 class="onde-aparece-ritmo">${esc(ritmo.nome)}</h4>
+        <ul class="lista-instrumentos">${linhas}</ul>`;
+    })
+    .join("");
+  return `
+    <section class="painel-instrumento" data-onde-aparece>
+      <h3 class="secao-titulo">Onde aparece</h3>
+      ${blocos}
+    </section>`;
+}
+
+// Quadro "Sobre o loop" (v0.32, pedido dele): para cada loop em
+// que o instrumento aparece, quantos ciclos o loop tem e o ciclo
+// atual. Um loop do catálogo é um ciclo por volta (os stems são
+// aparados para o ciclo no player); se um cadastro futuro
+// declarar ciclos/quantidade_ciclos, é esse número que aparece.
+// O ciclo atual vem do estado do player nesta abertura: tocando,
+// é o ciclo em curso; parado depois de tocar, o último ciclo e o
+// total de ciclos completos; nunca tocou, diz isso sem inventar.
+function painelSobreLoop(catalogo, instrumento) {
+  const grupos = ondeAparece(catalogo, instrumento);
+  if (!grupos.length) {
+    return `
+    <section class="painel-instrumento" data-quadro-loop>
+      <h3 class="secao-titulo">Sobre o loop</h3>
+      <p class="aviso estado-vazio">Ainda não aparece em nenhum loop cadastrado.</p>
+    </section>`;
+  }
+  const linhas = [];
+  for (const { ritmo, variacoes } of grupos) {
+    for (const { variacao, loop } of variacoes) {
+      const ciclosDoLoop = Math.max(
+        1,
+        Math.round(Number(loop?.ciclos ?? loop?.quantidade_ciclos) || 1),
+      );
+      const estado = loop ? obterEstadoLoop(loop.slug) : null;
+      const cicloAtual = !estado || !estado.cicloAtual
+        ? "ainda não tocou nesta abertura"
+        : estado.tocando
+          ? `${estado.cicloAtual} (tocando; ${estado.ciclosCompletos} ${estado.ciclosCompletos === 1 ? "ciclo completo" : "ciclos completos"})`
+          : `${estado.cicloAtual} (parado; ${estado.ciclosCompletos} ${estado.ciclosCompletos === 1 ? "ciclo completo" : "ciclos completos"})`;
+      const dados = [
+        `${ciclosDoLoop} ${ciclosDoLoop === 1 ? "ciclo" : "ciclos"} por volta`,
+        loop?.andamento_bpm ? `${loop.andamento_bpm} BPM` : null,
+        loop?.compasso ? `compasso ${loop.compasso}` : null,
+      ].filter(Boolean).join(" · ");
+      linhas.push(`<li class="quadro-loop-linha" data-quadro-loop-linha="${esc(loop?.slug || "")}">
+            <span class="linha-texto">
+              <strong>${esc(ritmo.nome)}${variacao ? ` — ${esc(variacao.nome)}` : ""}</strong>
+              <span class="meta" data-quadro-loop-ciclos>Quantidade de ciclos do loop: ${esc(dados)}</span>
+              <span class="meta" data-quadro-loop-atual>Ciclo atual: ${esc(cicloAtual)}</span>
+            </span>
+          </li>`);
+    }
+  }
+  return `
+    <section class="painel-instrumento" data-quadro-loop>
+      <h3 class="secao-titulo">Sobre o loop</h3>
+      <ul class="lista-instrumentos quadro-loop-lista">${linhas.join("")}</ul>
+    </section>`;
+}
+
 export function renderInstrumento(catalogo, slug) {
   const instrumento = porSlug(catalogo?.instrumentos).get(slug);
   if (!instrumento) return `<p class="aviso">Instrumento não encontrado.</p>`;
-  const aprender = instrumento.link_aprender || instrumento.aprender;
-  const comprar = instrumento.link_comprar || instrumento.comprar;
-  const botao = (url, rotulo) =>
-    url
-      ? `<a class="botao-principal" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${rotulo}</a>`
-      : "";
+  const profissionais = profissionaisDoInstrumento(instrumento);
+  const lojas = lojasDoInstrumento(instrumento);
   return `
-    <p><a href="#/">← Ritmos</a></p>
-    <h2>${esc(instrumento.nome)}</h2>
-    ${imagem(instrumento)}
-    ${instrumento.descricao ? `<p>${esc(instrumento.descricao)}</p>` : ""}
-    ${instrumento.detalhes ? `<p>${esc(instrumento.detalhes)}</p>` : ""}
-    ${
-      aprender || comprar
-        ? `<div class="acoes-instrumento">
-             ${botao(aprender, "Aprender")}
-             ${botao(comprar, "Comprar")}
-           </div>
-           <p class="meta">Aprender e Comprar abrem sites parceiros e precisam de internet.</p>`
-        : ""
-    }`;
+    <article class="instrumento">
+      <p><a class="voltar" href="#/instrumentos">‹ Instrumentos</a></p>
+      <div class="ritmo-capa hero instrumento-hero">
+        ${
+          instrumento.imagem
+            ? `<img data-midia="${esc(instrumento.imagem)}" alt=""><span data-midia-aviso hidden></span>`
+            : capaGrafica(instrumento, "ritmo-capa-grafica capa-grafica")
+        }
+        <div class="ritmo-capa-texto">
+          <span class="instrumento-hero-icone">${
+            instrumento.imagem
+              ? `<img data-midia="${esc(instrumento.imagem)}" alt="" loading="lazy"><span data-midia-aviso hidden></span>`
+              : iconeInstrumento(instrumento.slug, instrumento.nome)
+          }</span>
+          <h2>${esc(instrumento.nome)}</h2>
+          ${instrumento.descricao ? `<p class="hero-descricao">${esc(instrumento.descricao)}</p>` : ""}
+        </div>
+      </div>
+      ${painelSobreInstrumento(catalogo, instrumento)}
+      ${painelOndeAparece(catalogo, instrumento)}
+      ${painelSobreLoop(catalogo, instrumento)}
+      ${painel("Aprender", profissionais, "Em breve: profissionais cadastrados.", (item) =>
+        `#/profissional/${encodeURIComponent(instrumento.slug)}/${encodeURIComponent(item.slug)}`,
+      )}
+      ${painel("Comprar", lojas, "Em breve: lojas e artesãos.", (item) =>
+        `#/loja/${encodeURIComponent(instrumento.slug)}/${encodeURIComponent(item.slug)}`,
+      )}
+    </article>`;
+}
+
+// ---------------------------------------------------------------------------
+// Página Loja (v0.18): aba própria no rodapé reunindo TODOS os
+// cadastros de venda/construção de instrumentos e de onde aprender,
+// de todos os instrumentos — produto em card com foto, nome, valor
+// e contexto (instrumento + loja/artesão ou professor), toque
+// abrindo a mini loja/mini perfil existente. Exemplos marcados.
+// ---------------------------------------------------------------------------
+
+// Referência estável de um produto dentro da loja: slug cadastrado
+// ou, sem slug, a posição na lista de produtos.
+function referenciaProduto(produto, indice) {
+  return produto?.slug != null ? String(produto.slug) : String(indice ?? 0);
+}
+
+function hrefProduto(instrumento, tipo, item, produto, indice) {
+  const base = `#/produto/${encodeURIComponent(instrumento.slug)}/${tipo}/${encodeURIComponent(item.slug)}`;
+  return produto ? `${base}/${encodeURIComponent(referenciaProduto(produto, indice))}` : base;
+}
+
+function cartaoProdutoLoja({ tipo, instrumento, item, produto, indiceProduto }) {
+  const nome = produto?.nome || item.nome;
+  const valor = produto?.preco || produto?.valor || item.preco || item.valor || "";
+  const foto = produto?.imagem || item.imagem || instrumento.imagem || null;
+  const lugar = [item.cidade, item.uf].filter(Boolean).join(" / ");
+  // v0.19: tocar no produto/serviço abre a página de detalhes dele.
+  const href = hrefProduto(instrumento, tipo, item, produto, indiceProduto);
+  const contexto = tipo === "aprender"
+    ? `Aprender ${instrumento.nome} · ${item.nome}`
+    : `${instrumento.nome} · ${item.nome}`;
+  const busca = `${nome} ${contexto} ${produto?.descricao || item.descricao || ""} ${lugar}`
+    .toLowerCase();
+  return `<li>
+    <a class="produto-card" data-loja-card data-loja-tipo="${tipo}"
+       data-loja-busca="${esc(busca)}" href="${href}">
+      <span class="produto-foto">
+        ${foto
+          ? `<img data-midia="${esc(foto)}" alt="" loading="lazy"><span data-midia-aviso hidden></span>`
+          : iconeInstrumento(instrumento.slug, instrumento.nome)}
+      </span>
+      <span class="produto-texto">
+        <strong>${esc(nome)}${item.exemplo || produto?.exemplo ? ` <span class="selo-exemplo">Exemplo</span>` : ""}</strong>
+        <span class="meta">${esc(contexto)}${lugar ? ` · ${esc(lugar)}` : ""}</span>
+        ${produto?.descricao || item.descricao ? `<span class="meta produto-descricao">${esc(produto?.descricao || item.descricao)}</span>` : ""}
+        ${valor ? `<span class="produto-valor">${esc(valor)}</span>` : ""}
+      </span>
+    </a>
+  </li>`;
+}
+
+export function renderPaginaLoja(catalogo) {
+  const cartoes = [];
+  for (const instrumento of lista(catalogo?.instrumentos)) {
+    for (const item of lojasDoInstrumento(instrumento)) {
+      const produtos = lista(item.produtos);
+      if (produtos.length) {
+        produtos.forEach((produto, indiceProduto) => {
+          cartoes.push(cartaoProdutoLoja({ tipo: "comprar", instrumento, item, produto, indiceProduto }));
+        });
+      } else {
+        cartoes.push(cartaoProdutoLoja({ tipo: "comprar", instrumento, item, produto: null }));
+      }
+    }
+    for (const item of profissionaisDoInstrumento(instrumento)) {
+      cartoes.push(cartaoProdutoLoja({ tipo: "aprender", instrumento, item, produto: null }));
+    }
+  }
+  return `
+    <article class="loja-pagina" data-loja-pagina>
+      <h2 class="titulo-tela">Loja</h2>
+      <p class="meta">Quem vende e constrói instrumentos — e onde aprender a tocar.</p>
+      <label class="loja-busca">
+        <span class="meta">Buscar instrumento, loja ou professor</span>
+        <input type="search" data-loja-campo-busca placeholder="Ex.: berimbau, pandeiro…">
+      </label>
+      <div class="loja-filtros" role="group" aria-label="Filtrar a loja">
+        <button type="button" class="ativo" data-loja-filtro="todos" aria-pressed="true">Tudo</button>
+        <button type="button" data-loja-filtro="comprar" aria-pressed="false">Comprar</button>
+        <button type="button" data-loja-filtro="aprender" aria-pressed="false">Aprender</button>
+      </div>
+      ${
+        cartoes.length
+          ? `<ul class="loja-grade" data-loja-grade>${cartoes.join("")}</ul>
+             <p class="aviso estado-vazio" data-loja-vazio hidden>Nada encontrado com esse filtro.</p>`
+          : `<p class="aviso estado-vazio">Em breve: lojas, artesãos e professores cadastrados.</p>`
+      }
+    </article>`;
+}
+
+// Busca + filtro da Loja, só no aparelho (esconde/mostra cards).
+export function ligarPaginaLoja(raiz) {
+  const pagina = raiz?.querySelector?.("[data-loja-pagina]");
+  if (!pagina) return;
+  const campo = pagina.querySelector("[data-loja-campo-busca]");
+  const vazio = pagina.querySelector("[data-loja-vazio]");
+  let filtro = "todos";
+  const aplicar = () => {
+    const termo = String(campo?.value || "").trim().toLowerCase();
+    let visiveis = 0;
+    for (const cartao of pagina.querySelectorAll("[data-loja-card]")) {
+      const mostra =
+        (filtro === "todos" || cartao.dataset.lojaTipo === filtro) &&
+        (!termo || (cartao.dataset.lojaBusca || "").includes(termo));
+      cartao.closest("li").hidden = !mostra;
+      if (mostra) visiveis += 1;
+    }
+    if (vazio) vazio.hidden = visiveis > 0;
+  };
+  campo?.addEventListener("input", aplicar);
+  for (const botao of pagina.querySelectorAll("[data-loja-filtro]")) {
+    botao.addEventListener("click", () => {
+      filtro = botao.dataset.lojaFiltro;
+      for (const outro of pagina.querySelectorAll("[data-loja-filtro]")) {
+        const ativo = outro === botao;
+        outro.classList.toggle("ativo", ativo);
+        outro.setAttribute("aria-pressed", String(ativo));
+      }
+      aplicar();
+    });
+  }
+}
+
+// Mini perfil do profissional/local que ensina o instrumento.
+export function renderProfissional(catalogo, slugInstrumento, slug) {
+  const instrumento = porSlug(catalogo?.instrumentos).get(slugInstrumento);
+  const item = instrumento
+    ? profissionaisDoInstrumento(instrumento).find((p) => p.slug === slug)
+    : null;
+  if (!instrumento || !item) return `<p class="aviso">Profissional não encontrado.</p>`;
+  const lugar = [item.cidade, item.uf].filter(Boolean).join(" / ");
+  return `
+    <article class="mini-perfil">
+      <p><a class="voltar" href="#/instrumento/${encodeURIComponent(instrumento.slug)}">‹ ${esc(instrumento.nome)}</a></p>
+      <div class="perfil-cartao">
+        <span class="perfil-avatar" aria-hidden="true">${esc(String(item.nome || "?").trim().charAt(0).toUpperCase())}</span>
+        <div>
+          <h2 class="titulo-tela">${esc(item.nome)}</h2>
+          <p class="meta">${item.exemplo ? `<span class="selo-exemplo">Exemplo</span> ` : ""}Ensina ${esc(instrumento.nome)}${lugar ? ` · ${esc(lugar)}` : ""}</p>
+        </div>
+      </div>
+      ${imagem(item)}
+      ${item.descricao ? `<p>${esc(item.descricao)}</p>` : ""}
+      ${item.detalhes ? `<p>${esc(item.detalhes)}</p>` : ""}
+      ${item.contato ? `<p class="meta">Contato: ${esc(item.contato)}</p>` : ""}
+      ${item.url ? `<p><a class="botao-principal" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Abrir página</a></p>` : ""}
+    </article>`;
+}
+
+// Mini loja interna de quem vende ou fabrica o instrumento.
+export function renderLoja(catalogo, slugInstrumento, slug) {
+  const instrumento = porSlug(catalogo?.instrumentos).get(slugInstrumento);
+  const item = instrumento
+    ? lojasDoInstrumento(instrumento).find((l) => l.slug === slug)
+    : null;
+  if (!instrumento || !item) return `<p class="aviso">Loja não encontrada.</p>`;
+  const lugar = [item.cidade, item.uf].filter(Boolean).join(" / ");
+  const produtos = lista(item.produtos);
+  return `
+    <article class="mini-loja">
+      <p><a class="voltar" href="#/instrumento/${encodeURIComponent(instrumento.slug)}">‹ ${esc(instrumento.nome)}</a></p>
+      <div class="ritmo-capa hero instrumento-hero">
+        ${
+          item.imagem
+            ? `<img data-midia="${esc(item.imagem)}" alt=""><span data-midia-aviso hidden></span>`
+            : capaGrafica(item, "ritmo-capa-grafica capa-grafica")
+        }
+        <div class="ritmo-capa-texto">
+          <h2>${esc(item.nome)}</h2>
+          <p class="hero-descricao">${item.exemplo ? `<span class="selo-exemplo">Exemplo</span> ` : ""}Vende ou fabrica ${esc(instrumento.nome)}${lugar ? ` · ${esc(lugar)}` : ""}</p>
+        </div>
+      </div>
+      ${item.descricao ? `<p>${esc(item.descricao)}</p>` : ""}
+      ${item.detalhes ? `<p>${esc(item.detalhes)}</p>` : ""}
+      ${
+        produtos.length
+          ? `<h3 class="secao-titulo">Produtos</h3>
+             <ul class="loja-grade">${produtos
+               .map((produto, indiceProduto) => {
+                 const foto = produto.imagem || item.imagem || instrumento.imagem || null;
+                 const valor = produto.preco || produto.valor || "";
+                 return `<li><a class="produto-card" data-produto-card href="${hrefProduto(instrumento, "comprar", item, produto, indiceProduto)}">
+                   <span class="produto-foto">${foto
+                     ? `<img data-midia="${esc(foto)}" alt="" loading="lazy"><span data-midia-aviso hidden></span>`
+                     : iconeInstrumento(instrumento.slug, instrumento.nome)}</span>
+                   <span class="produto-texto">
+                     <strong>${esc(produto.nome)}${item.exemplo || produto.exemplo ? ` <span class="selo-exemplo">Exemplo</span>` : ""}</strong>
+                     <span class="meta">${esc(instrumento.nome)} · ${esc(item.nome)}</span>
+                     ${produto.descricao ? `<span class="meta produto-descricao">${esc(produto.descricao)}</span>` : ""}
+                     ${valor ? `<span class="produto-valor">${esc(valor)}</span>` : ""}
+                   </span>
+                 </a></li>`;
+               })
+               .join("")}</ul>`
+          : ""
+      }
+      ${item.contato ? `<p class="meta">Contato: ${esc(item.contato)}</p>` : ""}
+      ${item.url ? `<p><a class="botao-principal" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">Abrir loja</a></p>` : ""}
+    </article>`;
+}
+
+// ---------------------------------------------------------------------------
+// Detalhe do produto/serviço (v0.19): página padrão ao tocar num
+// card da Loja — galeria de fotos, nome, valor, descrição, dados
+// (instrumento, loja/artesão ou professor, lugar) e ações para a
+// mini loja/perfil e para o instrumento. Só dados do catálogo:
+// exemplo continua marcado, sem contato/preço inventados.
+// ---------------------------------------------------------------------------
+
+function fotosDoProduto(produto, item, instrumento) {
+  const brutas = [
+    ...lista(produto?.imagens), ...lista(produto?.fotos),
+    produto?.imagem,
+    ...lista(item?.imagens), ...lista(item?.fotos),
+    item?.imagem, instrumento?.imagem,
+  ];
+  const fotos = [];
+  for (const bruta of brutas) {
+    const caminho = typeof bruta === "string" ? bruta : bruta?.imagem || bruta?.src;
+    if (caminho && !fotos.includes(caminho)) fotos.push(caminho);
+  }
+  return fotos;
+}
+
+export function renderProdutoDetalhe(catalogo, slugInstrumento, tipo, slugItem, referencia) {
+  const instrumento = porSlug(catalogo?.instrumentos).get(slugInstrumento);
+  const aprender = tipo === "aprender";
+  const item = instrumento
+    ? (aprender ? profissionaisDoInstrumento(instrumento) : lojasDoInstrumento(instrumento))
+        .find((i) => i.slug === slugItem)
+    : null;
+  if (!instrumento || !item) return `<p class="aviso">Produto não encontrado.</p>`;
+  const produtos = aprender ? [] : lista(item.produtos);
+  const produto = referencia == null
+    ? null
+    : produtos.find((prod, i) => referenciaProduto(prod, i) === String(referencia)) || null;
+  if (referencia != null && !produto) return `<p class="aviso">Produto não encontrado.</p>`;
+
+  const nome = produto?.nome || item.nome;
+  const valor = produto?.preco || produto?.valor || item.preco || item.valor || "";
+  const descricao = produto?.descricao || item.descricao || "";
+  const detalhes = produto?.detalhes || item.detalhes || "";
+  const exemplo = Boolean(item.exemplo || produto?.exemplo);
+  const lugar = [item.cidade, item.uf].filter(Boolean).join(" / ");
+  const fotos = fotosDoProduto(produto, item, instrumento);
+  const rotuloTipo = aprender ? "Serviço · Aprender" : "Produto · Comprar";
+  const hrefItem = aprender
+    ? `#/profissional/${encodeURIComponent(instrumento.slug)}/${encodeURIComponent(item.slug)}`
+    : `#/loja/${encodeURIComponent(instrumento.slug)}/${encodeURIComponent(item.slug)}`;
+
+  const galeria = fotos.length
+    ? `<div class="produto-galeria" data-produto-galeria aria-label="Fotos de ${esc(nome)}">${fotos
+        .map((foto, i) => `<figure class="produto-galeria-foto">
+            <img data-midia="${esc(foto)}" alt="${esc(nome)} — foto ${i + 1} de ${fotos.length}" ${i ? 'loading="lazy"' : ""}>
+            <span data-midia-aviso hidden></span>
+          </figure>`)
+        .join("")}</div>
+       ${fotos.length > 1 ? `<p class="meta produto-galeria-contador">${fotos.length} fotos — deslize para ver</p>` : ""}`
+    : `<div class="produto-galeria produto-galeria-vazia" data-produto-galeria>${iconeInstrumento(instrumento.slug, instrumento.nome)}</div>`;
+
+  const dados = [
+    ["Tipo", rotuloTipo],
+    ["Instrumento", instrumento.nome],
+    [aprender ? "Professor / local" : "Loja / artesão", item.nome],
+    ...(lugar ? [["Lugar", lugar]] : []),
+    ...(exemplo ? [["Cadastro", "Exemplo — só para visualização"]] : []),
+  ];
+
+  return `
+    <article class="produto-detalhe" data-produto-detalhe>
+      <p><a class="voltar" href="#/loja">‹ Loja</a></p>
+      ${galeria}
+      <p class="meta produto-tipo">${esc(rotuloTipo)}${exemplo ? ` <span class="selo-exemplo">Exemplo</span>` : ""}</p>
+      <h2 class="titulo-tela">${esc(nome)}</h2>
+      ${valor ? `<p class="produto-valor produto-valor-grande" data-produto-valor>${esc(valor)}</p>` : ""}
+      ${descricao ? `<p class="produto-descricao-completa">${esc(descricao)}</p>` : ""}
+      ${detalhes ? `<p>${esc(detalhes)}</p>` : ""}
+      <h3 class="secao-titulo">Dados</h3>
+      <dl class="produto-dados">${dados
+        .map(([rotulo, valorDado]) => `<div><dt>${esc(rotulo)}</dt><dd>${esc(valorDado)}</dd></div>`)
+        .join("")}</dl>
+      ${item.contato ? `<p class="meta">Contato: ${esc(item.contato)}</p>` : ""}
+      <p class="produto-acoes">
+        <a class="botao-principal" href="${hrefItem}">${aprender ? "Ver perfil" : "Ver loja"}</a>
+        <a class="botao-secundario" href="#/instrumento/${encodeURIComponent(instrumento.slug)}">Ver ${esc(instrumento.nome)}</a>
+        ${item.url ? `<a class="botao-secundario" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${aprender ? "Abrir página" : "Abrir loja"}</a>` : ""}
+      </p>
+    </article>`;
 }

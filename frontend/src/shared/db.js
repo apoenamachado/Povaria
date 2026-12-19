@@ -15,6 +15,7 @@ const VERSAO_BANCO = 1;
 const LOJA = "kv";
 
 let promessaBanco = null;
+let bancoAtual = null;
 
 function abrirBanco() {
   if (!promessaBanco) {
@@ -25,7 +26,10 @@ function abrirBanco() {
           pedido.result.createObjectStore(LOJA);
         }
       };
-      pedido.onsuccess = () => resolve(pedido.result);
+      pedido.onsuccess = () => {
+        bancoAtual = pedido.result;
+        resolve(pedido.result);
+      };
       pedido.onerror = () => reject(pedido.error);
     });
   }
@@ -61,5 +65,25 @@ export const db = {
   },
   async apagar(chave) {
     await transacao("readwrite", (loja) => loja.delete(chave));
+  },
+  // Todas as chaves guardadas (para apagar por prefixo: mídia
+  // importada, mídia em cache no fallback, etc.).
+  async chaves() {
+    const chaves = await transacao("readonly", (loja) => loja.getAllKeys());
+    return Array.isArray(chaves) ? chaves.map(String) : [];
+  },
+  // Limpar Cache (v0.30): apaga TODOS os dados do banco do app —
+  // catálogo baixado, estado offline, faixas, vídeos, áudios
+  // exportados registrados e importados — esvaziando a loja e
+  // fechando a conexão; o próximo acesso reabre vazio, como na
+  // primeira abertura. Não usa deleteDatabase de propósito: com
+  // outra aba/conexão aberta, a exclusão fica bloqueada e segura
+  // a fila de aberturas seguintes, travando a tela de limpeza —
+  // esvaziar a loja já apaga todos os dados guardados.
+  async apagarTudo() {
+    await transacao("readwrite", (loja) => loja.clear());
+    try { bancoAtual?.close(); } catch { /* já fechado */ }
+    bancoAtual = null;
+    promessaBanco = null;
   },
 };

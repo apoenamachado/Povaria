@@ -1,4 +1,4 @@
-"""Loop tocável de um ritmo e seus stems (um canal por instrumento)."""
+"""Loop tocável de uma variação de ritmo e seus stems."""
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
@@ -10,8 +10,11 @@ class Loop(models.Model):
                               help_text="Ex.: Jongo — toque tradicional.")
     andamento_bpm = models.PositiveIntegerField("andamento (BPM)", default=96)
     compasso = models.CharField("compasso", max_length=20, default="4/4")
-    variacao = models.CharField("variação", max_length=120, blank=True,
-                                help_text="Ex.: tradicional, lento para estudo, virada.")
+    variacao = models.ForeignKey(
+        "ritmos.Variacao", on_delete=models.PROTECT,
+        related_name="loops", verbose_name="variação",
+        help_text="Toque/variação do ritmo a que este loop pertence "
+                  "(Ritmo -> Variação -> Loop).")
     audio_referencia = models.FileField("áudio de referência (mix completo)",
                                         upload_to="loops/referencia/", blank=True, null=True)
     creditos = models.TextField("créditos de quem tocou", blank=True,

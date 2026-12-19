@@ -30,6 +30,7 @@ const ARQUIVOS_SHELL = [
   "./manifest.webmanifest",
   "./icons/icon.svg",
   "./src/main.js",
+  "./vendor/lame.min.js",
   "./src/shared/config.js",
   "./src/shared/db.js",
   "./src/shared/pacote.js",

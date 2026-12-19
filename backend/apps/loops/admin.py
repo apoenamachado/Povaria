@@ -11,12 +11,21 @@ class InstrumentoDoLoopInline(admin.TabularInline):
               "volume_padrao", "pan_padrao", "ativo"]
 
 
+class LoopInline(admin.StackedInline):
+    model = Loop
+    extra = 0
+    show_change_link = True
+    fields = ["titulo", "ritmo", "andamento_bpm", "compasso",
+              "audio_referencia", "ordem", "ativo"]
+
+
 @admin.register(Loop)
 class LoopAdmin(admin.ModelAdmin):
-    list_display = ["titulo", "ritmo", "andamento_bpm", "compasso", "ordem", "ativo"]
-    list_filter = ["ritmo", "ativo"]
-    search_fields = ["titulo", "ritmo__nome", "variacao"]
-    autocomplete_fields = ["ritmo"]
+    list_display = ["titulo", "ritmo", "variacao", "andamento_bpm",
+                    "compasso", "ordem", "ativo"]
+    list_filter = ["ritmo", "variacao", "ativo"]
+    search_fields = ["titulo", "ritmo__nome", "variacao__nome"]
+    autocomplete_fields = ["ritmo", "variacao"]
     inlines = [InstrumentoDoLoopInline]
 
 

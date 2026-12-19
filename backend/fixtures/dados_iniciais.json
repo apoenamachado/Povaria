@@ -72,6 +72,141 @@
     }
   },
   {
+    "model": "ritmos.variacao",
+    "pk": 1,
+    "fields": {
+      "ritmo": 1,
+      "nome": "Jongo do Tamandaré",
+      "slug": "jongo-do-tamandare",
+      "descricao": "Toque com os tambores reais gravados: candongueiro, caxambu e tambu.",
+      "historia": "",
+      "ordem": 1,
+      "ativo": true,
+      "criado_em": "2026-12-18T03:49:00-03:00",
+      "atualizado_em": "2026-12-18T03:49:00-03:00"
+    }
+  },
+  {
+    "model": "ritmos.variacao",
+    "pk": 2,
+    "fields": {
+      "ritmo": 1,
+      "nome": "Jongo Carioca",
+      "slug": "jongo-carioca",
+      "descricao": "Variação de exemplo: áudio de teste reaproveitado até a gravação própria.",
+      "historia": "",
+      "ordem": 2,
+      "ativo": true,
+      "criado_em": "2026-12-18T03:49:00-03:00",
+      "atualizado_em": "2026-12-18T03:49:00-03:00"
+    }
+  },
+  {
+    "model": "ritmos.variacao",
+    "pk": 3,
+    "fields": {
+      "ritmo": 1,
+      "nome": "Jongo Paulista",
+      "slug": "jongo-paulista",
+      "descricao": "Variação de exemplo: áudio de teste reaproveitado até a gravação própria.",
+      "historia": "",
+      "ordem": 3,
+      "ativo": true,
+      "criado_em": "2026-12-18T03:49:00-03:00",
+      "atualizado_em": "2026-12-18T03:49:00-03:00"
+    }
+  },
+  {
+    "model": "ritmos.variacao",
+    "pk": 4,
+    "fields": {
+      "ritmo": 2,
+      "nome": "Toque Angola",
+      "slug": "toque-angola",
+      "descricao": "O toque da capoeira angola: berimbau, atabaque, pandeiro, agogô e reco-reco.",
+      "historia": "",
+      "ordem": 1,
+      "ativo": true,
+      "criado_em": "2026-12-18T03:49:00-03:00",
+      "atualizado_em": "2026-12-18T03:49:00-03:00"
+    }
+  },
+  {
+    "model": "ritmos.variacao",
+    "pk": 5,
+    "fields": {
+      "ritmo": 2,
+      "nome": "Toque Cavalaria",
+      "slug": "toque-cavalaria",
+      "descricao": "Variação de exemplo: loop de teste sintetizado até a gravação própria.",
+      "historia": "",
+      "ordem": 2,
+      "ativo": true,
+      "criado_em": "2026-12-18T03:49:00-03:00",
+      "atualizado_em": "2026-12-18T03:49:00-03:00"
+    }
+  },
+  {
+    "model": "ritmos.variacao",
+    "pk": 6,
+    "fields": {
+      "ritmo": 2,
+      "nome": "Toque Iúna",
+      "slug": "toque-iuna",
+      "descricao": "Variação de exemplo: loop de teste sintetizado até a gravação própria.",
+      "historia": "",
+      "ordem": 3,
+      "ativo": true,
+      "criado_em": "2026-12-18T03:49:00-03:00",
+      "atualizado_em": "2026-12-18T03:49:00-03:00"
+    }
+  },
+  {
+    "model": "ritmos.variacao",
+    "pk": 7,
+    "fields": {
+      "ritmo": 2,
+      "nome": "Toque São Bento",
+      "slug": "toque-sao-bento",
+      "descricao": "Variação de exemplo: loop de teste sintetizado até a gravação própria.",
+      "historia": "",
+      "ordem": 4,
+      "ativo": true,
+      "criado_em": "2026-12-18T03:49:00-03:00",
+      "atualizado_em": "2026-12-18T03:49:00-03:00"
+    }
+  },
+  {
+    "model": "ritmos.variacao",
+    "pk": 8,
+    "fields": {
+      "ritmo": 3,
+      "nome": "Toque de referência",
+      "slug": "samba-de-roda-referencia",
+      "descricao": "Viola machete, pandeiro, prato-e-faca, atabaque e chocalho.",
+      "historia": "",
+      "ordem": 1,
+      "ativo": true,
+      "criado_em": "2026-12-18T03:49:00-03:00",
+      "atualizado_em": "2026-12-18T03:49:00-03:00"
+    }
+  },
+  {
+    "model": "ritmos.variacao",
+    "pk": 9,
+    "fields": {
+      "ritmo": 4,
+      "nome": "Toque de referência",
+      "slug": "coco-referencia",
+      "descricao": "Zabumba, pandeiro, ganzá e triângulo.",
+      "historia": "",
+      "ordem": 1,
+      "ativo": true,
+      "criado_em": "2026-12-18T03:49:00-03:00",
+      "atualizado_em": "2026-12-18T03:49:00-03:00"
+    }
+  },
+  {
     "model": "instrumentos.instrumento",
     "pk": 1,
     "fields": {
@@ -315,9 +450,9 @@
     "fields": {
       "ritmo": 1,
       "titulo": "Jongo — toque de referência (gravar)",
-      "andamento_bpm": 96,
+      "andamento_bpm": 120,
       "compasso": "4/4",
-      "variacao": "referência do MVP",
+      "variacao": 1,
       "audio_referencia": "",
       "creditos": "",
       "ordem": 1,
@@ -334,7 +469,7 @@
       "titulo": "Capoeira Angola — toque de referência (gravar)",
       "andamento_bpm": 96,
       "compasso": "4/4",
-      "variacao": "referência do MVP",
+      "variacao": 4,
       "audio_referencia": "",
       "creditos": "",
       "ordem": 1,
@@ -351,7 +486,7 @@
       "titulo": "Samba de Roda — toque de referência (gravar)",
       "andamento_bpm": 96,
       "compasso": "4/4",
-      "variacao": "referência do MVP",
+      "variacao": 8,
       "audio_referencia": "",
       "creditos": "",
       "ordem": 1,
@@ -368,13 +503,98 @@
       "titulo": "Coco — toque de referência (gravar)",
       "andamento_bpm": 96,
       "compasso": "4/4",
-      "variacao": "referência do MVP",
+      "variacao": 9,
       "audio_referencia": "",
       "creditos": "",
       "ordem": 1,
       "ativo": true,
       "criado_em": "2026-12-15T12:00:00-03:00",
       "atualizado_em": "2026-12-15T12:00:00-03:00"
+    }
+  },
+  {
+    "model": "loops.loop",
+    "pk": 5,
+    "fields": {
+      "ritmo": 2,
+      "titulo": "Capoeira — Toque Cavalaria (exemplo, gravar)",
+      "andamento_bpm": 120,
+      "compasso": "4/4",
+      "variacao": 5,
+      "audio_referencia": "",
+      "creditos": "",
+      "ordem": 1,
+      "ativo": true,
+      "criado_em": "2026-12-18T03:49:00-03:00",
+      "atualizado_em": "2026-12-18T03:49:00-03:00"
+    }
+  },
+  {
+    "model": "loops.loop",
+    "pk": 6,
+    "fields": {
+      "ritmo": 2,
+      "titulo": "Capoeira — Toque Iúna (exemplo, gravar)",
+      "andamento_bpm": 84,
+      "compasso": "4/4",
+      "variacao": 6,
+      "audio_referencia": "",
+      "creditos": "",
+      "ordem": 1,
+      "ativo": true,
+      "criado_em": "2026-12-18T03:49:00-03:00",
+      "atualizado_em": "2026-12-18T03:49:00-03:00"
+    }
+  },
+  {
+    "model": "loops.loop",
+    "pk": 7,
+    "fields": {
+      "ritmo": 2,
+      "titulo": "Capoeira — Toque São Bento (exemplo, gravar)",
+      "andamento_bpm": 108,
+      "compasso": "4/4",
+      "variacao": 7,
+      "audio_referencia": "",
+      "creditos": "",
+      "ordem": 1,
+      "ativo": true,
+      "criado_em": "2026-12-18T03:49:00-03:00",
+      "atualizado_em": "2026-12-18T03:49:00-03:00"
+    }
+  },
+  {
+    "model": "loops.loop",
+    "pk": 8,
+    "fields": {
+      "ritmo": 1,
+      "titulo": "Jongo Carioca (exemplo, gravar)",
+      "andamento_bpm": 112,
+      "compasso": "4/4",
+      "variacao": 2,
+      "audio_referencia": "",
+      "creditos": "",
+      "ordem": 1,
+      "ativo": true,
+      "criado_em": "2026-12-18T03:49:00-03:00",
+      "atualizado_em": "2026-12-18T03:49:00-03:00"
+    }
+  },
+  {
+    "model": "loops.loop",
+    "pk": 9,
+    "fields": {
+      "ritmo": 1,
+      "titulo": "Jongo Paulista (exemplo, gravar)",
+      "andamento_bpm": 104,
+      "compasso": "4/4",
+      "variacao": 3,
+      "audio_referencia": "",
+      "creditos": "",
+      "ordem": 1,
+      "ativo": true,
+      "criado_em": "2026-12-18T03:49:00-03:00",
+      "atualizado_em": "2026-12-18T03:49:00-03:00"
     }
   },
   {
@@ -621,6 +841,304 @@
     "fields": {
       "loop": 4,
       "instrumento": 14,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 4,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 19,
+    "fields": {
+      "loop": 5,
+      "instrumento": 5,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 1,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 20,
+    "fields": {
+      "loop": 5,
+      "instrumento": 6,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 2,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 21,
+    "fields": {
+      "loop": 5,
+      "instrumento": 7,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 3,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 22,
+    "fields": {
+      "loop": 6,
+      "instrumento": 5,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 1,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 23,
+    "fields": {
+      "loop": 6,
+      "instrumento": 7,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 2,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 24,
+    "fields": {
+      "loop": 6,
+      "instrumento": 9,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 3,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 25,
+    "fields": {
+      "loop": 7,
+      "instrumento": 5,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 1,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 26,
+    "fields": {
+      "loop": 7,
+      "instrumento": 6,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 2,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 27,
+    "fields": {
+      "loop": 7,
+      "instrumento": 7,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 3,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 28,
+    "fields": {
+      "loop": 7,
+      "instrumento": 8,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 4,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 29,
+    "fields": {
+      "loop": 8,
+      "instrumento": 2,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 1,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 30,
+    "fields": {
+      "loop": 8,
+      "instrumento": 1,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 2,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 31,
+    "fields": {
+      "loop": 8,
+      "instrumento": 3,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 3,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 32,
+    "fields": {
+      "loop": 9,
+      "instrumento": 1,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 1,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 33,
+    "fields": {
+      "loop": 9,
+      "instrumento": 3,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 2,
+      "ativo": true
+    }
+  },
+  {
+    "model": "ritmos.variacao",
+    "pk": 10,
+    "fields": {
+      "ritmo": 2,
+      "nome": "Regional",
+      "slug": "regional",
+      "descricao": "Capoeira Regional com berimbau, atabaque, pandeiro e agogô reais, extraídos de reel de André Hosoi (@hosoi_music) — provisório, até a gravação própria. Crédito: André Hosoi (@hosoi_music).",
+      "historia": "",
+      "ordem": 5,
+      "ativo": true,
+      "criado_em": "2026-12-18T12:22:00-03:00",
+      "atualizado_em": "2026-12-18T12:22:00-03:00"
+    }
+  },
+  {
+    "model": "loops.loop",
+    "pk": 10,
+    "fields": {
+      "ritmo": 2,
+      "titulo": "Capoeira — Regional (provisório)",
+      "andamento_bpm": 100,
+      "compasso": "4/4",
+      "variacao": 10,
+      "audio_referencia": "",
+      "creditos": "André Hosoi (@hosoi_music) — stems extraídos do reel “O tempo do berimbau — Capoeira Regional · Ritmo em estrelas”, uso provisório aprovado para teste; publicação depende de autorização do autor.",
+      "ordem": 1,
+      "ativo": true,
+      "criado_em": "2026-12-18T12:22:00-03:00",
+      "atualizado_em": "2026-12-18T12:22:00-03:00"
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 34,
+    "fields": {
+      "loop": 10,
+      "instrumento": 5,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 1,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 35,
+    "fields": {
+      "loop": 10,
+      "instrumento": 6,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 2,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 36,
+    "fields": {
+      "loop": 10,
+      "instrumento": 7,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 3,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 37,
+    "fields": {
+      "loop": 10,
+      "instrumento": 8,
       "funcao": "",
       "audio_stem": "",
       "volume_padrao": 0.8,

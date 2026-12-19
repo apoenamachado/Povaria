@@ -1,13 +1,57 @@
-/* Povaria — interface simples e minimalista, pensada para o celular. */
+/* Povaria — cara de aplicativo: barra superior fixa, menu no topo
+   direito, abas inferiores, cartões e mixer compacto.
+   Layout flat, baseado nos desenhos enviados por Apoena: cores
+   chapadas, formas simples, sem gradiente nem sombra pesada.
+   Tema v0.19: Branco e Terracota (ver variáveis abaixo). */
 
+/* Design 3 "Branco e Terracota", escolhido por Apoena (2026-12-18)
+   entre 4 opções sóbrias em prévia: fundo quase branco #FBFAF7,
+   barra clara branca com borda #E8E0D4, texto #2B211C, acento
+   terracota #B34700 só nos destaques, cards brancos com bordas
+   suaves. As ilustrações dos ritmos/instrumentos não mudam — o
+   sóbrio é a moldura. Variáveis antigas (--amarelo, --oliva etc.)
+   viram tons neutros/tinturas do terracota. */
 :root {
-  --fundo: #fdf8f1;
-  --texto: #2b1a10;
-  --meta: #7c6a5c;
-  --destaque: #7a3b12;
-  --destaque-texto: #fff7ec;
-  --borda: #e6d9c8;
+  --fundo: #fbfaf7;
+  --texto: #2b211c;
+  --meta: #75665c;
+  --destaque: #b34700;
+  --destaque-texto: #ffffff;
+  --borda: #e8e0d4;
   --cartao: #ffffff;
+  --barra: #ffffff;
+  --barra-texto: #2b211c;
+  --laranja: #b34700;
+  --amarelo: #f3e2d8;
+  --roxo: #2b211c;
+  --azul: #b34700;
+  --rosa: #f4ede6;
+  --marrom: #2b211c;
+  --oliva: #7a6a5f;
+  --sombra: none;
+  --raio-card: 0.35rem;
+}
+
+/* Escuro sóbrio derivado da mesma família: fundo marrom-acinzentado
+   escuro, barra/cartões um tom acima, texto creme, terracota
+   clareado só nos destaques, bordas suaves. */
+:root[data-tema="escuro"] {
+  --fundo: #211d1a;
+  --texto: #f3ede6;
+  --meta: #c9b8aa;
+  --destaque: #d97a4a;
+  --destaque-texto: #211d1a;
+  --borda: #463b34;
+  --cartao: #2b2521;
+  --barra: #2b2521;
+  --barra-texto: #f3ede6;
+  --laranja: #d97a4a;
+  --amarelo: #4a3428;
+  --roxo: #171311;
+  --azul: #d97a4a;
+  --rosa: #3a302a;
+  --marrom: #f3ede6;
+  --oliva: #a08b7a;
 }
 
 * { box-sizing: border-box; }
@@ -18,78 +62,393 @@ body {
   color: var(--texto);
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   line-height: 1.5;
+  padding-bottom: calc(4.4rem + env(safe-area-inset-bottom));
 }
 
 a { color: var(--destaque); }
+h2, h3 { line-height: 1.2; }
 
-.topo, .conteudo, .rodape {
-  max-width: 44rem;
-  margin: 0 auto;
-  padding: 1rem;
-}
-
-.topo-linha {
+/* Barra superior do app */
+.appbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.6rem;
+  padding: calc(0.55rem + env(safe-area-inset-top)) 1rem 0.55rem;
+  background: var(--barra);
+  color: var(--barra-texto);
+  box-shadow: var(--sombra);
 }
-
-.topo h1 { margin: 0; font-size: 2rem; letter-spacing: 0.02em; }
-.topo h1 a { color: inherit; text-decoration: none; }
-.subtitulo { margin: 0.15rem 0 1rem; color: var(--meta); }
-
+.appbar-marca {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: inherit;
+  text-decoration: none;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  margin-right: auto;
+}
+.appbar-logo { width: 1.7rem; height: 1.7rem; }
 .selo {
-  background: var(--destaque);
-  color: var(--destaque-texto);
+  background: rgba(43, 33, 28, 0.2);
+  border: 1px solid rgba(43, 33, 28, 0.55);
+  color: var(--barra-texto);
   border-radius: 999px;
-  padding: 0.15rem 0.7rem;
-  font-size: 0.85rem;
+  padding: 0.1rem 0.6rem;
+  font-size: 0.78rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
-
-.painel-offline {
-  border: 1px solid var(--borda);
-  border-radius: 0.9rem;
-  background: var(--cartao);
-  padding: 1rem;
+.menu-caixa { position: relative; }
+.botao-menu {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--barra-texto);
+  cursor: pointer;
 }
+.botao-menu:active { background: rgba(43, 33, 28, 0.18); }
+.botao-menu svg { width: 1.5rem; height: 1.5rem; }
+.menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.4rem);
+  min-width: 12rem;
+  background: var(--cartao);
+  border-radius: 0.8rem;
+  border: 2px solid var(--borda);
+  padding: 0.4rem;
+  overflow: hidden;
+}
+.menu a {
+  display: block;
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.55rem;
+  color: var(--texto);
+  text-decoration: none;
+  font-weight: 600;
+}
+.menu a:active { background: var(--fundo); }
 
+/* Abas inferiores */
+.abas {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--cartao);
+  border-top: 2px solid var(--borda);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.abas a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.5rem 0 0.45rem;
+  color: var(--meta);
+  text-decoration: none;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.abas a svg { width: 1.55rem; height: 1.55rem; }
+.abas a.ativa { color: var(--destaque); }
+.abas a.ativa svg { stroke-width: 2.3; }
+
+/* Conteúdo */
+.conteudo {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 1rem 1rem 1.5rem;
+}
+.titulo-tela { margin: 0.2rem 0 0.9rem; font-size: 1.6rem; }
+.secao-titulo { margin: 1.4rem 0 0.6rem; font-size: 1.15rem; }
+.voltar { font-weight: 700; text-decoration: none; }
+.estado, .meta { color: var(--meta); font-size: 0.92rem; }
+.mensagem { color: #9c1c1c; font-weight: 600; }
+.aviso { color: var(--meta); }
+
+/* Home */
+.secao-cabeca {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 1.3rem 0 0.7rem;
+}
+.secao-cabeca h3 { margin: 0; font-size: 1.15rem; }
+.secao-cabeca a { font-weight: 700; text-decoration: none; }
+
+/* Cartões de ritmo */
+.busca input {
+  width: 100%;
+  padding: 0.75rem 0.95rem;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  font: inherit;
+  background: var(--cartao);
+  color: var(--texto);
+}
+.cartoes {
+  list-style: none;
+  margin: 0.9rem 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.8rem;
+}
+.cartao a {
+  display: grid;
+  border-radius: 1rem;
+  background: var(--cartao);
+  color: inherit;
+  text-decoration: none;
+  overflow: hidden;
+  box-shadow: var(--sombra);
+}
+.cartao-capa { display: block; aspect-ratio: 3 / 2; }
+.cartao-capa img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.capa-grafica svg { width: 100%; height: 100%; display: block; }
+.cartao-texto { display: grid; gap: 0.1rem; padding: 0.7rem 0.85rem 0.85rem; }
+.cartao-texto strong { font-size: 1.08rem; }
+
+/* Página do ritmo */
+.ritmo-capa {
+  position: relative;
+  border-radius: 1.1rem;
+  overflow: hidden;
+  box-shadow: var(--sombra);
+  aspect-ratio: 16 / 9;
+  background: var(--destaque);
+}
+.ritmo-capa img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ritmo-capa-grafica { position: absolute; inset: 0; }
+.ritmo-capa-texto {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0.8rem 1.1rem 0.95rem;
+  color: #fbfaf7;
+  background: rgba(43, 33, 28, 0.88);
+}
+.ritmo-capa-texto h2 { margin: 0; font-size: 1.9rem; }
+.selos { margin: 0.45rem 0 0; display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.selo-chip {
+  background: rgba(43, 33, 28, 0.22);
+  border: 1px solid rgba(43, 33, 28, 0.5);
+  border-radius: 999px;
+  padding: 0.08rem 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.ritmo-descricao { font-size: 1.05rem; }
+.chips-instrumentos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+.chips-instrumentos a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.85rem 0.45rem 0.6rem;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  background: var(--cartao);
+  color: var(--texto);
+  text-decoration: none;
+  font-weight: 600;
+  box-shadow: var(--sombra);
+}
+.chips-instrumentos svg { width: 1.35rem; height: 1.35rem; color: var(--destaque); }
+
+/* Player / mixer compacto */
+.player {
+  border-radius: 1rem;
+  background: var(--cartao);
+  box-shadow: var(--sombra);
+  padding: 0.85rem 0.95rem;
+  margin: 0.7rem 0;
+}
+.player-topo { display: flex; align-items: center; gap: 0.75rem; }
+.botao-tocar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--azul);
+  color: #ffffff;
+  cursor: pointer;
+}
+.botao-tocar svg { width: 1.35rem; height: 1.35rem; }
+.botao-tocar.tocando { background: var(--amarelo); color: var(--marrom); }
+.player-titulo { flex: 1; min-width: 0; }
+.player-titulo h3 { margin: 0; font-size: 1.02rem; }
+.bpm {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: var(--fundo);
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  padding: 0.22rem 0.35rem;
+}
+.bpm-botao {
+  width: 1.9rem;
+  height: 1.9rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--cartao);
+  color: var(--destaque);
+  font-size: 1.15rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: var(--sombra);
+}
+.bpm-valor { display: grid; justify-items: center; line-height: 1; min-width: 2.6rem; }
+.bpm-valor strong { font-size: 1rem; }
+.bpm-valor small { font-size: 0.62rem; letter-spacing: 0.08em; color: var(--meta); font-weight: 700; }
+.mixer { list-style: none; padding: 0; margin: 0.65rem 0 0; }
+.canal {
+  display: grid;
+  grid-template-columns: 2rem minmax(5.2rem, auto) 1fr 2.3rem;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.42rem 0;
+  border-top: 1px solid var(--borda);
+}
+.canal-icone {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.6rem;
+  background: var(--fundo);
+  color: var(--destaque);
+}
+.canal-icone svg { width: 1.3rem; height: 1.3rem; }
+.canal-nome { font-weight: 650; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.canal-nome a { color: inherit; text-decoration: none; }
+.canal-slider { width: 100%; accent-color: var(--destaque); }
+.canal-mudo {
+  display: grid;
+  place-items: center;
+  width: 2.3rem;
+  height: 2.3rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--destaque);
+  cursor: pointer;
+}
+.canal-mudo svg { width: 1.3rem; height: 1.3rem; }
+.canal-mudo.ativo { background: var(--rosa); color: var(--destaque); }
+.aviso-canal { color: var(--meta); font-size: 0.8rem; }
+.canal audio { display: none; }
+.mix audio { width: 100%; }
+
+/* Instrumentos */
+.lista-instrumentos { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.linha-instrumento {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.95rem;
+  background: var(--cartao);
+  box-shadow: var(--sombra);
+  color: inherit;
+  text-decoration: none;
+}
+.linha-icone {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.7rem;
+  height: 2.7rem;
+  border-radius: 0.8rem;
+  background: var(--fundo);
+  color: var(--destaque);
+}
+.linha-icone svg { width: 1.7rem; height: 1.7rem; }
+.linha-texto { flex: 1; display: grid; min-width: 0; }
+.linha-texto .meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.linha-seta { color: var(--meta); font-size: 1.4rem; }
+.instrumento-cabeca { display: flex; align-items: center; gap: 0.9rem; margin: 0.4rem 0 0.8rem; }
+.instrumento-cabeca .titulo-tela { margin: 0; }
+.instrumento-icone-grande {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 1.1rem;
+  background: var(--laranja);
+  color: #fbfaf7;
+  box-shadow: var(--sombra);
+}
+.instrumento-icone-grande svg { width: 2.5rem; height: 2.5rem; }
+.acoes-instrumento { display: flex; gap: 0.75rem; flex-wrap: wrap; margin: 1rem 0 0.5rem; }
+
+/* Fichas e listas */
+.lista-simples { list-style: none; padding: 0; margin: 0; }
+.lista-simples li {
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--borda);
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.foto { display: block; margin: 0.75rem 0; }
+.foto img { width: 100%; max-height: 16rem; object-fit: cover; border-radius: 0.9rem; display: block; }
+
+/* Botões e configurações */
 .botao-offline {
   display: block;
   width: 100%;
   padding: 0.9rem 1rem;
   border: 0;
-  border-radius: 0.7rem;
+  border-radius: 0.8rem;
   background: var(--destaque);
   color: var(--destaque-texto);
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   font-weight: 700;
   cursor: pointer;
 }
-.botao-offline[aria-pressed="true"] {
-  background: var(--texto);
-}
+.botao-offline[aria-pressed="true"] { background: var(--texto); }
 .botao-offline:disabled { opacity: 0.55; cursor: wait; }
-
 .botao-secundario, .botao-principal {
   display: inline-block;
-  padding: 0.55rem 1rem;
+  padding: 0.6rem 1.05rem;
   border: 1px solid var(--destaque);
-  border-radius: 0.6rem;
+  border-radius: 0.7rem;
   background: transparent;
   color: var(--destaque);
   font: inherit;
-  font-weight: 600;
+  font-weight: 650;
   text-decoration: none;
   cursor: pointer;
 }
-.botao-principal {
-  background: var(--destaque);
-  color: var(--destaque-texto);
-}
-
+.botao-principal { background: var(--destaque); color: var(--destaque-texto); }
 .botao-texto {
   border: 0;
   background: none;
@@ -99,106 +458,69 @@ a { color: var(--destaque); }
   text-decoration: underline;
   cursor: pointer;
 }
-
-.estado, .meta { color: var(--meta); font-size: 0.92rem; }
-.mensagem { color: #9c1c1c; font-weight: 600; }
-.aviso { color: var(--meta); }
-
-#progresso progress { width: 100%; height: 1.1rem; }
-
-.atualizacao {
-  border-top: 1px solid var(--borda);
-  margin-top: 0.75rem;
-  padding-top: 0.75rem;
+.painel-offline {
+  border-radius: 1rem;
+  background: var(--cartao);
+  box-shadow: var(--sombra);
+  padding: 1rem;
 }
-
+.config-titulo { margin: 0 0 0.3rem; }
+#progresso progress { width: 100%; height: 1.1rem; }
+.atualizacao { border-top: 1px solid var(--borda); margin-top: 0.75rem; padding-top: 0.75rem; }
 .selecao-lista { list-style: none; margin: 0.5rem 0; padding: 0; }
 .selecao-lista li { padding: 0.35rem 0; border-bottom: 1px solid var(--borda); }
-.selecao-lista label, .selecao-todos {
-  display: flex;
-  gap: 0.6rem;
-  align-items: baseline;
-  cursor: pointer;
-}
+.selecao-lista label, .selecao-todos { display: flex; gap: 0.6rem; align-items: baseline; cursor: pointer; }
 .selecao-lista input, .selecao-todos input { width: 1.15rem; height: 1.15rem; }
 .selecao-acoes { display: grid; gap: 0.5rem; margin-top: 0.75rem; }
 .acoes-menores { margin: 0.5rem 0 0; }
 
-.busca input {
-  width: 100%;
-  padding: 0.7rem 0.9rem;
+/* Perfil e Sobre */
+.perfil-cartao, .sobre-cartao {
+  display: flex;
+  gap: 0.9rem;
+  align-items: center;
+  background: var(--cartao);
+  border-radius: 1rem;
+  box-shadow: var(--sombra);
+  padding: 1rem;
+  margin-bottom: 0.9rem;
+}
+.perfil-cartao .meta { display: block; }
+.perfil-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3.6rem;
+  height: 3.6rem;
+  border-radius: 50%;
+  background: var(--laranja);
+  color: #fbfaf7;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+.perfil-form { display: grid; gap: 0.85rem; }
+.perfil-form label { display: grid; gap: 0.3rem; font-weight: 650; }
+.perfil-form input {
+  padding: 0.75rem 0.9rem;
   border: 1px solid var(--borda);
-  border-radius: 0.6rem;
+  border-radius: 0.7rem;
   font: inherit;
   background: var(--cartao);
+  color: var(--texto);
 }
-
-.cartoes {
-  list-style: none;
-  margin: 1rem 0;
-  padding: 0;
+.sobre-cartao { display: block; }
+.sobre-cartao h3 { margin: 0.4rem 0; }
+.sobre-icone {
   display: grid;
-  gap: 0.75rem;
-}
-.cartao a {
-  display: grid;
-  gap: 0.2rem;
-  padding: 1rem;
-  border: 1px solid var(--borda);
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
   border-radius: 0.9rem;
-  background: var(--cartao);
-  color: inherit;
-  text-decoration: none;
+  background: var(--fundo);
+  color: var(--destaque);
 }
-.cartao strong { font-size: 1.2rem; }
-.cartao .resumo { color: var(--meta); }
-.cartao-midia img, .foto img {
-  width: 100%;
-  max-height: 16rem;
-  object-fit: cover;
-  border-radius: 0.6rem;
-  display: block;
-}
-.cartao-midia [data-midia-aviso], .foto [data-midia-aviso] {
-  color: var(--meta);
-  font-size: 0.9rem;
-}
-.foto { display: block; margin: 0.75rem 0; }
-
-.lista-simples { list-style: none; padding: 0; }
-.lista-simples li {
-  padding: 0.45rem 0;
-  border-bottom: 1px solid var(--borda);
-  display: flex;
-  gap: 0.6rem;
-  align-items: baseline;
-  flex-wrap: wrap;
-}
-
-.player {
-  border: 1px solid var(--borda);
-  border-radius: 0.9rem;
-  background: var(--cartao);
-  padding: 1rem;
-  margin: 0.75rem 0;
-}
-.stems { list-style: none; padding: 0; margin: 0.75rem 0 0; }
-.stem { padding: 0.7rem 0; border-top: 1px solid var(--borda); }
-.stem-cabeca { display: flex; gap: 0.6rem; align-items: baseline; flex-wrap: wrap; }
-.stem-cabeca a { font-weight: 700; }
-.stem-controles {
-  display: flex;
-  gap: 1.25rem;
-  align-items: center;
-  flex-wrap: wrap;
-  margin-top: 0.4rem;
-}
-.stem-controles input[type="range"] { vertical-align: middle; }
-.mix audio { width: 100%; }
-
-.acoes-instrumento { display: flex; gap: 0.75rem; flex-wrap: wrap; margin: 1rem 0 0.5rem; }
-
-.rodape { color: var(--meta); font-size: 0.9rem; }
+.sobre-icone svg { width: 1.8rem; height: 1.8rem; }
+.sobre-versao { text-align: center; margin-top: 1.2rem; }
 
 .sr-only {
   position: absolute;
@@ -206,4 +528,2054 @@ a { color: var(--destaque); }
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* --- v0.4: Home elaborada, favoritos, hero, mixer com siglas --- */
+
+/* Tags bem pequenas (metade do tamanho anterior) */
+.selo { padding: 0.05rem 0.3rem; font-size: 0.39rem; }
+.selo-chip { padding: 0.04rem 0.3rem; font-size: 0.4rem; }
+.selos { gap: 0.2rem; margin-top: 0.25rem; }
+.chips-instrumentos { gap: 0.28rem; }
+.chips-instrumentos a { gap: 0.22rem; padding: 0.22rem 0.42rem 0.22rem 0.3rem; font-size: 0.5rem; }
+.chips-instrumentos svg { width: 0.68rem; height: 0.68rem; }
+
+.home-busca { display: block; margin-top: 0.9rem; }
+.visualizacao {
+  display: inline-flex; gap: 0.2rem; padding: 0.2rem;
+  background: var(--cartao); border: 1px solid var(--borda); border-radius: 999px;
+}
+.visualizacao button {
+  border: 0; background: transparent; font: inherit; font-size: 0.85rem;
+  font-weight: 700; color: var(--meta); padding: 0.35rem 0.8rem;
+  border-radius: 999px; cursor: pointer; min-height: 2.2rem;
+}
+.visualizacao button.ativo { background: var(--destaque); color: var(--destaque-texto); }
+
+.cartao { position: relative; }
+.botao-favorito {
+  position: absolute; top: 0.45rem; right: 0.45rem; z-index: 2;
+  width: 1.2rem; height: 1.2rem; border: 0; border-radius: 50%;
+  background: rgba(251, 250, 247, 0.94); padding: 0.14rem;
+  cursor: pointer; display: grid; place-items: center;
+}
+.botao-favorito img {
+  width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block;
+  opacity: 0.45; filter: grayscale(0.85);
+}
+.botao-favorito.ativo { background: var(--amarelo); }
+.botao-favorito.ativo img { opacity: 1; filter: none; }
+.cartao-descricao {
+  color: var(--meta); font-size: 0.88rem; line-height: 1.35;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+/* Lista: um por linha, foto à esquerda, título/descrição à direita */
+.cartoes-lista { grid-template-columns: 1fr; gap: 0.6rem; }
+.cartoes-lista .cartao a { grid-template-columns: 6.2rem 1fr; align-items: stretch; }
+.cartoes-lista .cartao-capa { aspect-ratio: auto; height: 100%; min-height: 4.6rem; }
+.cartoes-lista .cartao-texto { padding-right: 2.6rem; align-content: center; }
+
+/* Grid: dois por linha */
+.cartoes-grid { grid-template-columns: repeat(2, 1fr); }
+
+/* Slide: cards grandes escuros, passa com o dedo (snap) */
+.cartoes-slide {
+  display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  margin-left: -1rem; margin-right: -1rem; padding: 0.2rem 1rem 0.8rem;
+}
+.cartoes-slide::-webkit-scrollbar { display: none; }
+.cartoes-slide .cartao { flex: 0 0 82%; max-width: 24rem; scroll-snap-align: start; }
+.cartoes-slide .cartao a { background: var(--roxo); color: #ffffff; }
+.cartoes-slide .cartao-capa { aspect-ratio: 16 / 9; }
+.cartoes-slide .cartao-texto strong { font-size: 1.3rem; }
+.cartoes-slide .cartao-descricao, .cartoes-slide .meta { color: #fbfaf7; }
+
+/* Hero do ritmo e do instrumento */
+.hero { aspect-ratio: 16 / 10; }
+.hero-descricao { margin: 0.25rem 0 0; font-size: 0.95rem; opacity: 0.95; }
+.acoes-ritmo { margin: 0.8rem 0 0; }
+.instrumento-hero-icone {
+  display: inline-grid; place-items: center; width: 2.4rem; height: 2.4rem;
+  border-radius: 0.7rem; background: rgba(43, 33, 28, 0.2); color: #fbfaf7;
+  margin-bottom: 0.4rem;
+}
+.instrumento-hero-icone svg { width: 1.5rem; height: 1.5rem; }
+.painel-instrumento { margin-top: 0.4rem; }
+.estado-vazio {
+  border: 1px dashed var(--borda); border-radius: 0.9rem;
+  padding: 0.9rem 1rem; background: var(--cartao);
+}
+.ficha-resumo { flex-basis: 100%; }
+
+/* Player menor; mixer alinhado com sigla de 3 letras */
+.player { padding: 0.65rem 0.8rem; }
+.botao-tocar { width: 2.5rem; height: 2.5rem; }
+.player-titulo h3 { font-size: 0.95rem; }
+.bpm { padding: 0.14rem 0.28rem; }
+.bpm-botao { width: 1.6rem; height: 1.6rem; font-size: 1rem; }
+.bpm-valor { min-width: 2.2rem; }
+.bpm-valor strong { font-size: 0.9rem; }
+.canal {
+  grid-template-columns: 3.4rem 1fr 2.3rem;
+  gap: 0.6rem; padding: 0.35rem 0;
+}
+.canal-identidade {
+  display: flex; align-items: center; gap: 0.3rem;
+  width: 3.4rem; border: 0; background: transparent; padding: 0;
+  font: inherit; cursor: pointer; color: var(--destaque);
+}
+.canal-icone { width: 1.7rem; height: 1.7rem; flex: none; }
+.canal-icone svg { width: 1.1rem; height: 1.1rem; }
+.canal-sigla { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; }
+.canal-info {
+  grid-column: 1 / -1; background: var(--fundo);
+  border: 1px solid var(--borda); border-radius: 0.7rem; padding: 0.6rem 0.8rem;
+}
+.canal-info p { margin: 0.25rem 0; color: var(--meta); font-size: 0.92rem; }
+.canal-info a { font-weight: 700; text-decoration: none; }
+.player-detalhes { margin: 0.55rem 0 0; text-align: right; }
+.player-detalhes a { font-weight: 700; text-decoration: none; font-size: 0.92rem; }
+.lista-instrumentos { margin-top: 0.7rem; }
+
+.selo-exemplo {
+  display: inline-block; vertical-align: middle;
+  background: var(--amarelo); color: var(--marrom); border: 0;
+  border-radius: 999px; padding: 0.05rem 0.45rem;
+  font-size: 0.62rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;
+}
+
+/* --- v0.5: ícones de exibição, lista compacta, grid quadrado --- */
+
+/* Opções de exibição só com ícones pequenos (Home) */
+.visualizacao button { padding: 0.3rem 0.55rem; min-height: 2rem; display: grid; place-items: center; }
+.visualizacao button svg { width: 1.15rem; height: 1.15rem; }
+.visualizacao-config button { padding: 0.45rem 1rem; font-size: 0.95rem; }
+.painel-visualizacao { margin-bottom: 0.9rem; }
+.painel-visualizacao .visualizacao { margin-top: 0.5rem; }
+
+/* Lista: cards bem menores na altura (cerca de 1/3 da anterior) */
+.cartoes-lista { gap: 0.45rem; }
+.cartoes-lista .cartao a { grid-template-columns: 3.4rem 1fr; }
+.cartoes-lista .cartao-capa { min-height: 0; height: 3.4rem; }
+.cartoes-lista .cartao-texto { padding: 0.35rem 2.4rem 0.35rem 0.7rem; gap: 0; }
+.cartoes-lista .cartao-texto strong { font-size: 1rem; }
+.cartoes-lista .cartao-descricao {
+  font-size: 0.8rem; -webkit-line-clamp: 1; line-clamp: 1;
+}
+.cartoes-lista .cartao .meta { display: none; }
+.cartoes-lista .botao-favorito { width: 1rem; height: 1rem; font-size: 0.5rem; top: 0.7rem; }
+
+/* Grid: cards quadrados, título e descrição sobre a imagem */
+.cartoes-grid .cartao a { position: relative; aspect-ratio: 1 / 1; }
+.cartoes-grid .cartao-capa { position: absolute; inset: 0; aspect-ratio: auto; }
+.cartoes-grid .cartao-capa img, .cartoes-grid .capa-grafica svg { width: 100%; height: 100%; }
+.cartoes-grid .cartao-texto {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 1;
+  padding: 0.45rem 0.8rem 0.55rem; color: #ffffff;
+  background: rgba(43, 33, 28, 0.88);
+}
+
+
+/* Barra do ritmo: nome como título + ícone único de detalhes */
+.ritmo-topo {
+  display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.7rem;
+}
+.ritmo-topo .voltar { font-size: 1.6rem; line-height: 1; padding: 0.2rem 0.4rem; }
+.ritmo-topo-nome { flex: 1; font-size: 1.35rem; }
+.botao-detalhes {
+  display: grid; place-items: center; width: 2.5rem; height: 2.5rem;
+  border-radius: 50%; background: var(--cartao); color: var(--destaque);
+  box-shadow: var(--sombra); text-decoration: none;
+}
+.botao-detalhes svg { width: 1.4rem; height: 1.4rem; }
+
+/* --- v0.6: painel de notícias, notificações, temas, flat --- */
+
+/* Sino de notificações na barra superior */
+.botao-notificacoes {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--barra-texto);
+  cursor: pointer;
+}
+.botao-notificacoes:active { background: rgba(43, 33, 28, 0.15); }
+.botao-notificacoes svg { width: 1.5rem; height: 1.5rem; }
+.botao-notificacoes img { width: 1.9rem; height: 1.9rem; border-radius: 50%; object-fit: cover; display: block; }
+.selo-notificacoes {
+  position: absolute;
+  top: 0.15rem;
+  right: 0.1rem;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  background: var(--marrom);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.15rem;
+  text-align: center;
+}
+
+/* Painel de notícias: faixa baixa, sem margens, toda a largura */
+.painel-noticias {
+  position: relative;
+  margin: -1rem -1rem 0;
+  background: var(--roxo);
+}
+.noticias-trilho {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.noticias-trilho::-webkit-scrollbar { display: none; }
+.noticia {
+  position: relative;
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  height: 10.5rem;
+  overflow: hidden;
+  color: #ffffff;
+}
+.noticia-imagem {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 28%;
+  display: block;
+}
+.noticia-texto {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0.55rem 1rem 1.35rem;
+  background: rgba(43, 33, 28, 0.88);
+}
+.noticia-texto h2 { margin: 0.15rem 0 0; font-size: 1.25rem; line-height: 1.15; }
+.noticia-resumo {
+  margin: 0.15rem 0 0;
+  font-size: 0.9rem;
+  color: #fbfaf7;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.noticia-selos { margin: 0; display: flex; gap: 0.35rem; align-items: center; }
+.noticia-tipo {
+  border-radius: 999px;
+  padding: 0.08rem 0.55rem;
+  font-size: 0.62rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #ffffff;
+  background: var(--azul);
+}
+.noticia-tipo-alerta { background: var(--laranja); }
+.noticias-indicadores {
+  position: absolute;
+  right: 0.9rem;
+  bottom: 0.55rem;
+  display: flex;
+  gap: 0.35rem;
+  z-index: 2;
+}
+.noticias-indicadores button {
+  width: 0.55rem;
+  height: 0.55rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.45);
+  cursor: pointer;
+}
+.noticias-indicadores button.ativo { background: var(--amarelo); width: 1.3rem; }
+
+/* Lista de notificações */
+.lista-notificacoes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.notificacao {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  padding: 0.7rem 0.9rem;
+  border-radius: 0.95rem;
+  background: var(--cartao);
+  border: 2px solid var(--borda);
+}
+.notificacao-capa {
+  flex: none;
+  width: 3.6rem;
+  height: 3.6rem;
+  border-radius: 0.8rem;
+  overflow: hidden;
+  display: block;
+}
+.notificacao-capa img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.notificacoes-vazias { text-align: center; }
+.notificacoes-vazias img {
+  width: 100%;
+  max-height: 14rem;
+  object-fit: cover;
+  object-position: center 25%;
+  border-radius: 0.8rem;
+  display: block;
+  margin-bottom: 0.7rem;
+}
+
+/* Flat: cards e painéis chapados, borda no lugar da sombra */
+.cartao a, .player, .linha-instrumento, .painel-offline,
+.perfil-cartao, .sobre-cartao, .estado-vazio {
+  border: 2px solid var(--borda);
+}
+.cartoes-slide .cartao a { border: 0; }
+.chips-instrumentos a { border: 2px solid var(--borda); }
+.botao-detalhes { border: 2px solid var(--borda); }
+.visualizacao { border: 2px solid var(--borda); }
+.busca input { border: 2px solid var(--borda); }
+.bpm { border: 2px solid var(--borda); }
+.bpm-botao { background: var(--amarelo); color: var(--marrom); }
+.linha-icone { background: var(--rosa); color: var(--marrom); }
+.canal-icone { background: var(--rosa); color: var(--marrom); }
+.sobre-icone { background: var(--rosa); color: var(--marrom); }
+.perfil-avatar { background: var(--azul); color: #ffffff; }
+.instrumento-icone-grande { background: var(--amarelo); color: var(--marrom); }
+.abas a.ativa { color: var(--destaque); }
+.secao-cabeca h3, .secao-titulo { color: var(--texto); }
+
+/* Player: play à esquerda, BPM à direita (sem nome ao lado) */
+.player-topo { justify-content: space-between; }
+
+/* --- v0.7: ilustrações aprovadas como ícone/imagem de instrumento --- */
+.linha-icone { overflow: hidden; padding: 0; }
+.linha-icone img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.canal-icone { overflow: hidden; padding: 0; }
+.canal-icone img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.chips-instrumentos img {
+  width: 1.15rem; height: 1.15rem; border-radius: 50%; object-fit: cover; display: block;
+}
+.instrumento-hero-icone { overflow: hidden; padding: 0; }
+.instrumento-hero-icone img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* --- v0.8: gravação de nova faixa pelo microfone --- */
+.gravacao { margin-top: 0.8rem; }
+.botao-adicionar-faixa {
+  width: 100%; min-height: 3rem; border: 2px dashed var(--borda);
+  border-radius: 0.9rem; background: transparent; color: var(--texto);
+  font: inherit; font-weight: 800; cursor: pointer;
+}
+.botao-adicionar-faixa:active { background: var(--rosa); }
+.gravacao-painel {
+  margin-top: 0.7rem; padding: 0.85rem; border: 2px solid var(--borda);
+  border-radius: 0.9rem; background: var(--cartao, transparent);
+}
+.gravacao-aviso { margin: 0 0 0.5rem; font-weight: 700; }
+.gravacao-status { margin: 0 0 0.7rem; color: var(--meta); min-height: 1.4em; }
+.gravacao-acoes { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.gravacao-acoes button, .botao-excluir-faixa {
+  min-height: 2.75rem; padding: 0.5rem 1rem; border-radius: 999px;
+  border: 2px solid var(--borda); font: inherit; font-weight: 800; cursor: pointer;
+  background: var(--amarelo); color: var(--marrom);
+}
+.botao-gravar-parar { background: #b3261e; border-color: #b3261e; color: #ffffff; }
+.botao-gravar-cancelar, .botao-gravar-descartar, .botao-excluir-faixa {
+  background: transparent; color: var(--texto);
+}
+.gravacao-nome { margin-top: 0.8rem; display: grid; gap: 0.7rem; }
+.gravacao-nome label { font-weight: 800; display: grid; gap: 0.4rem; }
+.gravacao-nome input {
+  min-height: 3rem; padding: 0.5rem 0.8rem; border-radius: 0.8rem;
+  border: 2px solid var(--borda); font: inherit; color: var(--texto);
+  background: var(--fundo);
+}
+
+/* --- v0.10: gravação de vídeo + aba Meus Vídeos --- */
+.gravacao-video { margin-top: 0.6rem; }
+.botao-gravar-video {
+  width: 100%; min-height: 3rem; border: 2px solid var(--borda);
+  border-radius: 0.9rem; background: var(--amarelo); color: var(--marrom);
+  font: inherit; font-weight: 800; cursor: pointer;
+}
+.video-previa, .video-player {
+  width: 100%; max-height: 55vh; border-radius: 0.9rem;
+  background: #000; display: block; margin-bottom: 0.7rem;
+}
+.lista-videos { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9rem; }
+.video-item {
+  border: 2px solid var(--borda); border-radius: 0.9rem;
+  padding: 0.8rem; background: var(--cartao, transparent);
+}
+.video-linha { display: flex; gap: 0.8rem; align-items: center; }
+.video-miniatura {
+  width: 5.2rem; height: 3.9rem; flex: none; border-radius: 0.6rem;
+  object-fit: cover; background: var(--rosa); display: block;
+}
+.video-miniatura-icone { display: grid; place-items: center; color: var(--marrom); }
+.video-miniatura-icone svg { width: 1.8rem; height: 1.8rem; }
+.video-texto { display: grid; gap: 0.15rem; min-width: 0; }
+.video-texto strong { overflow-wrap: anywhere; }
+.video-acoes { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.7rem; }
+.video-acoes button {
+  min-height: 2.75rem; padding: 0.5rem 1rem; border-radius: 999px;
+  border: 2px solid var(--borda); font: inherit; font-weight: 800; cursor: pointer;
+  background: var(--amarelo); color: var(--marrom);
+}
+.video-palco { margin-top: 0.8rem; }
+.video-renomear { margin-top: 0.8rem; display: grid; gap: 0.7rem; }
+.video-renomear label { font-weight: 800; display: grid; gap: 0.4rem; }
+.video-renomear input {
+  min-height: 3rem; padding: 0.5rem 0.8rem; border-radius: 0.8rem;
+  border: 2px solid var(--borda); font: inherit; color: var(--texto);
+  background: var(--fundo);
+}
+.video-confirmar { margin-top: 0.8rem; }
+
+/* --- v0.10: tópico Versão no Sobre --- */
+.lista-atualizacoes { margin: 0.4rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.7rem; }
+.lista-atualizacoes ul { margin: 0.25rem 0 0; padding-left: 1.1rem; }
+.lista-atualizacoes li { line-height: 1.45; }
+
+/* --- v0.10: notícias do carrossel com link --- */
+.noticia-link { display: block; height: 100%; color: inherit; text-decoration: none; }
+.noticia-abrir { margin: 0.35rem 0 0; font-weight: 800; font-size: 0.85rem; }
+.notificacao-link {
+  display: flex; gap: 0.8rem; align-items: center; width: 100%;
+  color: inherit; text-decoration: none;
+}
+
+/* --- v0.11: correções de layout, lista simples, Ajuda/Tour --- */
+
+/* hidden precisa vencer display de img/svg/botões: era a causa do
+   sino quebrando a barra — a imagem ilustrada (ainda sem src) tinha
+   display:block e aparecia junto do SVG de reserva, empilhando os
+   dois dentro do botão e estourando a altura da barra superior. */
+[hidden] { display: none !important; }
+
+/* Barra superior em telas estreitas: marca encolhe, sino e menu têm
+   tamanho fixo e nunca empurram o layout. */
+.appbar { gap: 0.4rem; padding-left: 0.8rem; padding-right: 0.8rem; }
+.appbar-marca { min-width: 0; flex: 1 1 auto; }
+.appbar-marca span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.appbar-logo { flex: none; }
+.appbar .selo { flex: none; }
+.botao-notificacoes { flex: none; width: 2.6rem; height: 2.6rem; padding: 0; }
+.botao-notificacoes img,
+.botao-notificacoes svg {
+  width: 1.9rem; height: 1.9rem; max-width: 100%; max-height: 100%;
+  border-radius: 50%; object-fit: cover; display: block;
+}
+.botao-notificacoes svg { width: 1.5rem; height: 1.5rem; border-radius: 0; }
+.menu-caixa { flex: none; }
+.botao-menu { flex: none; padding: 0; }
+
+/* Rodapé só com ícones (rótulo fica no aria-label/title): 4 abas,
+   ícone ativo destacado com fundo e traço mais grosso. */
+.abas { grid-template-columns: repeat(4, 1fr); }
+.abas a { padding: 0.55rem 0 calc(0.55rem + env(safe-area-inset-bottom)); gap: 0; }
+.abas a svg {
+  width: 1.65rem; height: 1.65rem; padding: 0.28rem 0.85rem;
+  border-radius: 999px; box-sizing: content-box;
+}
+.abas a.ativa { color: var(--destaque); }
+.abas a.ativa svg { background: var(--rosa); stroke-width: 2.4; }
+body { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
+
+/* Configurações: tempo limite para vídeo cabendo na tela — as 5
+   opções dividem a largura do painel, sem estourar em tela estreita. */
+.visualizacao { max-width: 100%; flex-wrap: wrap; box-sizing: border-box; }
+.visualizacao-limite-video {
+  display: grid; width: 100%;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.visualizacao-limite-video button {
+  min-width: 0; padding: 0.45rem 0.15rem; font-size: 0.88rem;
+  white-space: normal; line-height: 1.15; text-align: center;
+}
+
+/* Meus Vídeos em lista simples: linha por registro, opções no ⋮. */
+.lista-videos { gap: 0; }
+.video-item {
+  border: 0; border-bottom: 1px solid var(--borda);
+  border-radius: 0; padding: 0.55rem 0; background: transparent;
+  position: relative;
+}
+.video-linha { gap: 0.65rem; }
+.video-miniatura { width: 3.4rem; height: 2.55rem; border-radius: 0.5rem; }
+.video-texto { flex: 1; min-width: 0; }
+.video-texto strong, .video-texto .meta {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.video-opcoes-caixa { position: relative; flex: none; margin-left: auto; }
+.video-opcoes {
+  width: 2.6rem; height: 2.6rem; border: 0; border-radius: 50%;
+  background: transparent; color: var(--texto); font-size: 1.35rem;
+  font-weight: 800; cursor: pointer; display: grid; place-items: center;
+}
+.video-opcoes:active { background: var(--rosa); }
+.video-menu {
+  position: absolute; right: 0; top: calc(100% + 0.25rem); z-index: 20;
+  min-width: 10.5rem; background: var(--cartao);
+  border: 2px solid var(--borda); border-radius: 0.8rem; padding: 0.35rem;
+  display: grid;
+}
+.video-menu button {
+  border: 0; background: transparent; color: var(--texto); font: inherit;
+  font-weight: 650; text-align: left; padding: 0.65rem 0.8rem;
+  border-radius: 0.55rem; cursor: pointer; min-height: 2.6rem;
+}
+.video-menu button:active { background: var(--fundo); }
+.videos-do-ritmo { margin-top: 0.4rem; }
+.videos-do-ritmo .secao-titulo { margin-top: 1rem; }
+
+/* Faixa gravada: renomear ao lado de excluir + ajuste fino em ms. */
+.faixa-acoes { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.6rem; }
+.botao-renomear-faixa {
+  min-height: 2.75rem; padding: 0.5rem 1rem; border-radius: 999px;
+  border: 2px solid var(--borda); font: inherit; font-weight: 800;
+  cursor: pointer; background: var(--amarelo); color: var(--marrom);
+}
+.faixa-renomear { margin-top: 0.8rem; display: grid; gap: 0.7rem; }
+.faixa-renomear label { font-weight: 800; display: grid; gap: 0.4rem; }
+.faixa-renomear input {
+  min-height: 3rem; padding: 0.5rem 0.8rem; border-radius: 0.8rem;
+  border: 2px solid var(--borda); font: inherit; color: var(--texto);
+  background: var(--fundo);
+}
+.faixa-ajuste { display: grid; gap: 0.45rem; margin-top: 0.8rem; }
+.faixa-ajuste-fino { display: grid; gap: 0.45rem; }
+.faixa-ajustar-alerta {
+  border: 2px solid var(--borda); border-radius: 0.8rem;
+  padding: 0.6rem 0.8rem; display: grid; gap: 0.55rem;
+}
+.faixa-ajustar-alerta p { margin: 0; }
+.faixa-ajuste-botoes { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.faixa-ajuste-botoes button {
+  min-height: 2.6rem; padding: 0.4rem 0.9rem; border-radius: 999px;
+  border: 2px solid var(--borda); font: inherit; font-weight: 800;
+  cursor: pointer; background: transparent; color: var(--texto);
+}
+
+/* Painel ocultável Sobre o Instrumento (antes de Aprender). */
+.painel-sobre-instrumento {
+  border: 2px solid var(--borda); border-radius: 1rem;
+  background: var(--cartao); padding: 0.4rem 1rem 0.8rem; margin-top: 1rem;
+}
+.painel-resumo { cursor: pointer; list-style-position: outside; }
+.painel-sobre-instrumento p { margin: 0.5rem 0; }
+
+/* Ajuda e Tour de Ritmos. */
+.ajuda-topico { margin-bottom: 0.7rem; }
+.ajuda-topico h3 { margin-top: 0.2rem; }
+.tour {
+  position: fixed; left: 0.8rem; right: 0.8rem;
+  bottom: calc(4.4rem + env(safe-area-inset-bottom)); z-index: 60;
+  max-width: 34rem; margin: 0 auto;
+  background: var(--cartao); color: var(--texto);
+  border: 3px solid var(--azul); border-radius: 1rem;
+  padding: 0.9rem 1rem; box-shadow: 0 0.6rem 1.6rem rgba(43, 33, 28, 0.4);
+}
+.tour h3 { margin: 0.15rem 0 0.3rem; }
+.tour p { margin: 0.25rem 0; }
+.tour-passo { color: var(--meta); font-size: 0.82rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; }
+.tour-acoes { display: flex; gap: 0.55rem; flex-wrap: wrap; margin-top: 0.7rem; }
+.tour-acoes button {
+  min-height: 2.75rem; padding: 0.5rem 1rem; border-radius: 999px;
+  border: 2px solid var(--borda); font: inherit; font-weight: 800;
+  cursor: pointer; background: transparent; color: var(--texto);
+}
+.tour-acoes button:disabled { opacity: 0.45; cursor: default; }
+.tour-acoes .tour-avancar { background: var(--azul); border-color: var(--azul); color: #ffffff; margin-left: auto; }
+.tour-destaque { outline: 3px solid var(--azul); outline-offset: 3px; border-radius: 0.6rem; }
+
+/* --- v0.12: paleta nova, tour sem bloquear, notificações --- */
+/* Sino vetorial fixo: um único SVG de 1.5rem dentro do botão de
+   2.6rem, contador no canto — nada empilha nem estoura a barra. */
+.botao-notificacoes { flex: none; width: 2.6rem; height: 2.6rem; padding: 0; }
+.botao-notificacoes svg {
+  width: 1.5rem; height: 1.5rem; display: block; border-radius: 0;
+}
+.selo-notificacoes { background: var(--texto); color: var(--fundo); }
+
+/* Tour: cartão longe do alvo (topo ou baixo), sem overlay opaco —
+   o botão/ação do passo fica sempre visível. */
+.tour { border-color: var(--laranja); }
+.tour-baixo { top: auto; bottom: calc(4.4rem + env(safe-area-inset-bottom)); }
+.tour-topo { bottom: auto; top: calc(4.2rem + env(safe-area-inset-top)); }
+.tour-acoes .tour-avancar { background: var(--laranja); border-color: var(--laranja); color: #2b211c; }
+.tour-destaque { outline-color: var(--laranja); }
+
+/* Notificações vistas/novas, apagar e limpar todas. */
+.notificacao { position: relative; }
+.notificacao.nao-vista { border-color: var(--laranja); }
+.notificacao.vista { opacity: 0.72; }
+.notificacao-estado {
+  border-radius: 999px; padding: 0.08rem 0.55rem; font-size: 0.62rem;
+  font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+  background: var(--oliva); color: #fbfaf7;
+}
+.notificacao.nao-vista .notificacao-estado { background: var(--laranja); color: #2b211c; }
+.notificacao-apagar {
+  flex: none; margin-left: auto; width: 2.6rem; height: 2.6rem;
+  border: 0; border-radius: 50%; background: transparent;
+  color: var(--texto); font-size: 1.1rem; cursor: pointer;
+  display: grid; place-items: center;
+}
+.notificacao-apagar:active { background: var(--rosa); }
+.notificacao-link { flex: 1; min-width: 0; }
+
+/* --- v0.13: paleta Terra e Ouro, cards menos arredondados --- */
+/* Pedido dele: "diminua o arredondado dos cards". Todos os cards e
+   painéis (home lista/grid/slide, notícias, instrumentos, vídeos,
+   painéis, tour, menus) passam a cantos de 0.35rem; botões-pílula
+   e ícones redondos continuam como são. */
+.cartao a, .ritmo-capa, .player, .linha-instrumento, .painel-offline,
+.perfil-cartao, .sobre-cartao, .estado-vazio, .noticia, .painel-noticias,
+.notificacao, .video-item, .gravacao-painel, .canal-info,
+.painel-sobre-instrumento, .tour, .menu, .video-menu, .foto img,
+.video-previa, .video-player, .notificacao-capa,
+.notificacoes-vazias img, .instrumento-icone-grande, .sobre-icone,
+.linha-icone, .canal-icone, .instrumento-hero-icone, .video-miniatura,
+.botao-adicionar-faixa, .botao-gravar-video, .botao-exportar-audio,
+.ajuda-topico, .video-popup-caixa {
+  border-radius: var(--raio-card);
+}
+.tour-acoes .tour-avancar { color: #2b211c; }
+.notificacao-estado { color: #fbfaf7; }
+.notificacao.nao-vista .notificacao-estado { color: #ffffff; }
+
+/* Exportar Áudio (MP3 do loop mixado) na tela do ritmo. */
+.exportar-audio { margin-top: 0.6rem; display: grid; gap: 0.5rem; }
+.botao-exportar-audio {
+  width: 100%; min-height: 3rem; border: 2px solid var(--oliva);
+  background: var(--oliva); color: #ffffff;
+  font: inherit; font-weight: 800; cursor: pointer;
+}
+.exportar-opcoes { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
+.exportar-opcoes select, .exportar-opcoes button {
+  min-height: 2.6rem; padding: 0.3rem 0.6rem; border-radius: var(--raio-card);
+  border: 2px solid var(--borda); font: inherit; font-weight: 700;
+  background: var(--cartao); color: var(--texto);
+}
+.exportar-status { margin: 0; color: var(--meta); min-height: 1.2em; }
+.faixa-ajuste-estado { color: var(--meta); font-size: 0.9rem; }
+.faixa-ajuste-botoes button:disabled { opacity: 0.45; cursor: default; }
+
+/* Pop-up de vídeo: tocar no item da lista abre o vídeo aqui. */
+.video-popup {
+  position: fixed; inset: 0; z-index: 80; display: grid;
+  place-items: center; padding: 1rem;
+  background: rgba(29, 15, 7, 0.82);
+}
+.video-popup[hidden] { display: none; }
+.video-popup-caixa {
+  width: min(100%, 42rem); max-height: 92vh; overflow: auto;
+  background: var(--cartao); color: var(--texto);
+  border: 2px solid var(--borda); padding: 0.8rem;
+}
+.video-popup-cabeca {
+  display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.6rem;
+}
+.video-popup-cabeca strong { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.video-popup-fechar {
+  flex: none; min-height: 2.6rem; padding: 0.4rem 1rem;
+  border-radius: 999px; border: 2px solid var(--borda);
+  background: var(--amarelo); color: #2b211c;
+  font: inherit; font-weight: 800; cursor: pointer;
+}
+.video-popup .video-player { margin-bottom: 0; }
+.video-linha { cursor: pointer; }
+.video-aviso { margin: 0.6rem 0 0; color: var(--meta); }
+
+/* --- v0.14: bloco de ações separado, etapa de ajuste do vídeo,
+   notificações por arrasto --- */
+
+/* O cartão do loop/mixer e o cartão de ações (Gravar vídeo,
+   Exportar Áudio, Meus vídeos deste ritmo) são blocos distintos,
+   com respiro claro entre eles — antes as ações ficavam coladas
+   dentro do mesmo cartão do loop. */
+.player {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  padding: 0;
+  margin: 0.7rem 0;
+  display: grid;
+  gap: 1.1rem;
+}
+.bloco-loop, .bloco-acoes {
+  background: var(--cartao);
+  border: 2px solid var(--borda);
+  border-radius: var(--raio-card);
+  padding: 0.65rem 0.8rem;
+}
+.bloco-acoes { display: grid; gap: 0.6rem; }
+.bloco-acoes .gravacao-video, .bloco-acoes .exportar-audio { margin-top: 0; }
+
+/* Etapa "Ajuste o áudio de vídeo" antes de salvar. */
+.video-ajuste { margin-top: 0.8rem; display: grid; gap: 0.6rem; }
+.video-ajuste-titulo { margin: 0; font-size: 1.05rem; }
+.video-ajuste .video-previa { margin-bottom: 0; }
+.video-ajuste .gravacao-nome { margin-top: 0.2rem; }
+
+/* Notificações: apagar arrastando para a esquerda (sem botão).
+   O item recorta o conteúdo que desliza e revela o fundo. */
+.notificacoes-dica { margin: 0 0 0.6rem; }
+.notificacao {
+  position: relative;
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  touch-action: pan-y;
+  background: #b3261e;
+}
+.notificacao-fundo {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: flex-end;
+  padding-right: 1.1rem;
+  color: #ffffff; font-weight: 800;
+}
+.notificacao-conteudo {
+  position: relative;
+  display: flex; gap: 0.8rem; align-items: center;
+  padding: 0.7rem 0.9rem;
+  background: var(--cartao);
+  transition: transform 0.18s ease;
+  will-change: transform;
+}
+.notificacao.arrastando .notificacao-conteudo { transition: none; }
+.notificacao.nao-vista .notificacao-conteudo {
+  box-shadow: inset 0 0 0 2px var(--laranja);
+}
+.notificacao.vista .notificacao-conteudo { opacity: 0.72; }
+.notificacao.vista { opacity: 1; }
+
+/* --- v0.15: ajuste padrão, salvamento de vídeo, notificações --- */
+
+/* Configurações: valor padrão de ajuste (campo livre) + check. */
+.ajuste-padrao {
+  margin-top: 0.7rem; padding-top: 0.7rem;
+  border-top: 1px solid var(--borda);
+  display: grid; gap: 0.5rem;
+}
+.ajuste-padrao-valor {
+  display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;
+  font-weight: 700;
+}
+.ajuste-padrao-valor input {
+  width: 7rem; min-height: 2.6rem; padding: 0.3rem 0.6rem;
+  border: 2px solid var(--borda); border-radius: var(--raio-card);
+  background: var(--cartao); color: var(--texto);
+  font: inherit; font-weight: 800; text-align: right;
+}
+.ajuste-padrao-aplicar {
+  display: flex; align-items: center; gap: 0.55rem; font-weight: 700;
+  cursor: pointer;
+}
+.ajuste-padrao-aplicar input {
+  width: 1.35rem; height: 1.35rem; accent-color: var(--destaque);
+  flex: none; margin: 0;
+}
+.ajuste-padrao .meta { margin: 0; }
+/* Detectar latência (v0.31): botão ao lado do campo de ajuste
+   padrão, com o resultado da medição logo abaixo. */
+.latencia-linha { margin: 0; }
+.latencia-estado:empty { display: none; }
+
+/* Salvamento do vídeo: ao salvar, a janela do vídeo fecha e fica
+   só o bloco de aviso com barra de progresso e cancelar. */
+.gravacao-painel.salvando > *:not(.video-salvando) { display: none; }
+.video-salvando { display: grid; gap: 0.6rem; padding: 0.4rem 0; }
+.video-salvando[hidden] { display: none; }
+.video-salvando-aviso { margin: 0; font-size: 1.05rem; font-weight: 800; }
+.video-salvando-progresso {
+  width: 100%; height: 0.9rem; appearance: none;
+  border: 2px solid var(--borda); border-radius: var(--raio-card);
+  background: var(--fundo); overflow: hidden;
+}
+.video-salvando-progresso::-webkit-progress-bar { background: var(--fundo); }
+.video-salvando-progresso::-webkit-progress-value { background: var(--amarelo); }
+.video-salvando-progresso::-moz-progress-bar { background: var(--amarelo); }
+.video-salvando-texto { margin: 0; min-height: 1.2em; }
+.video-salvando-cancelar { justify-self: start; }
+
+/* Notificações redesenhadas (v0.15): simples e bonita na paleta
+   Terra e Ouro — capa menor, hierarquia clara, nova com filete
+   dourado e ponto, vista discreta, Limpar todas sem peso. */
+.notificacoes-cabeca { align-items: baseline; }
+.notificacoes-limpar { color: var(--meta); font-size: 0.9rem; }
+.notificacoes-dica { font-size: 0.85rem; margin-bottom: 0.8rem; }
+.lista-notificacoes { gap: 0.5rem; }
+.notificacao { border: 1px solid var(--borda); }
+.notificacao-conteudo {
+  gap: 0.75rem; padding: 0.65rem 0.8rem; align-items: flex-start;
+}
+.notificacao.nao-vista .notificacao-conteudo {
+  box-shadow: inset 4px 0 0 var(--amarelo);
+}
+.notificacao.vista .notificacao-conteudo { opacity: 0.68; }
+.notificacao-capa { width: 3rem; height: 3rem; border-radius: var(--raio-card); }
+.notificacao-texto { gap: 0.15rem; }
+.notificacao-selos {
+  display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap;
+}
+.notificacao-selos .noticia-tipo,
+.notificacao-selos .selo-exemplo,
+.notificacao-estado {
+  font-size: 0.6rem; padding: 0.06rem 0.45rem;
+}
+.notificacao.nao-vista .notificacao-estado {
+  background: var(--amarelo); color: #2b211c;
+}
+.notificacao.vista .notificacao-estado {
+  background: transparent; color: var(--meta);
+  box-shadow: inset 0 0 0 1px var(--borda);
+}
+.notificacao-titulo { font-size: 1rem; line-height: 1.25; }
+.notificacao-resumo {
+  white-space: normal; display: -webkit-box;
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; font-size: 0.88rem; line-height: 1.35;
+}
+.notificacao-ponto {
+  flex: none; width: 0.55rem; height: 0.55rem; margin-top: 0.35rem;
+  border-radius: 50%; background: var(--amarelo);
+}
+.notificacao-link {
+  display: flex; gap: 0.75rem; align-items: flex-start;
+  color: inherit; text-decoration: none; min-width: 0; flex: 1;
+}
+
+/* --- v0.16: microfone padrão, avisos centrais, luzes do ciclo --- */
+
+/* Configurações: Microfone padrão — opções em pilha (rótulos
+   longos) e lista de microfones detectados. */
+.microfone-opcoes { display: grid; gap: 0.45rem; margin-top: 0.6rem; }
+.microfone-opcoes button,
+.microfone-lista button {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 0.6rem; width: 100%; min-height: 2.7rem;
+  padding: 0.55rem 0.85rem; text-align: left;
+  border: 2px solid var(--borda); border-radius: var(--raio-card);
+  background: var(--cartao); color: var(--texto);
+  font: inherit; font-weight: 700; cursor: pointer;
+}
+.microfone-opcoes button.ativo,
+.microfone-lista button.ativo {
+  background: var(--destaque); color: var(--destaque-texto);
+  border-color: var(--destaque);
+}
+.microfone-detectar-linha { margin: 0.7rem 0 0; }
+.microfone-lista { display: grid; gap: 0.45rem; margin-top: 0.6rem; }
+.microfone-lista:empty { margin-top: 0; }
+.microfone-selo {
+  flex: none; font-size: 0.68rem; font-weight: 800;
+  text-transform: uppercase; letter-spacing: 0.05em;
+  background: var(--rosa); color: var(--marrom);
+  border-radius: 999px; padding: 0.12rem 0.55rem;
+}
+.microfone-lista button.ativo .microfone-selo {
+  background: rgba(251, 250, 247, 0.28); color: inherit;
+}
+
+/* Sistema central de avisos (toast): discreto, acima da barra de
+   abas, fora do meio da tela. Fila de até 3, some sozinho. */
+.avisos-centrais {
+  position: fixed; left: 1rem; right: 1rem;
+  bottom: calc(4.9rem + env(safe-area-inset-bottom));
+  z-index: 90; display: grid; gap: 0.45rem;
+  max-width: 28rem; margin: 0 auto; pointer-events: none;
+}
+.aviso-central {
+  pointer-events: auto;
+  display: flex; align-items: flex-start; gap: 0.6rem;
+  padding: 0.7rem 0.85rem;
+  border: 2px solid var(--borda); border-radius: var(--raio-card);
+  background: var(--cartao); color: var(--texto);
+  font-weight: 650; line-height: 1.35;
+  box-shadow: 0 4px 14px rgba(43, 33, 28, 0.22);
+}
+.aviso-central-sucesso { box-shadow: inset 4px 0 0 var(--oliva), 0 4px 14px rgba(43, 33, 28, 0.22); }
+.aviso-central-erro { box-shadow: inset 4px 0 0 #b3261e, 0 4px 14px rgba(43, 33, 28, 0.22); }
+.aviso-central-info { box-shadow: inset 4px 0 0 var(--amarelo), 0 4px 14px rgba(43, 33, 28, 0.22); }
+.aviso-central-texto { flex: 1; min-width: 0; }
+.aviso-central-fechar {
+  flex: none; border: 0; background: transparent; color: var(--meta);
+  font: inherit; font-weight: 800; cursor: pointer;
+  padding: 0.1rem 0.25rem; line-height: 1;
+}
+
+/* Contador de ciclos: 4 luzes verdes ao lado do Play. */
+.luzes-ciclo { display: flex; gap: 0.38rem; align-items: center; }
+.luz-ciclo {
+  width: 0.85rem; height: 0.85rem; border-radius: 50%;
+  border: 2px solid var(--borda); background: var(--rosa);
+}
+.luz-ciclo.acesa { background: #2e9e4f; border-color: #237a3c; }
+
+/* Variações do ritmo (v0.17): seletor de toques acima do mixer e
+   lista de variações; "Onde aparece" no instrumento. */
+.variacoes-seletor { display: flex; align-items: baseline; gap: .6rem; margin: .4rem 0 .2rem; flex-wrap: wrap; }
+.variacoes-rotulo { font-weight: 700; font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; opacity: .75; }
+.variacoes-chips { display: flex; gap: .45rem; flex-wrap: wrap; }
+.variacao-chip { padding: .38rem .7rem; border: 1.5px solid var(--borda, #e8e0d4); border-radius: .35rem; text-decoration: none; color: inherit; font-weight: 600; background: var(--cartao, #ffffff); }
+.variacao-chip.ativa { background: var(--destaque); border-color: var(--destaque); color: var(--destaque-texto); }
+.variacao-descricao { margin: .35rem 0 .6rem; opacity: .85; }
+.lista-variacoes .variacao-linha.ativa { outline: 2px solid var(--destaque); outline-offset: -2px; }
+.onde-aparece-ritmo { margin: .8rem 0 .3rem; font-size: 1rem; }
+
+/* v0.18: favorito 50% menor nas listas (1.2rem; lista 1rem),
+   rodapé com 5 abas (Loja), variações em slide acima do loop,
+   cards expansíveis no detalhe e página Loja em cards. */
+.abas { grid-template-columns: repeat(5, 1fr); }
+.variacoes-slide {
+  display: flex; gap: .55rem; overflow-x: auto; scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  margin: .1rem -1rem .65rem; padding: .15rem 1rem .35rem;
+}
+.variacoes-slide::-webkit-scrollbar { display: none; }
+.variacao-slide {
+  flex: 0 0 auto; scroll-snap-align: center; display: flex; align-items: center; gap: .45rem;
+  padding: .62rem 1rem; border: 1.5px solid var(--borda, #e8e0d4); border-radius: .35rem;
+  text-decoration: none; color: inherit; background: var(--cartao, #ffffff);
+  font-size: 1rem; white-space: nowrap; opacity: .72;
+}
+.variacao-slide.ativa {
+  background: var(--destaque); border-color: var(--destaque);
+  color: var(--destaque-texto); opacity: 1;
+}
+.lista-variacoes-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+.variacao-card {
+  background: var(--cartao); border: 1px solid var(--borda);
+  border-radius: .35rem; padding: .8rem .95rem;
+}
+.variacao-card-resumo {
+  display: flex; align-items: center; justify-content: space-between; gap: .6rem;
+  cursor: pointer; list-style: none; font-size: 1.02rem;
+}
+.variacao-card-resumo::-webkit-details-marker { display: none; }
+.variacao-card[open ] .linha-seta { transform: rotate(90deg); }
+.variacao-card-corpo { margin-top: .55rem; }
+.variacao-card-corpo p { margin: .45rem 0; }
+.loja-busca { display: block; margin: .8rem 0 .6rem; }
+.loja-busca input {
+  width: 100%; box-sizing: border-box; margin-top: .3rem; padding: .65rem .8rem;
+  font: inherit; border: 1.5px solid var(--borda); border-radius: .35rem;
+  background: var(--cartao); color: inherit;
+}
+.loja-filtros { display: flex; gap: .45rem; margin-bottom: .8rem; flex-wrap: wrap; }
+.loja-filtros button {
+  font: inherit; font-weight: 700; padding: .42rem .9rem; cursor: pointer;
+  border: 1.5px solid var(--borda); border-radius: 999px;
+  background: var(--cartao); color: inherit;
+}
+.loja-filtros button.ativo { background: var(--destaque); border-color: var(--destaque); color: var(--destaque-texto); }
+.loja-grade {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem;
+}
+.produto-card {
+  display: grid; gap: 0; height: 100%; overflow: hidden;
+  background: var(--cartao); border: 1px solid var(--borda);
+  border-radius: .35rem; text-decoration: none; color: inherit;
+  box-shadow: var(--sombra);
+}
+.produto-foto { display: block; aspect-ratio: 4 / 3; background: var(--rosa); }
+.produto-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.produto-foto svg { width: 100%; height: 100%; }
+.produto-texto { display: grid; gap: .22rem; padding: .65rem .75rem .8rem; align-content: start; }
+.produto-descricao {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.produto-valor { font-weight: 800; font-size: 1.08rem; color: var(--destaque); margin-top: .25rem; }
+
+/* --- v0.19: Branco e Terracota, slide da página, detalhe do produto --- */
+
+/* Moldura sóbria: barra clara com borda suave, bordas de 1px nos
+   cards/painéis, terracota só em destaques (play, links, ativo). */
+.appbar { border-bottom: 1px solid var(--borda); }
+.appbar .selo {
+  background: var(--rosa); border: 1px solid var(--borda); color: var(--meta);
+}
+.botao-menu:active, .botao-notificacoes:active { background: var(--rosa); }
+.selo-notificacoes { background: var(--destaque); color: #ffffff; }
+.cartao a, .player, .linha-instrumento, .painel-offline, .perfil-cartao,
+.sobre-cartao, .estado-vazio, .chips-instrumentos a, .botao-detalhes,
+.visualizacao, .busca input, .bpm, .bloco-loop, .bloco-acoes,
+.variacao-card, .produto-card, .notificacao, .menu, .video-menu,
+.painel-sobre-instrumento, .tour, .gravacao-painel, .aviso-central {
+  border-width: 1px;
+}
+.selo-exemplo { background: var(--amarelo); color: var(--destaque); }
+.botao-favorito.ativo { background: var(--amarelo); }
+.noticia-tipo { background: var(--destaque); }
+.noticia-tipo-alerta { background: #8f3800; }
+.noticias-indicadores button.ativo { background: #ffffff; }
+.bpm-botao { background: var(--rosa); color: var(--destaque); }
+.botao-tocar { background: var(--destaque); color: #ffffff; }
+.botao-tocar.tocando { background: var(--amarelo); color: var(--texto); }
+.botao-gravar-video, .botao-renomear-faixa, .video-acoes button,
+.gravacao-acoes button, .video-popup-fechar {
+  background: var(--amarelo); color: var(--texto); border-color: var(--borda);
+}
+.botao-exportar-audio { background: var(--texto); border-color: var(--texto); color: var(--fundo); }
+.tour { border-color: var(--destaque); }
+.tour-acoes .tour-avancar { background: var(--destaque); border-color: var(--destaque); color: #ffffff; }
+.tour-destaque { outline-color: var(--destaque); }
+.notificacao.nao-vista .notificacao-conteudo { box-shadow: inset 4px 0 0 var(--destaque); }
+.notificacao.nao-vista .notificacao-estado { background: var(--destaque); color: #ffffff; }
+.notificacao-ponto { background: var(--destaque); }
+.aviso-central-info { box-shadow: inset 4px 0 0 var(--destaque), 0 4px 14px rgba(43, 33, 28, 0.14); }
+.selo-chip { background: rgba(251, 250, 247, 0.2); border-color: rgba(251, 250, 247, 0.5); }
+.microfone-selo { background: var(--rosa); color: var(--meta); }
+.video-salvando-progresso::-webkit-progress-value { background: var(--destaque); }
+.video-salvando-progresso::-moz-progress-bar { background: var(--destaque); }
+.linha-icone, .canal-icone, .sobre-icone { background: var(--rosa); color: var(--destaque); }
+.instrumento-icone-grande { background: var(--amarelo); color: var(--destaque); }
+.perfil-avatar { background: var(--destaque); color: #ffffff; }
+
+/* Slide da página inteira abaixo do nome do ritmo: janela que
+   recorta, conteúdo que acompanha o dedo e entra/sai deslizando,
+   setas laterais e pontos de posição. Fluidez (v0.20):
+   touch-action: pan-y entrega o gesto horizontal ao app (o
+   navegador cuida só da rolagem vertical, sem disputar o dedo);
+   durante o arrasto só transform muda (sem opacidade, que repinta
+   imagens), com will-change apenas enquanto a página se move. */
+.ritmo-pagina {
+  position: relative;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+.ritmo-pagina-janela { overflow: hidden; }
+.ritmo-pagina-conteudo { backface-visibility: hidden; }
+.ritmo-pagina-conteudo.arrastando-pagina {
+  transition: none; will-change: transform; user-select: none;
+  -webkit-user-select: none;
+}
+.ritmo-pagina-conteudo.voltando-pagina {
+  transition: transform 0.22s cubic-bezier(.22,.61,.36,1);
+  will-change: transform;
+}
+.ritmo-pagina-conteudo.saindo-para-esquerda,
+.ritmo-pagina-conteudo.saindo-para-direita { will-change: transform; }
+.ritmo-pagina-conteudo.entrando-da-direita {
+  animation: pagina-entra-direita 0.26s cubic-bezier(.22,.61,.36,1);
+  will-change: transform;
+}
+.ritmo-pagina-conteudo.entrando-da-esquerda {
+  animation: pagina-entra-esquerda 0.26s cubic-bezier(.22,.61,.36,1);
+  will-change: transform;
+}
+@keyframes pagina-entra-direita {
+  from { transform: translate3d(100%,0,0); }
+  to { transform: translate3d(0,0,0); }
+}
+@keyframes pagina-entra-esquerda {
+  from { transform: translate3d(-100%,0,0); }
+  to { transform: translate3d(0,0,0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ritmo-pagina-conteudo.entrando-da-direita,
+  .ritmo-pagina-conteudo.entrando-da-esquerda { animation: none; }
+  .ritmo-pagina-conteudo.voltando-pagina { transition: none; }
+}
+.variacao-cabeca {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 0.8rem; padding: 0 2.5rem;
+}
+.variacao-nome { margin: 0.1rem 0; font-size: 1.15rem; }
+.ritmo-seta {
+  position: absolute; top: 0.1rem; z-index: 5;
+  width: 2.2rem; height: 2.2rem; border-radius: 50%;
+  border: 1px solid var(--borda); background: var(--cartao);
+  color: var(--destaque); font-size: 1.35rem; line-height: 1;
+  font-weight: 800; cursor: pointer; display: grid; place-items: center;
+}
+.ritmo-seta-anterior { left: 0; }
+.ritmo-seta-proxima { right: 0; }
+.ritmo-seta:disabled { opacity: 0.35; cursor: default; }
+.ritmo-seta:not(:disabled):active { background: var(--amarelo); }
+.ritmo-pontos { display: flex; gap: 0.4rem; align-items: center; flex: none; }
+.ritmo-ponto {
+  width: 0.55rem; height: 0.55rem; padding: 0; border: 0;
+  border-radius: 999px; background: var(--borda); cursor: pointer;
+}
+.ritmo-ponto.ativo { background: var(--destaque); width: 1.25rem; }
+
+/* Detalhe do produto/serviço: galeria em slide, valor, dados. */
+.produto-galeria {
+  display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  margin: 0 -1rem; background: var(--rosa);
+}
+.produto-galeria::-webkit-scrollbar { display: none; }
+.produto-galeria-foto {
+  flex: 0 0 100%; scroll-snap-align: start; margin: 0;
+  aspect-ratio: 4 / 3;
+}
+.produto-galeria-foto img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.produto-galeria-vazia {
+  aspect-ratio: 4 / 3; display: grid; place-items: center;
+  color: var(--destaque);
+}
+.produto-galeria-vazia svg { width: 4rem; height: 4rem; }
+.produto-galeria-contador { text-align: right; margin: 0.35rem 0 0; }
+.produto-tipo { margin: 0.9rem 0 0.15rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; }
+.produto-valor-grande { font-size: 1.45rem; margin: 0.2rem 0 0.6rem; }
+.produto-dados {
+  display: grid; gap: 0; margin: 0;
+  border: 1px solid var(--borda); border-radius: var(--raio-card);
+  background: var(--cartao); overflow: hidden;
+}
+.produto-dados div {
+  display: flex; justify-content: space-between; gap: 1rem;
+  padding: 0.65rem 0.9rem;
+}
+.produto-dados div + div { border-top: 1px solid var(--borda); }
+.produto-dados dt { color: var(--meta); font-weight: 650; }
+.produto-dados dd { margin: 0; font-weight: 700; text-align: right; }
+.produto-acoes { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 1rem; }
+
+/* --- v0.20: Configurações compactas (pedido dele: itens menores,
+   rolar bem menos). Só a tela de Configurações encolhe — título,
+   painéis, botões de opção, campos e textos de ajuda enxutos, com
+   o agrupamento de sempre e nenhuma opção a menos. --- */
+#tela-configuracoes { padding-top: 0.65rem; }
+#tela-configuracoes .titulo-tela { font-size: 1.3rem; margin: 0 0 0.55rem; }
+#tela-configuracoes .painel-offline {
+  padding: 0.6rem 0.75rem; margin-bottom: 0.5rem;
+}
+#tela-configuracoes .config-titulo { font-size: 0.98rem; margin: 0 0 0.15rem; }
+#tela-configuracoes .meta { font-size: 0.8rem; line-height: 1.3; margin: 0; }
+#tela-configuracoes .painel-visualizacao .visualizacao { margin-top: 0.4rem; }
+#tela-configuracoes .visualizacao { padding: 0.15rem; gap: 0.15rem; }
+#tela-configuracoes .visualizacao-config button {
+  padding: 0.28rem 0.7rem; min-height: 1.85rem; font-size: 0.86rem;
+}
+#tela-configuracoes .visualizacao-limite-video button {
+  padding: 0.3rem 0.1rem; font-size: 0.8rem;
+}
+#tela-configuracoes .ajuste-padrao {
+  margin-top: 0.45rem; padding-top: 0.45rem; gap: 0.35rem;
+}
+#tela-configuracoes .ajuste-padrao-valor { font-size: 0.88rem; gap: 0.45rem; }
+#tela-configuracoes .ajuste-padrao-valor input {
+  width: 5.2rem; min-height: 2rem; padding: 0.15rem 0.45rem;
+}
+#tela-configuracoes .ajuste-padrao-aplicar { font-size: 0.88rem; gap: 0.45rem; }
+#tela-configuracoes .ajuste-padrao-aplicar input { width: 1.15rem; height: 1.15rem; }
+#tela-configuracoes .microfone-opcoes { gap: 0.35rem; margin-top: 0.45rem; }
+#tela-configuracoes .microfone-opcoes button,
+#tela-configuracoes .microfone-lista button {
+  min-height: 2.15rem; padding: 0.35rem 0.65rem; font-size: 0.9rem;
+}
+#tela-configuracoes .microfone-detectar-linha { margin: 0.45rem 0 0; }
+#tela-configuracoes .microfone-lista { gap: 0.35rem; margin-top: 0.45rem; }
+#tela-configuracoes .botao-secundario,
+#tela-configuracoes .botao-principal { padding: 0.4rem 0.8rem; font-size: 0.9rem; }
+#tela-configuracoes .botao-offline {
+  padding: 0.55rem 0.8rem; font-size: 0.95rem; margin-top: 0.45rem;
+}
+#tela-configuracoes .estado { font-size: 0.85rem; margin: 0.4rem 0 0; }
+#tela-configuracoes .atualizacao { margin-top: 0.5rem; padding-top: 0.5rem; }
+#tela-configuracoes .selecao-lista li { padding: 0.22rem 0; }
+#tela-configuracoes .selecao-acoes { gap: 0.4rem; margin-top: 0.5rem; }
+#tela-configuracoes .acoes-menores { margin-top: 0.35rem; }
+
+/* --- v0.21: usabilidade da gravação, configurações agrupadas --- */
+.botao-gravar-iniciar {
+  min-height: 3rem; padding: 0.55rem 1.4rem; border-radius: 999px;
+  border: 2px solid #b3261e; background: #fff; color: #b3261e;
+  font: inherit; font-weight: 800; cursor: pointer;
+}
+.botao-gravar-iniciar.gravando { background: #b3261e; color: #fff; }
+.contagem-ciclo {
+  margin: 0.4rem 0; text-align: center; font-size: 1.6rem;
+  font-weight: 900; color: #b3261e; letter-spacing: 0.02em;
+}
+.video-palco-gravacao { position: relative; }
+.video-tempo {
+  position: absolute; top: 0.6rem; right: 0.6rem; margin: 0;
+  padding: 0.25rem 0.7rem; border-radius: 999px;
+  background: rgba(0,0,0,0.72); color: #fff;
+  font-size: 1.35rem; font-weight: 900; font-variant-numeric: tabular-nums;
+}
+.video-palco-gravacao .contagem-ciclo {
+  position: absolute; inset: auto 0 0.8rem 0; color: #fff;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+}
+.video-miniatura { object-fit: contain; aspect-ratio: 4 / 3; }
+.faixa-ajuste-botoes { flex-wrap: nowrap; }
+.faixa-ajuste-botoes button {
+  flex: 1 1 0; min-width: 0; padding: 0.4rem 0.2rem;
+  font-size: 0.88rem; white-space: nowrap;
+}
+.config-grupo { margin-bottom: 1.1rem; }
+.config-grupo-titulo {
+  margin: 0 0 0.5rem; font-size: 1.05rem; text-transform: uppercase;
+  letter-spacing: 0.05em; color: var(--meta);
+}
+.config-item { margin-top: 0.7rem; }
+.config-rotulo { display: flex; justify-content: space-between; font-weight: 800; }
+.config-item input[type="range"] { width: 100%; }
+.config-subtitulo { margin: 0 0 0.35rem; }
+.lista-versoes { display: grid; gap: 0.45rem; margin-top: 0.5rem; }
+.versao-item { border: 1px solid var(--borda); border-radius: var(--raio-card); padding: 0.55rem 0.8rem; }
+.versao-item summary { cursor: pointer; font-weight: 800; }
+.versao-item ul { margin: 0.4rem 0 0.2rem; padding-left: 1.1rem; display: grid; gap: 0.3rem; }
+.tour { max-height: 42vh; overflow: auto; }
+
+/* Painel Ações da Tela de Ritmo (v0.22): oculto por padrão. */
+.botao-painel-acoes {
+  display: flex; justify-content: space-between; align-items: center;
+  width: 100%; border: 0; background: transparent; color: var(--texto);
+  font: inherit; font-weight: 800; font-size: 1rem; cursor: pointer;
+  padding: 0.25rem 0.1rem;
+}
+.painel-acoes-conteudo { display: grid; gap: 0.6rem; }
+.painel-acoes-conteudo[hidden] { display: none; }
+
+/* Meus Arquivos (v0.22): busca + abas Áudios/Vídeos. */
+.arquivos-busca { margin: 0.4rem 0 0.7rem; }
+.arquivos-busca input {
+  width: 100%; box-sizing: border-box; font: inherit;
+  padding: 0.55rem 0.7rem; border: 1.5px solid var(--borda);
+  border-radius: var(--raio-card); background: var(--cartao); color: var(--texto);
+}
+.arquivos-abas { display: flex; gap: 0.45rem; margin-bottom: 0.8rem; }
+.arquivos-abas button {
+  flex: 1; font: inherit; font-weight: 800; cursor: pointer;
+  padding: 0.55rem 0.7rem; border: 1.5px solid var(--borda);
+  border-radius: var(--raio-card); background: var(--cartao); color: var(--texto);
+}
+.arquivos-abas button.ativo {
+  background: var(--destaque); border-color: var(--destaque);
+  color: var(--destaque-texto, #ffffff);
+}
+.audio-player { width: 100%; margin-top: 0.4rem; }
+
+/* Ação dentro do aviso central (ex.: Abrir o áudio salvo). */
+.aviso-central-acao {
+  flex: none; font: inherit; font-weight: 800; cursor: pointer;
+  border: 1.5px solid var(--destaque); border-radius: var(--raio-card);
+  background: var(--destaque); color: var(--destaque-texto, #ffffff);
+  padding: 0.3rem 0.7rem;
+}
+
+/* Home e Ritmos com variações (v0.23, prévia aprovada): cabeçalho
+   do ritmo (toque abre o Detalhe do Ritmo) e, logo abaixo, os
+   cards das variações no modo de visualização escolhido. */
+.grupos-ritmos { display: grid; gap: 1.4rem; margin: 0.4rem 0 1rem; }
+.grupo-ritmo[hidden] { display: none; }
+.grupo-ritmo-cabeca {
+  display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.55rem;
+}
+.grupo-ritmo-link {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.8rem;
+  text-decoration: none; color: var(--texto);
+}
+.grupo-ritmo-capa {
+  flex: none; width: 3.6rem; height: 3.6rem; display: block;
+  border-radius: var(--raio-card); overflow: hidden;
+}
+.grupo-ritmo-capa img, .grupo-ritmo-capa svg {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.grupo-ritmo-texto { flex: 1; min-width: 0; display: grid; gap: 0.05rem; }
+.grupo-ritmo-texto strong { font-size: 1.3rem; line-height: 1.15; }
+.variacoes-home {
+  list-style: none; margin: 0; padding: 0;
+}
+.variacao-card {
+  text-decoration: none; color: var(--texto); background: var(--cartao);
+  border: 1px solid var(--borda); border-radius: var(--raio-card);
+}
+/* Lista: variações em linhas simples. */
+.variacoes-lista { display: grid; gap: 0.45rem; }
+.variacoes-lista .variacao-card {
+  display: flex; align-items: center; gap: 0.7rem;
+  padding: 0.65rem 0.85rem; min-height: 3rem;
+}
+.variacao-ponto {
+  flex: none; width: 0.65rem; height: 0.65rem; border-radius: 50%;
+  background: var(--destaque);
+}
+.variacoes-lista .variacao-nome { flex: 1; min-width: 0; font-size: 1.02rem; }
+/* Grid (v0.27, pedido dele): igual à visualização dos
+   Favoritos — slide com cards menores, 3 por vez, capa e nome
+   da variação com o ritmo embaixo. Cada variação pode ter
+   imagem própria (campo imagem da variação); sem ela, usa a
+   ilustração do ritmo. */
+.variacoes-grid {
+  display: flex; gap: 0.6rem; overflow-x: auto;
+  scroll-snap-type: x mandatory; padding-bottom: 0.3rem;
+  scrollbar-width: none;
+}
+.variacoes-grid::-webkit-scrollbar { display: none; }
+.variacoes-grid .variacao-item {
+  flex: 0 0 calc((100% - 1.2rem) / 3);
+  scroll-snap-align: start; min-width: 0;
+}
+.variacoes-grid .variacao-card {
+  display: block; overflow: hidden;
+  box-shadow: 0 3px 10px rgba(43, 33, 28, 0.14);
+}
+.variacoes-grid .variacao-capa {
+  display: block; aspect-ratio: 4 / 3; overflow: hidden;
+}
+.variacao-capa img, .variacao-capa svg {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.variacoes-grid .variacao-texto {
+  display: grid; gap: 0.05rem; padding: 0.45rem 0.55rem 0.55rem;
+}
+.variacoes-grid .variacao-nome {
+  font-size: 0.88rem; line-height: 1.2; overflow-wrap: anywhere;
+}
+.variacoes-grid .variacao-texto .meta { font-size: 0.76rem; }
+.variacoes-grid .selo-exemplo { font-size: 0.52rem; padding: 0.02rem 0.3rem; }
+/* Slide: cards grandes deslizáveis, com pontos de posição. */
+.variacoes-slide {
+  display: flex; gap: 0.75rem; overflow-x: auto;
+  scroll-snap-type: x mandatory; padding-bottom: 0.3rem;
+  scrollbar-width: none;
+}
+.variacoes-slide::-webkit-scrollbar { display: none; }
+.variacoes-slide .variacao-item { flex: 0 0 78%; max-width: 21rem; scroll-snap-align: start; }
+.variacoes-slide .variacao-card {
+  display: block; position: relative; overflow: hidden; border: 0;
+}
+.variacoes-slide .variacao-capa {
+  display: block; aspect-ratio: 16 / 10; overflow: hidden;
+}
+.variacoes-slide .variacao-nome {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  padding: 0.55rem 0.85rem; color: #ffffff; font-weight: 800;
+  font-size: 1.12rem; background: rgba(20, 14, 10, 0.82);
+}
+.variacoes-pontos {
+  display: flex; gap: 0.4rem; justify-content: center; margin-top: 0.35rem;
+}
+.variacoes-pontos button {
+  width: 0.55rem; height: 0.55rem; border-radius: 50%; border: 0;
+  padding: 0; background: var(--borda); cursor: pointer;
+}
+.variacoes-pontos button.ativo { background: var(--destaque); }
+
+/* --- v0.24: notificações sem vermelho vazando + card compacto --- */
+/* Bug relatado: "quando excluo uma notificação, todas ficam
+   vermelhas". Causa: o item tinha fundo vermelho permanente
+   (#b3261e, para revelar no arrasto) e o conteúdo das vistas é
+   translúcido (opacity) — ao abrir a lista todas viram vistas e,
+   no recarregar após excluir uma, o vermelho aparecia através de
+   TODOS os cards. Correção: o vermelho mora só no fundo
+   "Apagar", visível apenas no item arrastado; o item em si tem a
+   cor do card. */
+.notificacao { background: var(--cartao); }
+.notificacao-fundo {
+  background: #b3261e;
+  opacity: 0;
+}
+.notificacao.arrastando .notificacao-fundo { opacity: 1; }
+/* Card mais fino/compacto (pedido dele), mantendo capa, título,
+   resumo, selo Nova e o arrastar para excluir. */
+.lista-notificacoes { gap: 0.35rem; }
+.notificacao-conteudo {
+  gap: 0.55rem; padding: 0.45rem 0.6rem; align-items: center;
+}
+.notificacao-link { gap: 0.55rem; align-items: center; }
+.notificacao-capa { width: 2.4rem; height: 2.4rem; }
+.notificacao-texto { gap: 0.05rem; }
+.notificacao-selos .noticia-tipo,
+.notificacao-selos .selo-exemplo,
+.notificacao-estado { font-size: 0.55rem; padding: 0.02rem 0.38rem; }
+.notificacao-titulo { font-size: 0.92rem; line-height: 1.2; }
+.notificacao-resumo { font-size: 0.8rem; line-height: 1.25; }
+.notificacao-ponto { margin-top: 0; }
+
+/* --- v0.25: janela por cima, ícones de ação, background, grid
+   só cor, slide hero, notificações opacas, Meus Arquivos
+   valorizado e Configurações colapsáveis (pedidos dele) --- */
+
+/* Ícones Gravar Vídeo / Exportar Áudio no painel Ações. */
+.acoes-icones { display: flex; gap: 0.7rem; }
+.botao-acao-icone {
+  flex: 1; display: grid; place-items: center; min-height: 3.4rem;
+  border: 1.5px solid var(--borda); border-radius: var(--raio-card);
+  background: var(--cartao); color: var(--destaque); cursor: pointer;
+  box-shadow: 0 2px 8px rgba(43, 33, 28, 0.10);
+}
+.botao-acao-icone svg { width: 1.9rem; height: 1.9rem; }
+.botao-acao-icone:active { background: var(--rosa); }
+.botao-acao-icone:disabled { opacity: 0.5; cursor: wait; }
+
+/* Janela por cima (modal) de vídeo e exportar. */
+.janela-modal {
+  position: fixed; inset: 0; z-index: 60; display: grid;
+  place-items: end center; padding: 0.8rem;
+  background: rgba(20, 14, 10, 0.55);
+}
+.janela-modal[hidden] { display: none; }
+.janela-modal-caixa {
+  width: min(34rem, 100%); max-height: 88vh; overflow: auto;
+  background: var(--cartao); color: var(--texto);
+  border: 1px solid var(--borda); border-radius: var(--raio-card);
+  box-shadow: 0 18px 48px rgba(20, 14, 10, 0.35);
+  padding: 0.9rem 1rem 1.1rem;
+}
+.janela-modal-cabeca {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 1rem; margin-bottom: 0.6rem;
+}
+.janela-modal-cabeca strong { font-size: 1.15rem; }
+.janela-modal-fechar {
+  flex: none; width: 2.4rem; height: 2.4rem; border-radius: 50%;
+  border: 1.5px solid var(--borda); background: var(--cartao);
+  color: var(--texto); font: inherit; font-weight: 800; cursor: pointer;
+}
+.janela-modal-fechar:disabled { opacity: 0.4; cursor: default; }
+.janela-modal .gravacao-painel { border: 0; padding: 0; background: transparent; }
+.exportar-explicacao { line-height: 1.45; }
+.janela-modal .exportar-opcoes { margin: 0.8rem 0; }
+
+/* Aviso de progresso em background (salvar/exportar). */
+.aviso-central-progresso { flex-wrap: wrap; }
+.aviso-central-barra {
+  flex-basis: 100%; width: 100%; height: 0.55rem; margin-top: 0.35rem;
+  appearance: none; -webkit-appearance: none;
+}
+.aviso-central-barra::-webkit-progress-bar {
+  background: var(--fundo); border-radius: 999px;
+}
+.aviso-central-barra::-webkit-progress-value {
+  background: var(--destaque); border-radius: 999px;
+}
+.aviso-central-barra::-moz-progress-bar {
+  background: var(--destaque); border-radius: 999px;
+}
+.aviso-central-cancelar {
+  flex: none; font: inherit; font-weight: 800; cursor: pointer;
+  border: 1.5px solid #b3261e; border-radius: var(--raio-card);
+  background: transparent; color: #b3261e; padding: 0.3rem 0.7rem;
+}
+.aviso-central-cancelar:disabled { opacity: 0.5; cursor: wait; }
+
+/* Slide hero estilo streaming (v0.25): imagem em todo o card,
+   degradê, título grande e descrição pequena. */
+.variacoes-slide .variacao-item { flex-basis: 88%; max-width: 26rem; }
+.variacoes-slide .variacao-card {
+  aspect-ratio: 16 / 10; box-shadow: 0 6px 18px rgba(43, 33, 28, 0.25);
+}
+.variacoes-slide .variacao-capa { position: absolute; inset: 0; aspect-ratio: auto; }
+.variacoes-slide .variacao-hero-texto {
+  position: absolute; left: 0; right: 0; bottom: 0; display: grid;
+  gap: 0.15rem; padding: 1.6rem 0.95rem 0.8rem; color: #ffffff;
+  background: linear-gradient(transparent, rgba(20, 14, 10, 0.88) 55%);
+}
+.variacoes-slide .variacao-nome {
+  position: static; background: transparent; padding: 0;
+  font-size: 1.3rem; line-height: 1.15;
+}
+.variacao-descricao-slide {
+  font-size: 0.86rem; line-height: 1.3; opacity: 0.94;
+  display: -webkit-box; -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical; overflow: hidden;
+}
+
+/* Notificações opacas (v0.25): nada de marca d'água — card
+   sólido e texto legível também nas já vistas; quem distingue
+   a vista é o selo, não a transparência. */
+.notificacao, .notificacao.vista, .notificacao.nao-vista { opacity: 1; }
+.notificacao-conteudo,
+.notificacao.vista .notificacao-conteudo,
+.notificacao.nao-vista .notificacao-conteudo {
+  opacity: 1; background: var(--cartao);
+}
+.notificacao.vista .notificacao-titulo,
+.notificacao.vista .notificacao-resumo { color: var(--texto); }
+
+/* Meus Arquivos valorizado (v0.25): cards com capa grande,
+   duração sobre a capa, play, nome em destaque e meta em duas
+   linhas. Vale também nas listas do painel Ações. */
+.arquivos-resumo { margin: 0 0 0.6rem; }
+.lista-videos { gap: 0.7rem; }
+.video-item {
+  background: var(--cartao); border: 1px solid var(--borda);
+  border-radius: var(--raio-card); padding: 0.7rem;
+  box-shadow: 0 3px 12px rgba(43, 33, 28, 0.12);
+}
+.video-linha { gap: 0.85rem; align-items: center; }
+.arquivo-capa {
+  position: relative; flex: none; display: block; overflow: hidden;
+  width: 6.4rem; aspect-ratio: 16 / 10;
+  border-radius: var(--raio-card); background: var(--rosa);
+}
+.arquivo-capa-audio { width: 4.9rem; aspect-ratio: 1 / 1; }
+.arquivo-capa .video-miniatura {
+  width: 100%; height: 100%; border-radius: 0;
+}
+.arquivo-duracao {
+  position: absolute; right: 0.3rem; bottom: 0.3rem;
+  padding: 0.05rem 0.4rem; border-radius: 999px;
+  background: rgba(20, 14, 10, 0.82); color: #ffffff;
+  font-size: 0.72rem; font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.arquivo-play {
+  position: absolute; left: 0.35rem; bottom: 0.3rem;
+  width: 1.5rem; height: 1.5rem; display: grid; place-items: center;
+  border-radius: 50%; background: var(--destaque); color: #ffffff;
+  font-size: 0.7rem;
+}
+.video-texto { display: grid; gap: 0.12rem; min-width: 0; flex: 1; }
+.video-texto strong { font-size: 1.05rem; line-height: 1.2; overflow-wrap: anywhere; }
+.arquivo-meta { font-size: 0.88rem; }
+.arquivo-meta2 { font-size: 0.8rem; }
+
+/* Configurações colapsáveis (v0.25). */
+.config-grupo-botao {
+  display: flex; justify-content: space-between; align-items: center;
+  width: 100%; border: 0; background: transparent; cursor: pointer;
+  font: inherit; padding: 0.2rem 0.1rem; text-align: left;
+}
+.config-grupo-corpo[hidden] { display: none; }
+
+/* --- v0.26: thumbnail preenchendo, favoritar variação, modo
+   desenvolvedor (temas, importar/exportar) --- */
+
+/* Paletas que o app já teve (escolha no modo desenvolvedor),
+   cada uma em Claro/Escuro. Branco e Terracota é o padrão
+   (variáveis no topo do arquivo). */
+/* Terra e Ouro (v0.13): creme, terracota, marrom, dourado, oliva. */
+:root[data-paleta="terra-e-ouro"] {
+  --fundo: #fff6e5;
+  --texto: #3b1d0f;
+  --meta: #7a5c48;
+  --destaque: #b34700;
+  --destaque-texto: #ffffff;
+  --borda: #ecd9bd;
+  --cartao: #fffdf7;
+  --barra: #b34700;
+  --barra-texto: #ffffff;
+  --laranja: #b34700;
+  --amarelo: #e8a020;
+  --roxo: #3b1d0f;
+  --azul: #6b7c3f;
+  --rosa: #f7e8cf;
+  --marrom: #3b1d0f;
+  --oliva: #6b7c3f;
+}
+:root[data-paleta="terra-e-ouro"][data-tema="escuro"] {
+  --fundo: #2a150a;
+  --texto: #fff3df;
+  --meta: #d8bfa4;
+  --destaque: #e8a020;
+  --destaque-texto: #2a150a;
+  --borda: #5a3a22;
+  --cartao: #3a2010;
+  --barra: #1d0e05;
+  --barra-texto: #fff3df;
+  --laranja: #e8a020;
+  --amarelo: #e8a020;
+  --roxo: #1d0e05;
+  --azul: #9db36a;
+  --rosa: #4a2c16;
+  --marrom: #fff3df;
+  --oliva: #9db36a;
+}
+/* Amarelo e Azul-Céu (v0.7): amarelo vivo e azul-céu chapados. */
+:root[data-paleta="amarelo-azul-ceu"] {
+  --fundo: #fff8dc;
+  --texto: #21303c;
+  --meta: #5d7183;
+  --destaque: #1d7fb8;
+  --destaque-texto: #ffffff;
+  --borda: #f0df9e;
+  --cartao: #ffffff;
+  --barra: #ffc400;
+  --barra-texto: #21303c;
+  --laranja: #1d7fb8;
+  --amarelo: #ffc400;
+  --roxo: #21303c;
+  --azul: #1d7fb8;
+  --rosa: #e3f2fb;
+  --marrom: #21303c;
+  --oliva: #4d8f6a;
+}
+:root[data-paleta="amarelo-azul-ceu"][data-tema="escuro"] {
+  --fundo: #10222f;
+  --texto: #eaf4fb;
+  --meta: #a9c4d6;
+  --destaque: #ffc400;
+  --destaque-texto: #10222f;
+  --borda: #2a4356;
+  --cartao: #18303f;
+  --barra: #0a1a26;
+  --barra-texto: #eaf4fb;
+  --laranja: #ffc400;
+  --amarelo: #ffc400;
+  --roxo: #0a1a26;
+  --azul: #57b6e8;
+  --rosa: #1e3d50;
+  --marrom: #eaf4fb;
+  --oliva: #7fc79b;
+}
+
+/* Thumbnail do vídeo (e capa do áudio) ocupando o espaço inteiro
+   da imagem, sem achatar: preenche o quadro cortando o excesso,
+   proporção preservada (object-fit: cover, como as capas). */
+.arquivo-capa .video-miniatura {
+  object-fit: cover;
+  aspect-ratio: auto;
+}
+.arquivo-capa .video-miniatura-icone {
+  display: grid; place-items: center; color: var(--destaque);
+}
+.arquivo-capa .video-miniatura-icone svg { width: 2rem; height: 2rem; }
+
+/* Favoritar na variação (v0.26; refeito na v0.27, pedido dele:
+   estava quebrando o layout, principalmente no modo Lista).
+   Coração com tamanho e posição FIXOS sobre o card, fora do
+   fluxo do texto: nunca empurra nome, seta nem quebra linha.
+   Na lista, o card reserva o espaço do coração + seta à
+   direita; nos cards com capa, ele flutua sobre a imagem. */
+.variacao-item { position: relative; }
+.botao-favorito-variacao {
+  position: absolute; top: 0.35rem; right: 0.35rem; z-index: 3;
+  flex: none; box-sizing: border-box;
+  width: 1.7rem; height: 1.7rem;
+  min-width: 1.7rem; min-height: 1.7rem;
+  max-width: 1.7rem; max-height: 1.7rem;
+  padding: 0; border: 1px solid var(--borda); border-radius: 50%;
+  background: rgba(251, 250, 247, 0.96);
+  box-shadow: 0 2px 8px rgba(43, 33, 28, 0.28);
+  display: grid; place-items: center; cursor: pointer;
+}
+.botao-favorito-variacao img {
+  width: 100%; height: 100%; display: block;
+  border-radius: 50%; object-fit: cover;
+  opacity: 0.45; filter: grayscale(0.85);
+}
+.botao-favorito-variacao.ativo {
+  background: var(--destaque); border-color: var(--destaque);
+}
+.botao-favorito-variacao.ativo img { opacity: 1; filter: none; }
+.variacoes-lista .variacao-card { padding-right: 4.9rem; }
+.variacoes-lista .botao-favorito-variacao {
+  top: 50%; transform: translateY(-50%); right: 2.35rem;
+  width: 1.6rem; height: 1.6rem;
+  min-width: 1.6rem; min-height: 1.6rem;
+  max-width: 1.6rem; max-height: 1.6rem;
+  box-shadow: none; background: var(--cartao);
+}
+.variacoes-lista .botao-favorito-variacao.ativo { background: var(--destaque); }
+.variacoes-grid .botao-favorito-variacao,
+.favoritos-variacoes .botao-favorito-variacao {
+  top: 0.3rem; right: 0.3rem;
+  width: 1.5rem; height: 1.5rem;
+  min-width: 1.5rem; min-height: 1.5rem;
+  max-width: 1.5rem; max-height: 1.5rem;
+}
+
+/* Favoritos: slide de variações com cards menores, 3 por vez. */
+.favoritos-variacoes {
+  list-style: none; margin: 0 0 0.6rem; padding: 0 0 0.3rem;
+  display: flex; gap: 0.6rem; overflow-x: auto;
+  scroll-snap-type: x mandatory; scrollbar-width: none;
+}
+.favoritos-variacoes::-webkit-scrollbar { display: none; }
+.favorito-variacao-item {
+  position: relative; flex: 0 0 calc((100% - 1.2rem) / 3);
+  scroll-snap-align: start; min-width: 0;
+}
+.favorito-variacao-card {
+  display: block; overflow: hidden; text-decoration: none;
+  color: var(--texto); background: var(--cartao);
+  border: 1px solid var(--borda); border-radius: var(--raio-card);
+  box-shadow: 0 3px 10px rgba(43, 33, 28, 0.14);
+}
+.favorito-variacao-capa {
+  display: block; aspect-ratio: 4 / 3; overflow: hidden;
+}
+.favorito-variacao-capa img, .favorito-variacao-capa svg {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.favorito-variacao-texto {
+  display: grid; gap: 0.05rem; padding: 0.45rem 0.55rem 0.55rem;
+}
+.favorito-variacao-texto strong {
+  font-size: 0.88rem; line-height: 1.2; overflow-wrap: anywhere;
+}
+.favorito-variacao-texto .meta { font-size: 0.76rem; }
+
+/* Menu do desenvolvedor na Tela de Ritmo + importar nas
+   Configurações. */
+.ritmo-topo { position: relative; }
+.menu-dev-caixa { position: relative; flex: none; }
+.menu-dev {
+  position: absolute; right: 0; top: calc(100% + 0.4rem); z-index: 40;
+  min-width: 13rem; display: grid; gap: 0.15rem; padding: 0.4rem;
+  background: var(--cartao); border: 1px solid var(--borda);
+  border-radius: var(--raio-card);
+  box-shadow: 0 12px 32px rgba(43, 33, 28, 0.28);
+}
+.menu-dev[hidden] { display: none; }
+.menu-dev button {
+  border: 0; background: transparent; color: var(--texto);
+  font: inherit; font-weight: 700; text-align: left; cursor: pointer;
+  padding: 0.7rem 0.8rem; border-radius: var(--raio-card);
+}
+.menu-dev button:active { background: var(--rosa); }
+.visualizacao-paleta { flex-wrap: wrap; }
+.importar-arquivo {
+  display: inline-block; cursor: pointer; margin-top: 0.35rem;
+}
+.importar-resultado {
+  margin-top: 0.8rem; padding: 0.7rem 0.85rem; font-weight: 700;
+  border: 1px solid var(--borda); border-radius: var(--raio-card);
+  background: var(--rosa); white-space: pre-line;
+}
+.importar-resultado.importar-erro {
+  background: #fdecea; color: #7a140d; border-color: #e5b4ae;
+}
+[data-nome-apoena] { cursor: pointer; user-select: none; -webkit-user-select: none; }
+
+/* --- v0.27: mais 5 temas com thumbnail em slide, importar por
+   ponte nativa, qualidade de vídeo (resolução/espelhado/formato)
+   e Grid igual aos Favoritos --- */
+
+/* Verde Cerrado: verdes do cerrado e terra clara. */
+:root[data-paleta="verde-cerrado"] {
+  --fundo: #f4f6ec; --texto: #26331b; --meta: #66755a;
+  --destaque: #5d7d35; --destaque-texto: #ffffff; --borda: #dde3cb;
+  --cartao: #ffffff; --barra: #46632c; --barra-texto: #ffffff;
+  --laranja: #5d7d35; --amarelo: #d9e6bd; --roxo: #26331b;
+  --azul: #46632c; --rosa: #e9efdb; --marrom: #26331b; --oliva: #7c8a5f;
+}
+:root[data-paleta="verde-cerrado"][data-tema="escuro"] {
+  --fundo: #1a2413; --texto: #eef3e2; --meta: #b9c6a4;
+  --destaque: #a8c46a; --destaque-texto: #1a2413; --borda: #3a4a2c;
+  --cartao: #24311a; --barra: #121a0c; --barra-texto: #eef3e2;
+  --laranja: #a8c46a; --amarelo: #a8c46a; --roxo: #121a0c;
+  --azul: #8fb45e; --rosa: #2e3d20; --marrom: #eef3e2; --oliva: #a9ba8d;
+}
+/* Noite do Rio: azuis de rio à noite e areia clara. */
+:root[data-paleta="noite-do-rio"] {
+  --fundo: #eef4f7; --texto: #17303f; --meta: #5d7686;
+  --destaque: #1b6a8f; --destaque-texto: #ffffff; --borda: #d3e2ea;
+  --cartao: #ffffff; --barra: #14425c; --barra-texto: #ffffff;
+  --laranja: #1b6a8f; --amarelo: #bcd9e8; --roxo: #17303f;
+  --azul: #14425c; --rosa: #dcebf2; --marrom: #17303f; --oliva: #5f8577;
+}
+:root[data-paleta="noite-do-rio"][data-tema="escuro"] {
+  --fundo: #0c1e2a; --texto: #e6f1f7; --meta: #a5bfd0;
+  --destaque: #5db3d9; --destaque-texto: #0c1e2a; --borda: #26485e;
+  --cartao: #132c3d; --barra: #07141d; --barra-texto: #e6f1f7;
+  --laranja: #5db3d9; --amarelo: #5db3d9; --roxo: #07141d;
+  --azul: #7cc4e6; --rosa: #1a3a4f; --marrom: #e6f1f7; --oliva: #8ab5a5;
+}
+/* Festa Colorida: bandeirola, magenta e vermelho de festa. */
+:root[data-paleta="festa-colorida"] {
+  --fundo: #fff4ec; --texto: #3a1d2b; --meta: #85606f;
+  --destaque: #d63d2f; --destaque-texto: #ffffff; --borda: #f3d9c8;
+  --cartao: #ffffff; --barra: #c22e6d; --barra-texto: #ffffff;
+  --laranja: #d63d2f; --amarelo: #ffc400; --roxo: #3a1d2b;
+  --azul: #1d7fb8; --rosa: #fbe3ee; --marrom: #3a1d2b; --oliva: #4d8f6a;
+}
+:root[data-paleta="festa-colorida"][data-tema="escuro"] {
+  --fundo: #2a1220; --texto: #fdeef4; --meta: #d8aec2;
+  --destaque: #ff8a5c; --destaque-texto: #2a1220; --borda: #5c2c44;
+  --cartao: #3a1a2c; --barra: #1d0b16; --barra-texto: #fdeef4;
+  --laranja: #ff8a5c; --amarelo: #ffc400; --roxo: #1d0b16;
+  --azul: #57b6e8; --rosa: #4c2438; --marrom: #fdeef4; --oliva: #7fc79b;
+}
+/* Barro Cru: neutros quentes de barro e palha. */
+:root[data-paleta="barro-cru"] {
+  --fundo: #f3efe9; --texto: #38302a; --meta: #7d7166;
+  --destaque: #8a6a4f; --destaque-texto: #ffffff; --borda: #e2d9cd;
+  --cartao: #fbf8f3; --barra: #6f5b4a; --barra-texto: #ffffff;
+  --laranja: #8a6a4f; --amarelo: #e3d3ba; --roxo: #38302a;
+  --azul: #6f5b4a; --rosa: #eae1d3; --marrom: #38302a; --oliva: #8a8a6d;
+}
+:root[data-paleta="barro-cru"][data-tema="escuro"] {
+  --fundo: #221c17; --texto: #f1e9df; --meta: #c3b3a2;
+  --destaque: #c9a37e; --destaque-texto: #221c17; --borda: #4a3f34;
+  --cartao: #2e2620; --barra: #171310; --barra-texto: #f1e9df;
+  --laranja: #c9a37e; --amarelo: #c9a37e; --roxo: #171310;
+  --azul: #a98d6f; --rosa: #3c332a; --marrom: #f1e9df; --oliva: #b0b08f;
+}
+/* Ipê Roxo: roxos da florada do ipê no cerrado. */
+:root[data-paleta="ipe-roxo"] {
+  --fundo: #f7f2fa; --texto: #2e2140; --meta: #74658c;
+  --destaque: #7b4fb0; --destaque-texto: #ffffff; --borda: #e4d8f0;
+  --cartao: #ffffff; --barra: #5b3a8e; --barra-texto: #ffffff;
+  --laranja: #7b4fb0; --amarelo: #e2c8f5; --roxo: #2e2140;
+  --azul: #5b3a8e; --rosa: #efe4f8; --marrom: #2e2140; --oliva: #6a8a5f;
+}
+:root[data-paleta="ipe-roxo"][data-tema="escuro"] {
+  --fundo: #1d1429; --texto: #f0e8fa; --meta: #bfaed8;
+  --destaque: #c39bf0; --destaque-texto: #1d1429; --borda: #44335e;
+  --cartao: #281c3a; --barra: #130c1f; --barra-texto: #f0e8fa;
+  --laranja: #c39bf0; --amarelo: #c39bf0; --roxo: #130c1f;
+  --azul: #a67fe0; --rosa: #34244a; --marrom: #f0e8fa; --oliva: #9dbb8d;
+}
+
+/* Temas em slide com thumbnail (v0.27): miniatura do app em cada
+   paleta — barra, fundo, card e destaque — tocar aplica. */
+.temas-slide {
+  display: flex; gap: 0.65rem; overflow-x: auto;
+  scroll-snap-type: x mandatory; padding: 0.15rem 0.1rem 0.45rem;
+  scrollbar-width: none;
+}
+.temas-slide::-webkit-scrollbar { display: none; }
+.tema-thumbnail {
+  flex: 0 0 40%; max-width: 9.5rem; scroll-snap-align: start;
+  display: grid; gap: 0.4rem; padding: 0.5rem; cursor: pointer;
+  font: inherit; text-align: left; color: var(--texto);
+  background: var(--cartao); border: 2px solid var(--borda);
+  border-radius: var(--raio-card);
+}
+.tema-thumbnail.ativo {
+  border-color: var(--destaque);
+  box-shadow: 0 0 0 2px var(--destaque);
+}
+.tema-mini {
+  display: block; overflow: hidden; border-radius: 0.3rem;
+  border: 1px solid rgba(43, 33, 28, 0.18); aspect-ratio: 4 / 3;
+}
+.tema-mini-barra { display: block; height: 18%; }
+.tema-mini-corpo { display: grid; gap: 12%; padding: 9%; height: 82%; }
+.tema-mini-linha { display: block; height: 0.42rem; border-radius: 999px; }
+.tema-mini-linha.curta { width: 62%; }
+.tema-mini-botao {
+  display: block; width: 52%; height: 0.85rem; border-radius: 999px;
+}
+.tema-thumbnail-nome {
+  font-weight: 800; font-size: 0.86rem; line-height: 1.2;
+  display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;
+}
+.tema-thumbnail .selo-exemplo { background: var(--destaque); color: #ffffff; }
+
+/* Prévia da câmera frontal espelhada (v0.27). */
+.video-previa.espelhada { transform: scaleX(-1); }
+
+/* --- v0.28: coração pequeno na Lista, Grid contido na fileira
+   de cada ritmo e aviso padrão na importação (relato dele no
+   aparelho, testando a v0.27) --- */
+
+/* A página nunca rola para o lado: quem desliza é a fileira.
+   overflow-x: clip não cria contêiner de rolagem, então a barra
+   superior fixa (sticky) continua funcionando. */
+html, body { overflow-x: clip; }
+
+/* Causa do Grid "rolando a tela toda": .grupos-ritmos é um grid e
+   o item dele (.grupo-ritmo) tem min-width automático — o
+   conteúdo mínimo da fileira de cards esticava o grupo além da
+   tela e a página inteira ganhava rolagem horizontal. Com a
+   coluna minmax(0, 1fr) e min-width: 0 no grupo, a fileira fica
+   contida na largura do ritmo e só ela rola para o lado, igual
+   à listagem de Favoritos. Vale para Grid e Slide. */
+.grupos-ritmos { grid-template-columns: minmax(0, 1fr); }
+.grupo-ritmo { min-width: 0; max-width: 100%; }
+.variacoes-grid,
+.variacoes-slide,
+.favoritos-variacoes {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  /* Gesto horizontal desliza a fileira; gesto vertical continua
+     rolando a página — o navegador trava a direção no início. */
+  touch-action: pan-x pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+/* Grid idêntico aos Favoritos: cards menores, 3 por página. */
+.variacoes-grid .variacao-item {
+  flex: 0 0 calc((100% - 1.2rem) / 3);
+  min-width: 0;
+}
+
+/* Coração da Lista pequeno e discreto (era 1.6rem e quebrava a
+   lista): cabe na linha, alinhado à direita antes da seta, sem
+   empurrar o nome. A área de toque continua confortável pelo
+   respiro ao redor; o desenho é que encolhe. */
+.variacoes-lista .variacao-card { padding-right: 3.9rem; }
+.variacoes-lista .botao-favorito-variacao {
+  top: 50%; transform: translateY(-50%); right: 1.85rem;
+  /* Área de toque confortável, desenho pequeno no meio dela. */
+  width: 1.6rem; height: 1.6rem;
+  min-width: 1.6rem; min-height: 1.6rem;
+  max-width: 1.6rem; max-height: 1.6rem;
+  border: 0; box-shadow: none; background: transparent;
+}
+.variacoes-lista .botao-favorito-variacao img {
+  width: 1.05rem; height: 1.05rem;
+}
+.variacoes-lista .botao-favorito-variacao.ativo {
+  background: transparent;
+}
+
+/* --- v0.29: Grid simplificado (card retangular só com a cor do
+   ritmo e o nome, 3 por linha, sem slide) e Loja com 3 produtos
+   por linha, cards menores (pedidos dele) --- */
+
+/* Grid sem slide e sem rolagem lateral: grade fixa de 3 colunas
+   dentro do grupo de cada ritmo; a cor ocupa o card inteiro, sem
+   margem/respiro — só o nome em branco sobre ela. */
+.variacoes-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  overflow: visible;
+  padding-bottom: 0;
+  scroll-snap-type: none;
+  touch-action: auto;
+  overscroll-behavior-x: auto;
+}
+.variacoes-grid .variacao-item {
+  flex: none;
+  min-width: 0;
+  scroll-snap-align: none;
+}
+.variacoes-grid .variacao-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 100%;
+  min-height: 4.4rem;
+  box-sizing: border-box;
+  padding: 1.5rem 0.55rem 0.5rem;
+  border: 0;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(43, 33, 28, 0.18);
+}
+.variacoes-grid .variacao-nome {
+  font-size: 0.85rem;
+  font-weight: 750;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.variacoes-grid .selo-exemplo {
+  font-size: 0.5rem;
+  padding: 0.02rem 0.28rem;
+}
+/* Coração pequeno sobre a cor, sem quebrar o card. */
+.variacoes-grid .botao-favorito-variacao {
+  top: 0.3rem; right: 0.3rem;
+  width: 1.3rem; height: 1.3rem;
+  min-width: 1.3rem; min-height: 1.3rem;
+  max-width: 1.3rem; max-height: 1.3rem;
+}
+
+/* Loja: 3 produtos por linha, cards menores — foto, nome, valor
+   e selo Exemplo continuam; texto compacto para caber. */
+.loja-grade {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.loja-grade .produto-foto { aspect-ratio: 1 / 1; }
+.loja-grade .produto-texto {
+  gap: 0.12rem;
+  padding: 0.45rem 0.5rem 0.55rem;
+}
+.loja-grade .produto-texto strong {
+  font-size: 0.82rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.loja-grade .produto-texto .meta {
+  font-size: 0.7rem;
+  line-height: 1.25;
+}
+.loja-grade .produto-descricao {
+  -webkit-line-clamp: 2;
+}
+.loja-grade .produto-valor {
+  font-size: 0.88rem;
+  margin-top: 0.15rem;
+}
+.loja-grade .selo-exemplo {
+  font-size: 0.5rem;
+  padding: 0.02rem 0.28rem;
+}
+
+/* --- v0.30: Limpar Cache e Apagar Ritmos no modo
+   desenvolvedor, com confirmação em janela por cima --- */
+.botao-perigo {
+  border-color: #b3261e; color: #b3261e; font-weight: 800;
+  margin-top: 0.35rem;
+}
+.botao-perigo:active { background: #fdecea; }
+.botao-perigo:disabled { opacity: 0.5; cursor: wait; }
+.confirmacao-texto { line-height: 1.5; white-space: pre-line; }
+.confirmacao-acoes {
+  display: flex; gap: 0.7rem; justify-content: flex-end;
+  margin-top: 1rem; flex-wrap: wrap;
+}
+.confirmacao-acoes .botao-secundario { margin-top: 0; }
+
+/* --- v0.32: contador total de ciclos, seletor Loop da faixa,
+   quadro Sobre o loop e menus de ação compactos com ícones --- */
+.contador-ciclo-caixa {
+  display: grid; justify-items: center; gap: 0.22rem;
+}
+.contador-ciclos-total {
+  font-size: 0.78rem; font-weight: 800; color: var(--meta);
+  line-height: 1; white-space: nowrap;
+}
+.faixa-loop-seletor {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  min-height: 2.75rem; padding: 0.5rem 0.9rem; border-radius: 999px;
+  border: 2px solid var(--borda); background: var(--cartao);
+  font-weight: 800; cursor: pointer;
+}
+.faixa-loop-seletor input {
+  width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--destaque);
+}
+.faixa-loop-ajuda { margin: 0.45rem 0 0; }
+.quadro-loop-lista { display: grid; gap: 0; }
+.quadro-loop-linha {
+  padding: 0.5rem 0; border-bottom: 1px solid var(--borda);
+}
+.quadro-loop-linha:last-child { border-bottom: 0; }
+.quadro-loop-linha .linha-texto { display: grid; gap: 0.12rem; }
+
+/* Menus que abrem (principal, ⋮ de vídeo/áudio e desenvolvedor):
+   itens compactos, pouco espaço entre eles, ícone em cada um. */
+.menu, .video-menu, .menu-dev { padding: 0.25rem; }
+.menu a, .video-menu button, .menu-dev button {
+  display: flex; align-items: center; gap: 0.55rem;
+  padding: 0.42rem 0.6rem; min-height: 2.2rem; line-height: 1.2;
+}
+.menu-dev { gap: 0; }
+.menu-item-icone {
+  width: 1.05rem; height: 1.05rem; flex: none;
+}
+
+/* --- v0.33: Renomear/Excluir da faixa como ícones, no padrão
+   visual dos menus compactos --- */
+.botao-icone-faixa {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 2.75rem; height: 2.75rem; min-height: 2.75rem;
+  padding: 0; border-radius: 999px;
+}
+.botao-icone-faixa .menu-item-icone { width: 1.15rem; height: 1.15rem; }
+.botao-excluir-faixa.botao-icone-faixa {
+  border: 2px solid var(--borda); background: var(--cartao);
+  color: #b3261e; cursor: pointer;
 }

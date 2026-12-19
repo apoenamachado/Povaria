@@ -27,6 +27,7 @@
 // e baixar o que mudou.
 
 import { CACHE_MIDIA, URL_CATALOGO, URL_MIDIA, URL_VERSAO } from "./config.js";
+import { midiaImportada } from "../modules/desenvolvedor/desenvolvedor.js";
 import { db } from "./db.js";
 import { lista, normalizarCaminhoMidia, slugDe } from "./util.js";
 
@@ -243,13 +244,51 @@ export async function definirOfflineAtivo(ativo) {
 // Cache Storage de mídias
 // ---------------------------------------------------------------------------
 
+// Cache Storage nem sempre existe (WebView em file://, contexto não
+// seguro). Sem ele, as mídias ficam no IndexedDB, com a mesma interface
+// mínima (match/put/delete) — o modo offline funciona igual.
+function cacheMidiaFallback() {
+  const chave = (url) => `midia-cache:${url}`;
+  return {
+    async match(url) {
+      const guardado = await db.obter(chave(url));
+      if (!guardado?.blob) return undefined;
+      return new Response(guardado.blob, {
+        headers: {
+          "Content-Type": guardado.tipo || "application/octet-stream",
+          ...(guardado.sha256 ? { "X-Povaria-Sha256": guardado.sha256 } : {}),
+        },
+      });
+    },
+    async put(url, resposta) {
+      const blob = await resposta.clone().blob();
+      await db.guardar(chave(url), {
+        blob,
+        tipo: resposta.headers.get("content-type") || blob.type,
+        sha256: resposta.headers.get("x-povaria-sha256") || null,
+      });
+    },
+    async delete(url) {
+      await db.apagar(chave(url));
+      return true;
+    },
+  };
+}
+
 async function cacheMidia() {
-  return caches.open(CACHE_MIDIA);
+  if (typeof caches !== "undefined") {
+    try {
+      return await caches.open(CACHE_MIDIA);
+    } catch {
+      // Cai para o fallback abaixo.
+    }
+  }
+  return cacheMidiaFallback();
 }
 
 export async function respostaMidiaEmCache(caminho) {
   const normalizado = normalizarCaminhoMidia(caminho);
-  if (!normalizado || typeof caches === "undefined") return null;
+  if (!normalizado) return null;
   const cache = await cacheMidia();
   return (await cache.match(URL_MIDIA(normalizado))) || null;
 }
@@ -275,7 +314,6 @@ async function sha256Hex(blob) {
 // service worker no modo online), o hash é calculado do conteúdo.
 async function hashesEmCache(caminhos) {
   const hashes = new Map();
-  if (typeof caches === "undefined") return hashes;
   const cache = await cacheMidia();
   for (const caminho of caminhos) {
     const resposta = await cache.match(URL_MIDIA(caminho));
@@ -548,6 +586,28 @@ export async function aplicarMidias(raiz, { offlineAtivo }) {
       const caminho = normalizarCaminhoMidia(elemento.dataset.midia);
       if (!caminho) return;
       const aviso = elemento.parentElement?.querySelector("[data-midia-aviso]");
+      // Mídia importada no modo desenvolvedor (v0.26) vence a
+      // embutida e a do pacote: é a atualização feita no aparelho.
+      const importada = await midiaImportada(caminho);
+      if (importada) {
+        const url = URL.createObjectURL(importada);
+        objectUrls.push(url);
+        elemento.src = url;
+        elemento.dataset.midiaEstado = "importado";
+        if (aviso) aviso.hidden = true;
+        return;
+      }
+      // Build de teste em arquivo único (APK/WebView em file://): as
+      // mídias vêm embutidas como data URI em __POVARIA_MIDIAS__.
+      // Sem isso, o src apontaria para /api/pacote/... — caminho que
+      // não existe dentro do APK, e imagem/áudio não carregam.
+      const embutida = globalThis.__POVARIA_MIDIAS__?.[caminho];
+      if (embutida) {
+        elemento.src = embutida;
+        elemento.dataset.midiaEstado = "embutido";
+        if (aviso) aviso.hidden = true;
+        return;
+      }
       if (!offlineAtivo) {
         elemento.src = URL_MIDIA(caminho);
         elemento.dataset.midiaEstado = "rede-ou-cache";

@@ -72,3 +72,76 @@ export function porSlug(itens) {
   }
   return mapa;
 }
+
+// ---------------------------------------------------------------------------
+// Ritmo -> Variação -> Loop (v0.17)
+//
+// Um ritmo (capoeira, jongo) tem variações/toques (Toque Angola,
+// Toque Iúna, Jongo Paulista); cada variação tem seu loop (stems,
+// BPM). Catálogo: catalogo.variacoes = [{slug, ritmo, nome,
+// descricao, historia, ordem, exemplo}] e loop.variacao = slug da
+// variação. Catálogo antigo, sem variações, continua funcionando:
+// cada loop vira uma variação implícita com o nome que já tinha.
+// ---------------------------------------------------------------------------
+
+export function variacoesDoRitmo(catalogo, ritmoSlug) {
+  const declaradas = lista(catalogo?.variacoes)
+    .filter((v) => slugDe(v.ritmo) === ritmoSlug)
+    .sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0));
+  if (declaradas.length) return declaradas;
+  // Sem cadastro de variações: uma variação implícita por loop.
+  return lista(catalogo?.loops)
+    .filter((loop) => slugDe(loop.ritmo) === ritmoSlug)
+    .sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0))
+    .map((loop) => ({
+      slug: slugDe(loop.variacao) || loop.slug,
+      ritmo: ritmoSlug,
+      nome: loop.titulo || "Toque de referência",
+      descricao: "",
+      historia: "",
+      ordem: loop.ordem ?? 0,
+      implicita: true,
+    }));
+}
+
+export function loopDaVariacao(catalogo, variacao) {
+  if (!variacao) return null;
+  const loops = lista(catalogo?.loops)
+    .filter((loop) => slugDe(loop.ritmo) === slugDe(variacao.ritmo))
+    .sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0));
+  return (
+    loops.find((loop) => slugDe(loop.variacao) === variacao.slug) ||
+    loops.find((loop) => loop.slug === variacao.slug) ||
+    null
+  );
+}
+
+// Variação de um loop (para instrumento, busca e listas).
+export function variacaoDoLoop(catalogo, loop) {
+  if (!loop) return null;
+  const ritmoSlug = slugDe(loop.ritmo);
+  return (
+    variacoesDoRitmo(catalogo, ritmoSlug).find(
+      (v) => v.slug === slugDe(loop.variacao) || v.slug === loop.slug,
+    ) || null
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Estado do loop em execução (v0.32): o player registra aqui, por
+// loop, se está tocando e em que ciclo está (contador total de
+// ciclos completos + ciclo atual). O detalhe do instrumento lê
+// daqui para o quadro "Sobre o loop" — sem inventar: loop que
+// nunca tocou nesta abertura simplesmente não tem estado.
+// ---------------------------------------------------------------------------
+
+const estadosLoop = new Map();
+
+export function registrarEstadoLoop(estado) {
+  if (!estado?.loop) return;
+  estadosLoop.set(String(estado.loop), { ...estado });
+}
+
+export function obterEstadoLoop(loopSlug) {
+  return estadosLoop.get(String(loopSlug)) || null;
+}
