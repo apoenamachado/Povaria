@@ -306,6 +306,13 @@ for _ritmo in catalogo["ritmos"]:
     if _info:
         _ritmo.update(_info)
 
+# Título do ritmo (v0.38, pedido dele): "Capoeira Angola" passa a
+# ser só "Capoeira" em todas as telas; slug e o conteúdo sobre a
+# angola nas informações continuam como estão.
+for _ritmo in catalogo["ritmos"]:
+    if _ritmo["slug"] == "capoeira-angola":
+        _ritmo["nome"] = "Capoeira"
+
 catalogo["pessoas"] += [
     {"slug": "mestre-darcy", "nome": "Mestre Darcy",
      "descricao": "Darcy Monteiro, do Morro da Serrinha (RJ), dedicou-se a partir dos anos 1970 à difusão e recriação do jongo em palcos, centros culturais e oficinas.",
@@ -354,31 +361,50 @@ catalogo["variacoes"] = [
      "descricao": "Variação de exemplo: áudio de teste reaproveitado até a gravação própria.",
      "historia": "", "ordem": 3, "exemplo": True},
     {"slug": "toque-angola", "ritmo": "capoeira-angola", "nome": "Toque Angola",
-     "descricao": "O toque da capoeira angola: berimbau, atabaque, pandeiro, agogô e reco-reco.",
+     "descricao": "O toque da capoeira angola: berimbau, atabaque, pandeiro, agogô e reco-reco. Loop de teste até a gravação própria.",
      "historia": "", "ordem": 2, "exemplo": True},
     {"slug": "toque-cavalaria", "ritmo": "capoeira-angola", "nome": "Toque Cavalaria",
-     "descricao": "Variação de exemplo: loop de teste sintetizado até a gravação própria.",
+     "descricao": "Loop de teste sintetizado até a gravação própria.",
      "historia": "", "ordem": 3, "exemplo": True},
     {"slug": "toque-iuna", "ritmo": "capoeira-angola", "nome": "Toque Iúna",
-     "descricao": "Variação de exemplo: loop de teste sintetizado até a gravação própria.",
+     "descricao": "Loop de teste sintetizado até a gravação própria.",
      "historia": "", "ordem": 4, "exemplo": True},
     {"slug": "toque-sao-bento", "ritmo": "capoeira-angola", "nome": "Toque São Bento",
-     "descricao": "Variação de exemplo: loop de teste sintetizado até a gravação própria.",
+     "descricao": "Loop de teste sintetizado até a gravação própria.",
      "historia": "", "ordem": 5, "exemplo": True},
     {"slug": "regional", "ritmo": "capoeira-angola", "nome": "Regional",
      "descricao": "Capoeira Regional com berimbau, atabaque, pandeiro e agogô reais, extraídos de reel de André Hosoi (@hosoi_music) — provisório, até a gravação própria. Crédito: André Hosoi (@hosoi_music).",
      "historia": "", "ordem": 1, "exemplo": False, "creditos": "André Hosoi (@hosoi_music) — stems extraídos do reel “O tempo do berimbau — Capoeira Regional · Ritmo em estrelas”, uso provisório aprovado para teste; publicação depende de autorização do autor."},
     {"slug": "samba-de-roda-referencia", "ritmo": "samba-de-roda", "nome": "Toque de referência",
-     "descricao": "Viola machete, pandeiro, prato-e-faca, atabaque e chocalho.",
-     "historia": "", "ordem": 1, "exemplo": False},
+     "descricao": "Viola machete, pandeiro, prato-e-faca, atabaque e chocalho. Áudio de teste até a gravação própria.",
+     "historia": "", "ordem": 1, "exemplo": True},
     {"slug": "coco-referencia", "ritmo": "coco", "nome": "Toque de referência",
-     "descricao": "Zabumba, pandeiro, ganzá e triângulo.",
-     "historia": "", "ordem": 1, "exemplo": False},
+     "descricao": "Zabumba, pandeiro, ganzá e triângulo. Áudio de teste até a gravação própria.",
+     "historia": "", "ordem": 1, "exemplo": True},
 ]
 # Imagem própria da variação (v0.24): campo opcional, vazio por
 # ora — sem imagem própria, o card usa a ilustração do ritmo.
 for _variacao in catalogo["variacoes"]:
     _variacao.setdefault("imagem", "")
+
+# --- Imagens novas do jongo (v0.37) ---
+# Ilustrações refeitas a partir das fotos enviadas por Apoena e
+# aprovadas por ele em 2026-12-19 ("Pode usar essas mesmo"), com o
+# Jongo Carioca refeito deixando as mãos simples e artísticas.
+_NOVAS_JONGO = ILUSTRACOES / "novas-jongo"
+embutir_imagem(_NOVAS_JONGO / "previa-ritmo-jongo-v036.jpg",
+               "midia/ritmos/jongo.jpg", 720, 78)
+_IMAGENS_VARIACAO_JONGO = {
+    "jongo-do-tamandare": "previa-jongo-tamandare-v036.jpg",
+    "jongo-carioca": "jongo-carioca-v037.jpg",
+    "jongo-paulista": "previa-jongo-paulista-v036.jpg",
+}
+for _variacao in catalogo["variacoes"]:
+    _arquivo = _IMAGENS_VARIACAO_JONGO.get(_variacao["slug"])
+    if _arquivo:
+        _caminho = f"midia/variacoes/{_variacao['slug']}.jpg"
+        embutir_imagem(_NOVAS_JONGO / _arquivo, _caminho, 720, 78)
+        _variacao["imagem"] = _caminho
 _VARIACAO_PADRAO = {
     "jongo-toque-de-referencia": "jongo-do-tamandare",
     "capoeira-angola-toque-de-referencia": "toque-angola",
@@ -455,6 +481,140 @@ _loop_variacao("jongo-paulista-loop", "jongo", "jongo-paulista",
                "Jongo Paulista (exemplo)", 104,
                [("candongueiro", _JON.format("candongueiro")),
                 ("tambu", _JON.format("tambu"))])
+
+
+# --- Mestres com foto e mais informações (v0.37) ---
+# Pesquisa de 2026-12-19 em frontend/assets/mestres/FONTES.md:
+# foto só de fonte pública identificável; Mestre Jefinho sem foto
+# confiável (capa = ilustração do jongo). ATENÇÃO: nenhuma foto tem
+# licença livre confirmada — antes de publicar o app, autorização
+# dos detentores ou substituição (detalhe no FONTES.md).
+_MESTRES = {
+    "mestre-jefinho": {
+        "anos": "", "cidade": "Guaratinguetá", "uf": "SP",
+        "descricao": "Jéferson Alves de Oliveira, liderança jongueira da comunidade do Tamandaré, no Vale do Paraíba, já recebido em Brasília pelo Jongo do Cerrado.",
+        "detalhes": "Presidente/líder da Associação Quilombolas do Tamandaré, ficou conhecido pelo ponto \u201cSaravá jongueiro velho\u201d, criado por volta dos 20 anos para pedir licença aos mais velhos e abrir a roda aos jovens — ponto que virou marco na entrada de crianças e jovens no jongo da comunidade.",
+        "fonte": "Educação & Realidade (2019) e estudos sobre o Tamandaré",
+        "fonte_url": "https://educa.fcc.org.br/scielo.php?script=sci_arttext&pid=S0100-31432019000200406&lng=pt&nrm=iss&tlng=pt",
+    },
+    "mestre-darcy": {
+        "anos": "1932–2001", "cidade": "Rio de Janeiro", "uf": "RJ",
+        "descricao": "Darcy Monteiro, do Morro da Serrinha, dedicou-se a partir dos anos 1970 à difusão e recriação do jongo em palcos, centros culturais e oficinas.",
+        "detalhes": "Filho de Vovó Maria Joana, foi percussionista profissional desde os 16 anos e, com a família, fundou o Jongo da Serrinha no fim dos anos 1960, levando o jongo dos quintais para palcos, centros culturais e universidades. Inovou com arranjos com cordas e coro e ao introduzir crianças nas rodas, antes restritas aos mais velhos.",
+        "fonte": "Wikipedia — Jongo; Observatório do Patrimônio",
+        "fonte_url": "https://pt.wikipedia.org/wiki/Jongo",
+        "credito_foto": "Observatório do Patrimônio — Percurso Casa do Jongo",
+    },
+    "mestre-pastinha": {
+        "anos": "1889–1981", "cidade": "Salvador", "uf": "BA",
+        "descricao": "Vicente Ferreira Pastinha, codificador da capoeira angola e fundador do Centro Esportivo de Capoeira Angola, em Salvador.",
+        "detalhes": "Aprendeu capoeira ainda menino com o africano Benedito e tornou-se o maior propagador da Capoeira Angola, defendendo o jogo como arte e sem violência. Em 1941 fundou o Centro Esportivo de Capoeira Angola (CECA) no Pelourinho, publicou o livro Capoeira Angola em 1964 e formou mestres como João Grande e João Pequeno.",
+        "fonte": "Wikipedia — Mestre Pastinha",
+        "fonte_url": "https://pt.wikipedia.org/wiki/Mestre_Pastinha",
+        "credito_foto": "Pierre Verger, 1946–1947 (via Wikipedia)",
+    },
+    "mestre-bimba": {
+        "anos": "1899/1900–1974", "cidade": "Salvador", "uf": "BA",
+        "descricao": "Manoel dos Reis Machado, criador da Capoeira Regional, o outro grande estilo da capoeira, ao lado da angola de Mestre Pastinha.",
+        "detalhes": "Criador da Luta Regional Baiana, depois chamada capoeira regional, ao combinar a capoeira tradicional com elementos do batuque e criar método de ensino com sequências e regras. Fundou sua primeira academia em 1932, em Salvador, e ajudou a tirar a capoeira da marginalidade, conquistando reconhecimento oficial e alunos de todas as classes.",
+        "fonte": "Wikipedia — Mestre Bimba",
+        "fonte_url": "https://pt.wikipedia.org/wiki/Mestre_Bimba",
+        "credito_foto": "Portal Capoeira",
+    },
+    "dona-edith-do-prato": {
+        "anos": "1916–2009", "cidade": "Santo Amaro", "uf": "BA",
+        "descricao": "Edith Oliveira Nogueira, nome histórico do samba de roda de Santo Amaro, conhecida por tocar batendo a faca no prato de louça.",
+        "detalhes": "Percussionista e cantora de samba de roda, aperfeiçoou desde a adolescência a técnica de tocar um prato de louça raspado com faca. Participou do álbum Araçá Azul (1973), de Caetano Veloso, e gravou Vozes da Purificação (2002), com coro de cantoras santo-amarenses, tornando-se uma das grandes guardiãs da tradição musical afro-baiana.",
+        "fonte": "Wikipedia — Dona Edith do Prato",
+        "fonte_url": "https://pt.wikipedia.org/wiki/Dona_Edith_do_Prato",
+        "credito_foto": "Last.fm — página da artista",
+    },
+}
+for _pessoa in catalogo["pessoas"]:
+    _extra = _MESTRES.get(_pessoa["slug"])
+    if not _extra:
+        continue
+    _pessoa.update(_extra)
+    _foto = FRONT / "assets/mestres" / f"{_pessoa['slug']}.jpg"
+    if _foto.exists():
+        _caminho = f"midia/mestres/{_pessoa['slug']}.jpg"
+        embutir_imagem(_foto, _caminho, 720, 80)
+        _pessoa["imagem"] = _caminho
+
+# --- Imagens reais das lojas e dos instrumentos (v0.37) ---
+# Extraídas em 2026-12-19 dos sites enviados por Apoena; origem
+# arquivo a arquivo em frontend/assets/lojas/FONTES.md. Foto de
+# produto de loja entra com o crédito da loja, nunca como foto
+# genérica. Instrumento sem foto clara nos sites mantém a
+# ilustração (candongueiro, caxambu, tambu, chocalho, viola
+# machete, prato-e-faca, ganzá e triângulo). O Instagram da
+# Instrumentos Pilado não entregou mídia; a foto veio do site
+# oficial da loja.
+_LOJAS_ASSETS = FRONT / "assets/lojas"
+def _imagem_loja(loja_slug, arquivo, caminho, largura=720):
+    embutir_imagem(_LOJAS_ASSETS / loja_slug / arquivo, caminho, largura, 80)
+    return caminho
+
+_CAPAS_LOJA = {
+    "instituto-tambor": "capa-mao-assinando-tambor.jpg",
+    "contemporanea-musical": "kit-percussao-azul.jpg",
+    "busca-longe": "capa-cartaz-loja-atabaques.jpg",
+    "instrumentos-pilado": "atabaque-pequeno-60cm.jpg",
+}
+_GALERIA_LOJA = {
+    "instituto-tambor": ["atabaque-claro-fundo-preto.jpg", "trio-atabaques-suporte.jpg",
+                         "trio-atabaques-escuros.jpg", "zabumba.jpg", "timbal.jpg",
+                         "trio-ilu-grafismo.jpg"],
+    "contemporanea-musical": ["dois-pandeiros-detalhe.jpg", "dois-pandeiros-brancos.jpg",
+                              "tambores-antigos-parede.jpg", "leo-rodrigues-pandeiro.jpg"],
+    "busca-longe": ["trio-berimbau.jpg", "berimbau-gunga.jpg", "agogo-castanha.jpg",
+                    "atabaque-tradicional-cunha.jpg", "pandeiro-couro-11.jpg",
+                    "reco-reco-bambu.jpg", "caxixi-duplo.jpg"],
+    "instrumentos-pilado": ["atabaque-pequeno-60cm.jpg"],
+}
+_PRODUTO_IMAGEM = {
+    ("instituto-tambor", "Tambores artesanais sob encomenda"): "trio-atabaques-suporte.jpg",
+    ("instituto-tambor", "Cursos de percussão afro-brasileira"): "capa-mao-assinando-tambor.jpg",
+    ("contemporanea-musical", "Pandeiro Contemporânea"): "dois-pandeiros-brancos.jpg",
+    ("contemporanea-musical", "Instrumentos de percussão e peles"): "tambores-antigos-parede.jpg",
+    ("busca-longe", "Agogô de Castanha"): "agogo-castanha.jpg",
+    ("busca-longe", "Atabaque tradicional pequeno (75 cm)"): "atabaque-tradicional-cunha.jpg",
+    ("busca-longe", "Atabaque tradicional de corda com afinação em cunha"): "atabaque-personalizado-entalhe.jpg",
+    ("busca-longe", "Caxixi duplo"): "caxixi-duplo.jpg",
+    ("instrumentos-pilado", "Instrumentos musicais"): "atabaque-pequeno-60cm.jpg",
+}
+for _loja in catalogo["lojas"]:
+    _pasta = "buscalonge" if _loja["slug"] == "busca-longe" else _loja["slug"]
+    _capa = _CAPAS_LOJA.get(_loja["slug"])
+    if _capa:
+        _loja["imagem"] = _imagem_loja(_pasta, _capa, f"midia/lojas/{_loja['slug']}-capa.jpg")
+    _loja["galeria"] = [
+        _imagem_loja(_pasta, _arq, f"midia/lojas/{_loja['slug']}-{_arq}", 640)
+        for _arq in _GALERIA_LOJA.get(_loja["slug"], [])
+    ]
+    for _produto in _loja.get("produtos", []):
+        _arq = _PRODUTO_IMAGEM.get((_loja["slug"], _produto["nome"]))
+        if _arq:
+            _produto["imagem"] = _imagem_loja(
+                _pasta, _arq, f"midia/lojas/{_loja['slug']}-{_arq}", 640)
+
+# Foto real no detalhe do instrumento, só onde a foto dos sites é
+# claramente daquele instrumento, com crédito da loja.
+_FOTO_INSTRUMENTO = {
+    "atabaque": ("instituto-tambor", "atabaque-claro-fundo-preto.jpg", "Instituto Tambor"),
+    "zabumba": ("instituto-tambor", "zabumba.jpg", "Instituto Tambor"),
+    "berimbau": ("buscalonge", "berimbau-gunga.jpg", "Busca Longe Instrumentos"),
+    "agogo": ("buscalonge", "agogo-castanha.jpg", "Busca Longe Instrumentos"),
+    "pandeiro": ("buscalonge", "pandeiro-couro-11.jpg", "Busca Longe Instrumentos"),
+    "reco-reco": ("buscalonge", "reco-reco-bambu.jpg", "Busca Longe Instrumentos"),
+}
+for _instrumento in catalogo["instrumentos"]:
+    _foto = _FOTO_INSTRUMENTO.get(_instrumento["slug"])
+    if _foto:
+        _pasta, _arq, _credito = _foto
+        _instrumento["foto"] = _imagem_loja(
+            _pasta, _arq, f"midia/instrumentos/{_instrumento['slug']}-foto.jpg")
+        _instrumento["foto_credito"] = _credito
 
 # --- Manifesto recalculado ---
 lista_midias = []

@@ -2579,3 +2579,16 @@ html, body { overflow-x: clip; }
   border: 2px solid var(--borda); background: var(--cartao);
   color: #b3261e; cursor: pointer;
 }
+
+/* --- v0.37: página do mestre/grupo como mini site --- */
+.ficha-miniatura {
+  flex: none; position: relative; overflow: hidden;
+  width: 3.2rem; height: 3.2rem; border-radius: 0.8rem;
+  background: var(--fundo);
+}
+.ficha-miniatura img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ficha-credito, .ficha-fonte { margin: 0.4rem 0 0; font-size: 0.8rem; }
+.ficha-linha .ficha-resumo { white-space: normal; }
+.galeria-loja .galeria-foto { display: block; padding: 0; overflow: hidden; }
+.galeria-loja .produto-foto { display: block; aspect-ratio: 1; }
+.galeria-loja .produto-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }

@@ -76,8 +76,24 @@ export function ligarPerfil(raiz) {
 // principal, logo após "Sobre", com tela própria desde a v0.11).
 // A cada versão nova, acrescente um item NO TOPO da lista e atualize
 // VERSAO_ATUAL — a tela Versão monta a lista a partir daqui.
-export const VERSAO_ATUAL = "0.36-teste";
+export const VERSAO_ATUAL = "0.38-teste";
 export const ATUALIZACOES = [
+  {
+    versao: "0.38-teste",
+    itens: [
+      "O ritmo Capoeira Angola passa a se chamar só Capoeira, em todas as telas e listas — o conteúdo sobre a angola continua nas informações do ritmo",
+      "Selo Exemplo nas variações da Capoeira que ainda usam áudio de teste: Toque Angola, Cavalaria, Iúna e São Bento ganham o selo; a Regional segue sem selo, como o Jongo do Tamandaré, porque o áudio é real (provisório)",
+    ],
+  },
+  {
+    versao: "0.37-teste",
+    itens: [
+      "Imagens do jongo refeitas a partir das fotos e aplicadas: capa do ritmo e imagem de cada variação — Jongo do Tamandaré com os três tambores vistos de cima, Jongo Paulista com os tambores de tronco e Jongo Carioca refeito com as mãos simples e artísticas",
+      "Selo Exemplo revisto: ficam sem selo o Jongo do Tamandaré e as variações da Capoeira (Regional, Toque Angola, Cavalaria, Iúna e São Bento); todas as demais variações — Jongo Carioca, Jongo Paulista, samba de roda e coco — ganham o selo Exemplo até a gravação própria",
+      "Página de cada mestre e grupo como mini site: capa com foto quando há foto pública identificável (sem foto confiável, a capa é a ilustração do ritmo), sobre, trajetória, dados, ritmos e fonte indicada",
+      "Imagens reais dos instrumentos e das lojas, extraídas dos sites das lojas cadastradas, nas mini páginas das lojas e no detalhe do instrumento correspondente, com a origem registrada",
+    ],
+  },
   {
     versao: "0.36-teste",
     itens: [

@@ -43,23 +43,27 @@ export function renderListaFichas(titulo, colecao, fichas) {
     .map((ficha) => {
       const lugar = [ficha.cidade, ficha.uf].filter(Boolean).join(" / ");
       return `<li>
-        <a href="#/ficha/${colecao}/${encodeURIComponent(ficha.slug)}">${esc(ficha.nome)}</a>
-        ${lugar ? `<span class="meta">${esc(lugar)}</span>` : ""}
-        ${ficha.descricao ? `<span class="meta ficha-resumo">${esc(ficha.descricao)}</span>` : ""}
+        <a class="linha-instrumento ficha-linha" data-ficha-linha="${esc(ficha.slug)}" href="#/ficha/${colecao}/${encodeURIComponent(ficha.slug)}">
+          <span class="ficha-miniatura">${ficha.imagem
+            ? `<img data-midia="${esc(ficha.imagem)}" alt="" loading="lazy"><span data-midia-aviso hidden></span>`
+            : capaGrafica(ficha, "ritmo-capa-grafica capa-grafica")}</span>
+          <span class="linha-texto">
+            <strong>${esc(ficha.nome)}</strong>
+            ${lugar ? `<span class="meta">${esc(lugar)}</span>` : ""}
+            ${ficha.descricao ? `<span class="meta ficha-resumo">${esc(ficha.descricao)}</span>` : ""}
+          </span>
+          <span class="linha-seta" aria-hidden="true">›</span>
+        </a>
       </li>`;
     })
     .join("");
-  return `<section>${titulo ? `<h3>${esc(titulo)}</h3>` : ""}<ul class="lista-simples">${itens}</ul></section>`;
+  return `<section>${titulo ? `<h3>${esc(titulo)}</h3>` : ""}<ul class="lista-instrumentos lista-fichas">${itens}</ul></section>`;
 }
 
-function imagem(ficha) {
-  if (!ficha.imagem) return "";
-  return `<span class="foto">
-    <img data-midia="${esc(ficha.imagem)}" alt="">
-    <span data-midia-aviso hidden>Imagem não baixada</span>
-  </span>`;
-}
-
+// Página do mestre/grupo como mini site (v0.37): capa com foto
+// pública identificável quando existe — sem foto confiável, a capa
+// é a ilustração do ritmo ligado, nunca um rosto inventado —,
+// sobre, trajetória, ritmos e fonte. Só dados do catálogo.
 export function renderFicha(catalogo, colecao, slug) {
   const ficha = porSlug(catalogo?.[colecao]).get(slug);
   if (!ficha) return `<p class="aviso">Ficha não encontrada.</p>`;
@@ -69,23 +73,67 @@ export function renderFicha(catalogo, colecao, slug) {
     .map((s) => ritmos.get(s))
     .filter(Boolean);
   const lugar = [ficha.cidade, ficha.uf].filter(Boolean).join(" / ");
+  const capa = ficha.imagem || ligados[0]?.imagem_capa || ligados[0]?.imagem || null;
+  const subtitulo = [TIPOS_FICHA[colecao] || "", ficha.anos || "", lugar]
+    .filter(Boolean)
+    .join(" · ");
+  const dados = [
+    ...(ficha.anos ? [["Anos", ficha.anos]] : []),
+    ...(lugar ? [["Território", lugar]] : []),
+    ...(ligados.length ? [["Ritmo", ligados.map((r) => r.nome).join(", ")]] : []),
+  ];
   return `
-    <p><a class="voltar" href="#/ritmos">‹ Ritmos</a></p>
-    <h2 class="titulo-tela">${esc(ficha.nome)}</h2>
-    <p class="meta">${esc(TIPOS_FICHA[colecao] || "")}${lugar ? ` · ${esc(lugar)}` : ""}</p>
-    ${imagem(ficha)}
-    ${ficha.descricao ? `<p>${esc(ficha.descricao)}</p>` : ""}
-    ${ficha.contato ? `<p class="meta">Contato: ${esc(ficha.contato)}</p>` : ""}
-    ${
-      ligados.length
-        ? `<h3>Ritmos</h3><ul class="lista-simples">${ligados
-            .map(
-              (ritmo) =>
-                `<li><a href="#/ritmo/${encodeURIComponent(ritmo.slug)}">${esc(ritmo.nome)}</a></li>`,
-            )
-            .join("")}</ul>`
-        : ""
-    }`;
+    <article class="mini-site ficha-pagina" data-ficha-pagina="${esc(ficha.slug)}">
+      <p><a class="voltar" href="#/ritmos">‹ Ritmos</a></p>
+      <div class="ritmo-capa hero instrumento-hero mini-site-capa" data-ficha-capa>
+        ${
+          capa
+            ? `<img data-midia="${esc(capa)}" alt=""><span data-midia-aviso hidden></span>`
+            : capaGrafica(ficha, "ritmo-capa-grafica capa-grafica")
+        }
+        <div class="ritmo-capa-texto">
+          <h2>${esc(ficha.nome)}</h2>
+          ${subtitulo ? `<p class="hero-descricao">${esc(subtitulo)}</p>` : ""}
+        </div>
+      </div>
+      ${ficha.credito_foto ? `<p class="meta ficha-credito">Foto: ${esc(ficha.credito_foto)}</p>` : ""}
+      ${ficha.descricao ? `<h3 class="secao-titulo">Sobre</h3><p>${esc(ficha.descricao)}</p>` : ""}
+      ${ficha.detalhes ? `<h3 class="secao-titulo">Trajetória</h3><p>${esc(ficha.detalhes)}</p>` : ""}
+      ${
+        dados.length
+          ? `<h3 class="secao-titulo">Dados</h3>
+             <dl class="produto-dados">${dados
+               .map(([rotulo, valor]) => `<div><dt>${esc(rotulo)}</dt><dd>${esc(valor)}</dd></div>`)
+               .join("")}</dl>`
+          : ""
+      }
+      ${
+        ligados.length
+          ? `<h3 class="secao-titulo">Ritmos</h3><ul class="lista-instrumentos">${ligados
+              .map(
+                (ritmo) =>
+                  `<li><a class="linha-instrumento" href="#/ritmo-detalhes/${encodeURIComponent(ritmo.slug)}">
+                     <span class="ficha-miniatura">${ritmo.imagem_capa
+                       ? `<img data-midia="${esc(ritmo.imagem_capa)}" alt="" loading="lazy"><span data-midia-aviso hidden></span>`
+                       : capaGrafica(ritmo, "ritmo-capa-grafica capa-grafica")}</span>
+                     <span class="linha-texto"><strong>${esc(ritmo.nome)}</strong></span>
+                     <span class="linha-seta" aria-hidden="true">›</span>
+                   </a></li>`,
+              )
+              .join("")}</ul>`
+          : ""
+      }
+      ${ficha.contato ? `<p class="meta">Contato: ${esc(ficha.contato)}</p>` : ""}
+      ${
+        ficha.fonte
+          ? `<p class="meta ficha-fonte">Fonte: ${
+              ficha.fonte_url
+                ? `<a href="${esc(ficha.fonte_url)}" target="_blank" rel="noopener noreferrer">${esc(ficha.fonte)}</a>`
+                : esc(ficha.fonte)
+            }</p>`
+          : ""
+      }
+    </article>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -253,8 +301,8 @@ export function renderInstrumento(catalogo, slug) {
       <p><a class="voltar" href="#/instrumentos">‹ Instrumentos</a></p>
       <div class="ritmo-capa hero instrumento-hero">
         ${
-          instrumento.imagem
-            ? `<img data-midia="${esc(instrumento.imagem)}" alt=""><span data-midia-aviso hidden></span>`
+          instrumento.foto || instrumento.imagem
+            ? `<img data-midia="${esc(instrumento.foto || instrumento.imagem)}" alt=""><span data-midia-aviso hidden></span>`
             : capaGrafica(instrumento, "ritmo-capa-grafica capa-grafica")
         }
         <div class="ritmo-capa-texto">
@@ -267,6 +315,7 @@ export function renderInstrumento(catalogo, slug) {
           ${instrumento.descricao ? `<p class="hero-descricao">${esc(instrumento.descricao)}</p>` : ""}
         </div>
       </div>
+      ${instrumento.foto && instrumento.foto_credito ? `<p class="meta ficha-credito" data-foto-credito>Foto: ${esc(instrumento.foto_credito)}</p>` : ""}
       ${painelSobreInstrumento(catalogo, instrumento)}
       ${painelOndeAparece(catalogo, instrumento)}
       ${painel("Aprender", profissionais, "Em breve: profissionais cadastrados.", (item) =>
@@ -424,6 +473,18 @@ function cabecalhoMiniSite(item, subtitulo) {
       ${item.real ? `<p class="meta">Loja real, cadastrada a partir de dados públicos. Preços e disponibilidade: confira na loja.</p>` : ""}`;
 }
 
+function galeriaMiniSite(item) {
+  const fotos = lista(item.galeria);
+  if (!fotos.length) return "";
+  return `<h3 class="secao-titulo">Fotos da loja</h3>
+             <ul class="loja-grade galeria-loja" data-galeria-loja>${fotos
+               .map((foto) => `<li><span class="produto-card galeria-foto">
+                   <span class="produto-foto"><img data-midia="${esc(foto)}" alt="" loading="lazy"><span data-midia-aviso hidden></span></span>
+                 </span></li>`)
+               .join("")}</ul>
+             <p class="meta ficha-credito">Fotos do site da loja.</p>`;
+}
+
 function rodapeMiniSite(item, rotuloLink) {
   return `
       ${item.contato ? `<p class="meta">Contato: ${esc(item.contato)}</p>` : ""}
@@ -486,6 +547,7 @@ export function renderLojaReal(catalogo, slug) {
       <p><a class="voltar" href="#/loja">‹ Loja</a></p>
       ${cabecalhoMiniSite(item, "Loja de instrumentos")}
       ${cartoesProdutos(item, null)}
+      ${galeriaMiniSite(item)}
       ${rodapeMiniSite(item, "Abrir loja")}
     </article>`;
 }
@@ -517,6 +579,7 @@ export function renderLoja(catalogo, slugInstrumento, slug) {
       <p><a class="voltar" href="#/instrumento/${encodeURIComponent(instrumento.slug)}">‹ ${esc(instrumento.nome)}</a></p>
       ${cabecalhoMiniSite(item, `Vende ou fabrica ${instrumento.nome}`)}
       ${cartoesProdutos(item, instrumento)}
+      ${galeriaMiniSite(item)}
       ${rodapeMiniSite(item, "Abrir loja")}
     </article>`;
 }

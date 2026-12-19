@@ -21,7 +21,7 @@
     "model": "ritmos.ritmo",
     "pk": 2,
     "fields": {
-      "nome": "Capoeira Angola",
+      "nome": "Capoeira",
       "slug": "capoeira-angola",
       "descricao": "Capoeira de matriz africana, jogo baixo e ritual, com bateria de berimbaus, atabaque, pandeiros, agogô e reco-reco.",
       "historia": "",
@@ -466,7 +466,7 @@
     "pk": 2,
     "fields": {
       "ritmo": 2,
-      "titulo": "Capoeira Angola — toque de referência (gravar)",
+      "titulo": "Capoeira — toque de referência (gravar)",
       "andamento_bpm": 96,
       "compasso": "4/4",
       "variacao": 4,
