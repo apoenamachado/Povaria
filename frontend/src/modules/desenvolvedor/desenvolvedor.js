@@ -323,6 +323,12 @@ async function faixasDosLoops(ritmoSlug, loops) {
           sampleRate: faixa.sampleRate,
           ciclos: faixa.ciclos,
           duracaoCiclo: faixa.duracaoCiclo,
+          // Forma natural da gravação (v0.53): sem estes campos a
+          // faixa importada perderia o andamento em que foi tocada
+          // e tocaria fora do ciclo/com tom errado. Zip antigo, sem
+          // os campos, importa como taxa 1 (já nasceu alinhada).
+          taxaGravacao: Number(faixa.taxaGravacao) || 1,
+          bpmGravacao: Number(faixa.bpmGravacao) || null,
           ajusteMs: Number(faixa.ajusteMs) || 0,
           // Seletor Loop da faixa (v0.32) viaja no zip; zip antigo,
           // sem o campo, importa como repetindo (padrão de sempre).

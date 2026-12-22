@@ -76,6 +76,11 @@ export function icone(tipo, classe = "icone") {
     lixeira: `<path ${a} d="M3.8 6.8h16.4"/><path d="M9.4 6.8V4.4h5.2v2.4M6 6.8l1.1 13.4h9.8L18 6.8M10.2 10.6v6M13.8 10.6v6"/>`,
     som: `<path d="M4 9.6v4.8h3.4L13 18.8V5.2L7.4 9.6Z"/><path ${a} d="M16 9.6c1.1 1.5 1.1 3.3 0 4.8"/><path d="M18.4 7.2c2 2.7 2 6.9 0 9.6"/>`,
     mudo: `<path d="M4 9.6v4.8h3.4L13 18.8V5.2L7.4 9.6Z"/><path ${a} d="m16 9.6 4.8 4.8M20.8 9.6 16 14.4"/>`,
+    // Ações do painel (v0.54, pedido dele: ícones mais bonitos):
+    // câmera com ponto de gravação terracota e ondas de som;
+    // nota musical saindo para a bandeja de exportação.
+    "gravar-video": `<rect x="2.6" y="6.2" width="13.8" height="11.6" rx="2.4"/><path d="m16.4 10.4 5-3v9.2l-5-3"/><circle ${cheio} cx="7.4" cy="10.2" r="1.5"/><path ${a} d="M11.6 14.6c.8-1 .8-3.2 0-4.2"/><path d="M13.8 15.8c1.4-1.7 1.4-5.9 0-7.6"/>`,
+    "exportar-audio": `<path d="M14.6 3.4v9.2"/><path ${a} d="m10.8 7 3.8-3.6L18.4 7"/><path d="M9.2 12.6v3.2"/><circle cx="6.6" cy="17.4" r="2.7"/><path d="M3.4 21h17.2"/>`,
     video: `<rect x="3" y="6.6" width="13.4" height="11.6" rx="1.8"/><circle ${a} cx="9.7" cy="12.4" r="3.2"/><path d="m16.4 10.6 4.8-2.8v8.4l-4.8-2.8"/>`,
     camera: null,
     microfone: `<rect x="9.2" y="3.2" width="5.6" height="10.4" rx="2.4"/><path d="M5.8 11.4a6.2 6.2 0 0 0 12.4 0"/><path ${a} d="M12 17.6v3M8.6 20.8h6.8"/>`,

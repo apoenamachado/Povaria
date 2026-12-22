@@ -46,6 +46,7 @@ import {
 } from "./modules/fichas/fichas.js";
 import {
   contextoAudio,
+  detectarBpmDoBuffer,
   ligarPlayer,
   pararTodosPlayers,
   prepararMidiaTelaRitmo,
@@ -1740,6 +1741,47 @@ window.addEventListener("povaria-arquivo", async (evento) => {
     );
   }
 });
+
+
+// Scripts do desenvolvedor (v0.54, pedido dele): Detectar BPM
+// de um arquivo saiu do painel Ações e mora aqui. Mede a
+// pulsação do arquivo escolhido; não altera nenhum loop.
+{
+  const entrada = document.querySelector("[data-detectar-bpm-entrada]");
+  document.querySelector("[data-detectar-bpm-arquivo]")
+    ?.addEventListener("click", () => entrada?.click());
+  entrada?.addEventListener("change", async () => {
+    const arquivo = entrada.files?.[0];
+    entrada.value = "";
+    if (!arquivo) return;
+    const resultado = document.querySelector(
+      "[data-detectar-bpm-arquivo-resultado]");
+    const mostrar = (texto, erro = false) => {
+      if (resultado) {
+        resultado.hidden = false;
+        resultado.textContent = texto;
+        resultado.classList.toggle("importar-erro", erro);
+      }
+      avisar(texto, erro ? "erro" : "sucesso", null, { forcar: true });
+    };
+    try {
+      const ctx = contextoAudio();
+      if (!ctx) throw new Error("áudio não disponível neste aparelho");
+      const buffer = await ctx.decodeAudioData(await arquivo.arrayBuffer());
+      const r = detectarBpmDoBuffer(buffer, { modo: "livre" });
+      const rivais = r.candidatos.slice(1, 4)
+        .map((c) => `${c.bpm.toFixed(1)} BPM`).join(", ");
+      mostrar(
+        `BPM detectado no arquivo "${arquivo.name}": ` +
+        `${r.bpm.toFixed(1)} BPM (confiança ${r.confiancaRotulo}, ` +
+        `${Math.round(r.confianca * 100)}%).` +
+        (rivais ? ` Candidatos rivais: ${rivais}.` : "") +
+        (r.avisos.length ? ` ${r.avisos.join(" ")}` : ""));
+    } catch (erro) {
+      mostrar(`Não consegui detectar o BPM: ${erro?.message || erro}.`, true);
+    }
+  });
+}
 
 // Limpeza do modo desenvolvedor (v0.30, pedido dele): Limpar
 // Cache e Apagar Ritmos, com confirmação em janela por cima

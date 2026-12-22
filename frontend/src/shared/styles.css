@@ -3161,22 +3161,15 @@ a.botao-menu {
    sem acesso visível na interface. */
 [data-ajuste-audio] { display: none; }
 
-/* =====================================================================
-   v0.49 (correção do teste dele): estado do tom em linha própria.
-   Na v0.48 o texto ficava dentro da linha do transporte (Play,
-   luzes, Ciclos, seletor de BPM) sem CSS, espremido na vertical
-   estourando a tela. Agora é uma linha abaixo, largura total,
-   quebra normal, e some quando não há o que dizer.
-   ===================================================================== */
-.bpm-tom-estado {
-  margin: 0.35rem 0 0;
-  font-size: 0.72rem;
-  line-height: 1.3;
-  color: var(--meta);
-  text-align: right;
-  overflow-wrap: break-word;
-}
-.bpm-tom-estado[hidden] { display: none; }
+/* v0.53: o rótulo técnico de estado do tom saiu da interface
+   (era diagnóstico de teste); o comportamento continua igual. */
+/* Detectar BPM (v0.53) e aviso de gravação fora do BPM natural:
+   blocos simples dentro dos painéis que já existem, sem redesenho. */
+.detectar-bpm { margin-top: 0.6rem; }
+.detectar-bpm-resultado p,
+.gravacao-bpm-aviso p { margin: 0.4rem 0; font-size: 0.85rem; line-height: 1.35; }
+.detectar-bpm-resultado[hidden],
+.gravacao-bpm-aviso[hidden] { display: none; }
 /* Transporte nunca estoura em largura estreita: os blocos podem
    encolher e o seletor de BPM não empurra nada para fora. */
 .player-topo { flex-wrap: wrap; min-width: 0; }
@@ -3191,7 +3184,10 @@ a.botao-menu {
 .metronomo-caixa { gap: 0.3rem; min-width: 4.6rem; }
 .metronomo .luz-metronomo {
   width: 0.72rem; height: 0.72rem;
-  transition: background-color 60ms linear, transform 60ms linear;
+  /* Sem transição (v0.53): a de 60 ms borrava o acendimento —
+     a 260 BPM o tempo dura 231 ms e a bolinha levava 1/4 dele
+     para acender. Acende no instante do tempo, como o click. */
+  transition: none;
 }
 .metronomo .luz-metronomo.acento { width: 0.86rem; height: 0.86rem; }
 .metronomo .luz-metronomo.acesa {

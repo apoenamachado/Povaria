@@ -260,7 +260,6 @@ export function renderPlayer(catalogo, loop, variacao = null) {
           <button type="button" class="bpm-botao" data-bpm-mais aria-label="Aumentar BPM">+</button>
         </div>
       </div>
-      <p class="bpm-tom-estado" data-bpm-tom-estado role="status" hidden></p>
       <div class="janela-modal" data-metronomo-modal hidden>
         <div class="janela-modal-caixa" role="dialog" aria-modal="true" aria-label="Configurações do metrônomo">
           <div class="janela-modal-cabeca">
@@ -282,6 +281,19 @@ export function renderPlayer(catalogo, loop, variacao = null) {
             </select>
           </label>
           <p class="meta">Sons padrão gerados pelo app; o Android não libera a lista de sons do sistema aqui. Também fica em Configurações &gt; Metrônomo.</p>
+          <div class="detectar-bpm" data-detectar-bpm>
+            <p class="meta">Mede a pulsação do mix dos instrumentos deste loop e mostra BPM, confiança e candidatos rivais. Só ajusta o seletor da tela se você confirmar; o cadastro do loop nunca é sobrescrito.</p>
+            <div class="gravacao-acoes">
+              <button type="button" class="botao-secundario" data-detectar-bpm-loop>Detectar BPM do loop</button>
+            </div>
+            <div class="detectar-bpm-resultado" data-detectar-bpm-resultado hidden>
+              <p data-detectar-bpm-texto role="status"></p>
+              <div class="gravacao-acoes">
+                <button type="button" class="botao-gravar-salvar" data-detectar-bpm-aplicar>Usar este BPM</button>
+                <button type="button" class="botao-gravar-cancelar" data-detectar-bpm-fechar>Fechar</button>
+              </div>
+            </div>
+          </div>
           <div class="gravacao-acoes">
             <button type="button" class="botao-gravar-salvar" data-metronomo-pronto>Pronto</button>
           </div>
@@ -317,6 +329,10 @@ export function renderPlayer(catalogo, loop, variacao = null) {
         </div>
         <div class="gravacao-painel" data-gravacao-painel hidden>
           <p class="gravacao-aviso">🎧 Use fone de ouvido para gravar ouvindo o loop sem microfonia.</p>
+          <div class="gravacao-bpm-aviso" data-gravacao-bpm-aviso hidden>
+            <p data-gravacao-bpm-texto role="status"></p>
+            <button type="button" class="botao-secundario" data-gravacao-bpm-natural>Voltar ao BPM natural para gravar</button>
+          </div>
           <p class="contagem-ciclo" data-gravacao-contagem role="status" hidden></p>
           <p class="gravacao-status" data-gravacao-status role="status">Toque em Gravar: conto 4 tempos do metrônomo e o loop entra junto com a gravação.</p>
           <div class="gravacao-acoes">
@@ -345,14 +361,14 @@ export function renderPlayer(catalogo, loop, variacao = null) {
       <div class="acoes-icones" role="group" aria-label="Gravar vídeo e exportar áudio">
         <button type="button" class="botao-acao-icone" data-gravar-video
                 aria-label="Gravar vídeo" title="Gravar vídeo">
-          ${icone("video")}<span class="sr-only">Gravar vídeo</span>
+          ${icone("gravar-video")}<span class="sr-only">Gravar vídeo</span>
         </button>
         <button type="button" class="botao-acao-icone" data-exportar-audio
                 aria-label="Exportar Áudio" title="Exportar Áudio">
-          ${icone("baixar")}<span class="sr-only">Exportar Áudio</span>
+          ${icone("exportar-audio")}<span class="sr-only">Exportar Áudio</span>
         </button>
       </div>
-      <div class="videos-do-ritmo" data-videos-ritmo hidden>
+          <div class="videos-do-ritmo" data-videos-ritmo hidden>
         <h3 class="secao-titulo">Meus vídeos deste ritmo</h3>
         <div data-videos-ritmo-lista></div>
       </div>
@@ -889,6 +905,319 @@ async function esticarMixagemSemMudarTom(
   return [saidaE, saidaD];
 }
 
+// ---------------------------------------------------------------------------
+// Detecção de BPM pela pulsação (v0.53): porte para JS do método
+// de ~/workspace/ferramentas/bpm-do-loop.py (validado fora do app
+// nos 9 loops atuais, pelo mix dos stems). Envelope de onsets por
+// fluxo espectral (STFT 1024/256 a 22.050 Hz, magnitude em log, só
+// subidas, compressão por raiz quadrada) + autocorrelação com
+// pente de harmônicos 1x–4x + prior suave de andamento centrado
+// em 95 BPM (desempate metade/dobro, não decide sozinho).
+//
+// Modos: "ciclo" (padrão) pressupõe que o áudio é exatamente 1
+// ciclo com compassos inteiros — os candidatos são números
+// inteiros de tempos por ciclo, múltiplos de temposPorCompasso,
+// e o BPM sai de 60*tempos/duração; a pulsação escolhe quantos
+// tempos são. É o modo certo para o mix dos stems da variação.
+// "livre" é para trecho qualquer (arquivo importado): BPM
+// contínuo só pela pulsação, sem amarrar à duração.
+//
+// Limites honestos (os mesmos do script): metade/dobro e relações
+// 2:3/3:4 são ambiguidade real de pulsação; o resultado mostra os
+// candidatos rivais e rebaixa a confiança quando um rival fora do
+// pressuposto de ciclo pontua mais. Stem sozinho e esparso erra
+// mais que o mix — por isso a detecção da variação usa o mix de
+// todos os instrumentos. Nada aqui sobrescreve cadastro: quem
+// aplica é a pessoa, confirmando na tela.
+// [detector-bpm:inicio]
+const DETECTOR_BPM_SR = 22050;
+const DETECTOR_BPM_JANELA = 1024;
+const DETECTOR_BPM_SALTO = 256;
+const DETECTOR_BPM_FPS = DETECTOR_BPM_SR / DETECTOR_BPM_SALTO;
+const DETECTOR_BPM_PESOS = [[1, 1.0], [2, 0.6], [3, 0.35], [4, 0.25]];
+
+// FFT radix-2 iterativa (real/imaginário em Float64Array, no
+// lugar). inversa=true faz a transformada inversa com escala 1/n.
+function fftDetector(re, im, inversa) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      [re[i], re[j]] = [re[j], re[i]];
+      [im[i], im[j]] = [im[j], im[i]];
+    }
+  }
+  for (let tamanho = 2; tamanho <= n; tamanho <<= 1) {
+    const angulo = (inversa ? 2 : -2) * Math.PI / tamanho;
+    const wr = Math.cos(angulo);
+    const wi = Math.sin(angulo);
+    const metade = tamanho >> 1;
+    for (let inicio = 0; inicio < n; inicio += tamanho) {
+      let curR = 1;
+      let curI = 0;
+      for (let k = 0; k < metade; k++) {
+        const a = inicio + k;
+        const b = a + metade;
+        const vr = re[b] * curR - im[b] * curI;
+        const vi = re[b] * curI + im[b] * curR;
+        re[b] = re[a] - vr;
+        im[b] = im[a] - vi;
+        re[a] += vr;
+        im[a] += vi;
+        const proxR = curR * wr - curI * wi;
+        curI = curR * wi + curI * wr;
+        curR = proxR;
+      }
+    }
+  }
+  if (inversa) {
+    for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+  }
+}
+
+function envelopeOnsetsDetector(x) {
+  const janela = DETECTOR_BPM_JANELA;
+  const salto = DETECTOR_BPM_SALTO;
+  const sinal = x.length < janela
+    ? (() => { const p = new Float64Array(janela); p.set(x); return p; })()
+    : x;
+  const quadros = Math.floor((sinal.length - janela) / salto) + 1;
+  const bins = janela / 2 + 1;
+  const hann = new Float64Array(janela);
+  for (let i = 0; i < janela; i++) {
+    hann[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (janela - 1));
+  }
+  const fluxo = new Float64Array(quadros);
+  let logAnterior = null;
+  const re = new Float64Array(janela);
+  const im = new Float64Array(janela);
+  for (let q = 0; q < quadros; q++) {
+    const inicio = q * salto;
+    for (let i = 0; i < janela; i++) {
+      re[i] = sinal[inicio + i] * hann[i];
+      im[i] = 0;
+    }
+    fftDetector(re, im, false);
+    const logmag = new Float64Array(bins);
+    for (let b = 0; b < bins; b++) {
+      logmag[b] = Math.log1p(10 * Math.hypot(re[b], im[b]));
+    }
+    if (logAnterior) {
+      let soma = 0;
+      for (let b = 0; b < bins; b++) {
+        const subida = logmag[b] - logAnterior[b];
+        if (subida > 0) soma += subida;
+      }
+      fluxo[q] = soma;
+    }
+    logAnterior = logmag;
+  }
+  const ordenado = [...fluxo].sort((a, b) => a - b);
+  const mediana = ordenado[Math.floor(ordenado.length / 2)] || 0;
+  let maximo = 0;
+  for (let i = 0; i < fluxo.length; i++) {
+    fluxo[i] = Math.max(0, fluxo[i] - mediana);
+    if (fluxo[i] > maximo) maximo = fluxo[i];
+  }
+  if (maximo <= 0) {
+    throw new Error("áudio sem onsets detectáveis (silêncio ou tom contínuo?)");
+  }
+  for (let i = 0; i < fluxo.length; i++) {
+    fluxo[i] = Math.sqrt(fluxo[i] / maximo);
+  }
+  return fluxo;
+}
+
+function autocorrelacaoDetector(env) {
+  const n = env.length;
+  let media = 0;
+  for (const v of env) media += v;
+  media /= n;
+  let tamanho = 1;
+  while (tamanho < 2 * n) tamanho <<= 1;
+  const re = new Float64Array(tamanho);
+  const im = new Float64Array(tamanho);
+  for (let i = 0; i < n; i++) re[i] = env[i] - media;
+  fftDetector(re, im, false);
+  for (let i = 0; i < tamanho; i++) {
+    re[i] = re[i] * re[i] + im[i] * im[i];
+    im[i] = 0;
+  }
+  fftDetector(re, im, true);
+  if (re[0] <= 0) throw new Error("envelope de onsets degenerado");
+  const ac = new Float64Array(n);
+  for (let i = 0; i < n; i++) ac[i] = re[i] / re[0];
+  return ac;
+}
+
+function pontuacaoPeriodoDetector(ac, bpm) {
+  const atraso = 60 / bpm * DETECTOR_BPM_FPS;
+  let soma = 0;
+  let pesoTotal = 0;
+  for (const [harmonico, peso] of DETECTOR_BPM_PESOS) {
+    const pos = atraso * harmonico;
+    if (pos >= ac.length - 1) continue;
+    const i = Math.floor(pos);
+    const frac = pos - i;
+    soma += peso * (ac[i] + (ac[i + 1] - ac[i]) * frac);
+    pesoTotal += peso;
+  }
+  return pesoTotal ? soma / pesoTotal : 0;
+}
+
+function priorAndamentoDetector(bpm) {
+  return Math.exp(-0.5 * (Math.log(bpm / 95) / 0.5) ** 2);
+}
+
+function candidatoDetector(ac, bpm, temposPorCiclo) {
+  const pontuacao = pontuacaoPeriodoDetector(ac, bpm);
+  return {
+    bpm,
+    temposPorCiclo,
+    pontuacao,
+    placar: pontuacao * priorAndamentoDetector(bpm),
+  };
+}
+
+function candidatosCicloDetector(ac, duracao, bpmMin, bpmMax, multiplo) {
+  const saida = [];
+  const kMin = Math.max(1, Math.ceil(bpmMin * duracao / 60));
+  const kMax = Math.floor(bpmMax * duracao / 60);
+  for (let k = kMin; k <= kMax; k++) {
+    if (multiplo && k % multiplo !== 0) continue;
+    saida.push(candidatoDetector(ac, 60 * k / duracao, k));
+  }
+  return saida.sort((a, b) => b.placar - a.placar);
+}
+
+function candidatosLivresDetector(ac, bpmMin, bpmMax) {
+  const todos = [];
+  for (let bpm = bpmMin; bpm <= bpmMax + 1e-9; bpm += 0.1) {
+    todos.push(candidatoDetector(ac, bpm, null));
+  }
+  todos.sort((a, b) => b.placar - a.placar);
+  const distintos = [];
+  for (const c of todos) {
+    if (distintos.every((d) => Math.abs(Math.log(c.bpm / d.bpm)) > 0.06)) {
+      distintos.push(c);
+    }
+    if (distintos.length >= 8) break;
+  }
+  return distintos;
+}
+
+// Confiança heurística declarada (não é probabilidade): força da
+// pulsação + margem sobre o 2º candidato; rival fora do
+// pressuposto de ciclo pontuando mais rebaixa e é nomeado.
+function avaliarConfiancaDetector(escolhido, rivais, rivalFora) {
+  const forca = Math.max(0, Math.min(1, escolhido.pontuacao / 0.55));
+  const segundo = rivais.length ? rivais[0].placar : 0;
+  const margem = escolhido.placar > 0
+    ? Math.max(0, Math.min(1, 1 - segundo / escolhido.placar))
+    : 0;
+  let confianca = 0.55 * forca + 0.45 * margem;
+  const avisos = [];
+  if (rivalFora && rivalFora.placar > escolhido.placar) {
+    confianca = Math.min(confianca, 0.45);
+    avisos.push(
+      `Ambiguidade: sem o pressuposto de compassos inteiros, ` +
+      `${rivalFora.bpm.toFixed(1)} BPM (${rivalFora.temposPorCiclo} ` +
+      `tempos/ciclo) pontua mais — confira se o ciclo é mesmo de ` +
+      `compassos inteiros.`);
+  }
+  const rotulo = confianca >= 0.65 ? "alta" : confianca >= 0.4 ? "média" : "baixa";
+  return { confianca, rotulo, avisos };
+}
+
+// Detecção a partir de amostras mono (Float32Array/Float64Array).
+// opcoes: { modo: "ciclo"|"livre", temposPorCompasso = 4,
+//           bpmMin = 40, bpmMax = 260 }
+export function detectarBpmDeAmostras(amostras, sampleRate, opcoes = {}) {
+  const modo = opcoes.modo === "livre" ? "livre" : "ciclo";
+  const temposPorCompasso = Math.max(1, opcoes.temposPorCompasso || 4);
+  const bpmMin = opcoes.bpmMin || 40;
+  const bpmMax = opcoes.bpmMax || 260;
+  // Reamostragem linear para 22.050 Hz: suficiente para onset
+  // (o script externo decodifica já nessa taxa pelo ffmpeg).
+  let x;
+  if (sampleRate === DETECTOR_BPM_SR) {
+    x = Float64Array.from(amostras);
+  } else {
+    const destino = Math.max(1, Math.round(amostras.length * DETECTOR_BPM_SR / sampleRate));
+    x = new Float64Array(destino);
+    const fator = (amostras.length - 1) / Math.max(1, destino - 1);
+    for (let i = 0; i < destino; i++) {
+      const pos = i * fator;
+      const a = Math.min(amostras.length - 1, Math.floor(pos));
+      const b = Math.min(amostras.length - 1, a + 1);
+      x[i] = amostras[a] + (amostras[b] - amostras[a]) * (pos - a);
+    }
+  }
+  const duracao = x.length / DETECTOR_BPM_SR;
+  if (duracao < 0.5) {
+    throw new Error(`áudio curto demais para estimar a pulsação: ${duracao.toFixed(3)} s`);
+  }
+  let pico = 0;
+  for (const v of x) pico = Math.max(pico, Math.abs(v));
+  if (pico < 1e-4) throw new Error("áudio praticamente silencioso");
+  const ac = autocorrelacaoDetector(envelopeOnsetsDetector(x));
+  const metodo = "onsets por fluxo espectral + autocorrelação com " +
+    "pente de harmônicos 1x–4x e prior de andamento (centro 95 BPM)";
+  if (modo === "livre") {
+    const cands = candidatosLivresDetector(ac, bpmMin, bpmMax);
+    const escolhido = cands[0];
+    const { confianca, rotulo, avisos } =
+      avaliarConfiancaDetector(escolhido, cands.slice(1, 2), null);
+    return {
+      bpm: escolhido.bpm,
+      bpmArredondado: Math.round(escolhido.bpm),
+      temposPorCiclo: Math.round(duracao * escolhido.bpm / 60 * 100) / 100,
+      duracaoSegundos: duracao,
+      confianca, confiancaRotulo: rotulo,
+      candidatos: cands.slice(0, 5),
+      avisos,
+      metodo: `trecho qualquer, sem amarrar ao ciclo: ${metodo}`,
+    };
+  }
+  const cands = candidatosCicloDetector(
+    ac, duracao, bpmMin, bpmMax, temposPorCompasso);
+  if (!cands.length) {
+    throw new Error("nenhum candidato na faixa de BPM para este ciclo");
+  }
+  const escolhido = cands[0];
+  const parciais = candidatosCicloDetector(ac, duracao, bpmMin, bpmMax, null);
+  const rivalFora = parciais.find(
+    (c) => c.temposPorCiclo % temposPorCompasso !== 0) || null;
+  const { confianca, rotulo, avisos } =
+    avaliarConfiancaDetector(escolhido, cands.slice(1, 2), rivalFora);
+  return {
+    bpm: escolhido.bpm,
+    bpmArredondado: Math.round(escolhido.bpm),
+    temposPorCiclo: escolhido.temposPorCiclo,
+    compassosPorCiclo: escolhido.temposPorCiclo / temposPorCompasso,
+    duracaoSegundos: duracao,
+    confianca, confiancaRotulo: rotulo,
+    candidatos: cands.slice(0, 5),
+    avisos,
+    metodo: `arquivo = 1 ciclo (compassos inteiros de ` +
+      `${temposPorCompasso} tempos); ${metodo}`,
+  };
+}
+
+// Detecção a partir de um AudioBuffer (mix dos canais em mono).
+export function detectarBpmDoBuffer(buffer, opcoes = {}) {
+  const canais = buffer.numberOfChannels || 1;
+  const mono = new Float32Array(buffer.length);
+  for (let c = 0; c < canais; c++) {
+    const dados = buffer.getChannelData(c);
+    for (let i = 0; i < buffer.length; i++) mono[i] += dados[i] / canais;
+  }
+  return detectarBpmDeAmostras(mono, buffer.sampleRate, opcoes);
+}
+// [detector-bpm:fim]
+
 // Fade in/out do áudio exportado (v0.51): curva suave (cosseno
 // levantado) nas durações configuradas, limitada a metade do
 // arquivo para os dois fades nunca se cruzarem.
@@ -1084,10 +1413,11 @@ class MotorLoop {
       Boolean(this.ponteReproducao());
   }
 
-  // Como o tom está sendo tratado agora, para a tela mostrar:
-  // "nativo" (tom mantido pelo Android), "anterior" (BPM e tom
-  // juntos, alinhado) ou "indisponivel" (opção ligada, mas sem
-  // ponte neste aparelho/navegador ou a ponte recusou).
+  // Como o tom está sendo tratado agora (diagnóstico interno;
+  // o rótulo saiu da interface na v0.53): "nativo" (tom mantido
+  // pelo Android), "anterior" (BPM e tom juntos, alinhado) ou
+  // "indisponivel" (opção ligada, mas sem ponte neste
+  // aparelho/navegador ou a ponte recusou).
   modoTom() {
     if (!this.manterTom) return "anterior";
     if (this.nativoTocando) return "nativo";
@@ -1748,12 +2078,68 @@ function pcmParaBuffer(ctx, faixa) {
   return buffer;
 }
 
-// Buffer da faixa com o ajuste fino aplicado: o PCM é rotacionado
-// dentro do próprio ciclo (ajuste positivo atrasa o conteúdo,
+// Buffer da faixa alinhado ao ciclo (v0.53): a faixa gravada com
+// o BPM alterado fica guardada na forma NATURAL (como foi tocada,
+// na duração real da gravação, com taxaGravacao registrada) e é
+// convertida UMA única vez para o tempo do ciclo, sem mudar o
+// tom, pelo mesmo esticamento da exportação — o resultado fica
+// em cache e é reusado na reprodução e na exportação. Antes, a
+// conversão era uma reamostragem linear na hora de salvar: isso
+// mudava o tom da faixa de forma permanente (gravou rápido, o
+// buffer salvo soava grave; ao tocar de novo com o tom mantido,
+// o tom errado era preservado — a "distorção" relatada) e ainda
+// aliasava sem filtro anti-alias. Faixa antiga, sem
+// taxaGravacao, já nasceu alinhada e continua como está (o tom
+// dela, se foi gravada com BPM alterado antes da v0.53, já veio
+// alterado no arquivo e não tem como desfazer).
+const cacheBufferAlinhadoFaixa = new Map();
+function esquecerBufferAlinhadoFaixa(faixaId) {
+  cacheBufferAlinhadoFaixa.delete(faixaId);
+}
+async function bufferAlinhadoDaFaixa(ctx, faixa) {
+  const natural = pcmParaBuffer(ctx, faixa);
+  const taxaGravacao = Number(faixa.taxaGravacao) || 1;
+  if (Math.abs(taxaGravacao - 1) < 1e-6 || !natural.length) return natural;
+  const chave = faixa.id;
+  const emCache = cacheBufferAlinhadoFaixa.get(chave);
+  if (emCache && emCache.taxaGravacao === taxaGravacao &&
+      emCache.quadrosNaturais === natural.length &&
+      emCache.sampleRate === faixa.sampleRate) {
+    return emCache.buffer;
+  }
+  const canais = natural.numberOfChannels;
+  const esquerdo = natural.getChannelData(0);
+  const direito = canais > 1 ? natural.getChannelData(1) : esquerdo;
+  // esticarMixagemSemMudarTom(esq, dir, taxa) devolve duração
+  // entrada/taxa; aqui a saída é natural*taxaGravacao (o tempo do
+  // ciclo), logo taxa = 1/taxaGravacao.
+  const [esticadoE, esticadoD] = await esticarMixagemSemMudarTom(
+    esquerdo, direito, 1 / taxaGravacao, null, null);
+  const alvoQuadros = Math.max(
+    1, Math.round((faixa.ciclos || 1) * (faixa.duracaoCiclo || 0) *
+      faixa.sampleRate) || esticadoE.length);
+  const alinhado = ctx.createBuffer(canais, alvoQuadros, faixa.sampleRate);
+  alinhado.getChannelData(0).set(
+    esticadoE.subarray(0, Math.min(alvoQuadros, esticadoE.length)));
+  if (canais > 1) {
+    alinhado.getChannelData(1).set(
+      esticadoD.subarray(0, Math.min(alvoQuadros, esticadoD.length)));
+  }
+  cacheBufferAlinhadoFaixa.set(chave, {
+    taxaGravacao,
+    quadrosNaturais: natural.length,
+    sampleRate: faixa.sampleRate,
+    buffer: alinhado,
+  });
+  return alinhado;
+}
+
+// Buffer da faixa com o ajuste fino aplicado: o conteúdo alinhado
+// é rotacionado dentro do próprio ciclo (ajuste positivo atrasa,
 // negativo adianta), então o alinhamento vale em qualquer posição
 // de início e a cada volta do loop.
-function bufferDaFaixa(ctx, faixa) {
-  const base = pcmParaBuffer(ctx, faixa);
+async function bufferDaFaixa(ctx, faixa) {
+  const base = await bufferAlinhadoDaFaixa(ctx, faixa);
   const deslocamento = Math.round(((Number(faixa.ajusteMs) || 0) / 1000) * faixa.sampleRate);
   if (!deslocamento || !base.length) return base;
   const novo = ctx.createBuffer(base.numberOfChannels, base.length, base.sampleRate);
@@ -1792,21 +2178,11 @@ function floatParaPcm16(amostras) {
   return pcm;
 }
 
-// Reamostra linearmente para um número EXATO de amostras: a
-// gravação é feita no andamento atual e o buffer salvo vive no
-// tempo do BPM original, com duração de ciclos inteiros ao sample.
-function reamostrarPara(amostras, alvoAmostras) {
-  const saida = new Float32Array(alvoAmostras);
-  if (!amostras.length || !alvoAmostras) return saida;
-  const fator = amostras.length / alvoAmostras;
-  for (let i = 0; i < alvoAmostras; i++) {
-    const pos = i * fator;
-    const a = Math.min(amostras.length - 1, Math.floor(pos));
-    const b = Math.min(amostras.length - 1, a + 1);
-    saida[i] = amostras[a] + (amostras[b] - amostras[a]) * (pos - a);
-  }
-  return saida;
-}
+// (v0.53) A reamostragem linear que convertia a gravação para o
+// tempo do ciclo na hora de salvar foi removida: ela mudava o tom
+// da faixa de forma permanente. A faixa agora fica guardada na
+// forma natural e é convertida uma única vez, sem mudar o tom,
+// em bufferAlinhadoDaFaixa.
 
 // ---------------------------------------------------------------------------
 // Ligação da tela
@@ -2092,12 +2468,13 @@ export function ligarPlayer(secao) {
         ajusteMs: Number(faixa.ajusteMs) || 0,
         // Seletor Loop (v0.32): faixa antiga, sem o campo, repete.
         loop: faixa.loop !== false,
-        buffer: ctx ? bufferDaFaixa(ctx, faixa) : null,
-        bufferSalvo: ctx ? bufferDaFaixa(ctx, faixa) : null,
+        buffer: ctx ? await bufferDaFaixa(ctx, faixa) : null,
+        bufferSalvo: null,
         duracaoPropria: faixa.ciclos * (motor.ciclo || faixa.duracaoCiclo || 0) || null,
         ganho: null,
         fonte: null,
       };
+      canal.bufferSalvo = canal.buffer;
       if (!canal.duracaoPropria && canal.buffer) {
         canal.duracaoPropria = canal.buffer.duration;
       }
@@ -2247,7 +2624,7 @@ export function ligarPlayer(secao) {
         await guardarFaixas(ritmoSlug, loopSlug, faixasSalvas);
         const ctxAtual = motor.ctx;
         if (ctxAtual) {
-          canal.buffer = bufferDaFaixa(ctxAtual, faixa);
+          canal.buffer = await bufferDaFaixa(ctxAtual, faixa);
           canal.bufferSalvo = canal.buffer;
           motor.reiniciarCanal(canal);
         }
@@ -2271,7 +2648,12 @@ export function ligarPlayer(secao) {
         // O ajuste pendente é só prévia sobre o PCM salvo; gravar o
         // alvo no áudio é rotacionar o PCM salvo pelo próprio alvo
         // (no Salvar comum, alvo = ajuste pendente, e o som não muda).
-        const deslocamento = Math.round((alvoMs / 1000) * faixa.sampleRate);
+        // O alvo é em ms do tempo do ciclo; o PCM guardado é o
+        // natural (v0.53), então a rotação nele é alvo/taxaGravacao.
+        const taxaGravacaoFaixa = Number(faixa.taxaGravacao) || 1;
+        const deslocamento = Math.round(
+          (alvoMs / 1000) * faixa.sampleRate / taxaGravacaoFaixa);
+        esquecerBufferAlinhadoFaixa(faixa.id);
         const novo = faixa.pcm?.length
           ? rotacionarPcm(
               Int16Array.from(faixa.pcm),
@@ -2299,7 +2681,7 @@ export function ligarPlayer(secao) {
         await guardarFaixas(ritmoSlug, loopSlug, faixasSalvas);
         const ctxAtual = motor.ctx;
         if (ctxAtual) {
-          canal.buffer = bufferDaFaixa(ctxAtual, faixa);
+          canal.buffer = await bufferDaFaixa(ctxAtual, faixa);
           canal.bufferSalvo = canal.buffer;
           motor.reiniciarCanal(canal);
         }
@@ -2364,28 +2746,38 @@ export function ligarPlayer(secao) {
   }
   carregarFaixasSalvas();
 
-  // BPM (v0.48): o número muda na hora; a troca de andamento
-  // espera 300 ms sem novo toque, para vários toques seguidos
-  // virarem uma troca só. O estado ao lado do BPM diz como o tom
-  // está sendo tratado de verdade: mantido pelo Android (ponte
-  // nativa), indisponível neste aparelho/velocidade (loop segue
-  // alinhado, tom acompanha) ou nada (BPM original/opção desligada).
+  // BPM: o número muda na hora e a troca de andamento acompanha
+  // quase na hora (v0.53). Antes ela esperava 300 ms sem novo
+  // toque: subindo/descendo muito o BPM toque a toque, o número
+  // já mostrava o andamento novo mas o loop, o click e as 4
+  // bolinhas seguiam no andamento anterior até a pessoa parar de
+  // tocar — era o "as bolinhas não acompanham a velocidade".
+  // Agora a espera é só 50 ms (coalesce toques no mesmo instante,
+  // sem segurar a troca), e cada toque humano já troca o
+  // andamento do motor, do click e das luzes juntos.
+  // O rótulo técnico de estado do tom que ficava abaixo do
+  // seletor saiu da interface na v0.53: era diagnóstico de teste
+  // (qual caminho de time-stretch estava ativo); o comportamento
+  // continua o mesmo, sem o texto.
   let timerBpm = null;
-  const pintarEstadoTom = () => {
-    const estadoTom = secao.querySelector("[data-bpm-tom-estado]");
-    if (!estadoTom) return;
-    const manterTom = manterTomAoAlterarBpm() && bpmAtual !== bpmOriginal;
-    estadoTom.dataset.manterTom = manterTom ? "1" : "0";
-    estadoTom.dataset.modoTom = motor.modoTom();
-    if (!manterTom) {
-      estadoTom.textContent = "";
-      estadoTom.hidden = true;
-    } else if (motor.modoTom() === "nativo") {
-      estadoTom.textContent = "tom mantido (nativo)";
-      estadoTom.hidden = false;
-    } else {
-      estadoTom.textContent = "tom mantido indisponível aqui";
-      estadoTom.hidden = false;
+  const pintarAvisoBpmGravacao = () => {
+    const caixa = secao.querySelector("[data-gravacao-bpm-aviso]");
+    const texto = secao.querySelector("[data-gravacao-bpm-texto]");
+    if (!caixa || !texto) return;
+    const alterado = bpmAtual !== bpmOriginal;
+    caixa.hidden = !alterado;
+    if (alterado) {
+      texto.textContent =
+        `Você está em ${bpmAtual} BPM; o BPM natural deste loop é ` +
+        `${bpmOriginal}. Dá para gravar assim: a faixa fica guardada ` +
+        `como você tocou e é convertida uma única vez, sem mudar o ` +
+        `tom, para alinhar ao ciclo. Para a máxima qualidade (sem ` +
+        `conversão nenhuma), grave no BPM natural.`;
+      const botaoNatural = secao.querySelector("[data-gravacao-bpm-natural]");
+      if (botaoNatural) {
+        botaoNatural.textContent =
+          `Voltar ao BPM natural (${bpmOriginal}) para gravar`;
+      }
     }
   };
   const aplicarBpm = () => {
@@ -2395,14 +2787,17 @@ export function ligarPlayer(secao) {
       tempo.textContent = `${bpmAtual} BPM`;
     }
     pintarCicloMs();
-    pintarEstadoTom();
+    pintarAvisoBpmGravacao();
     clearTimeout(timerBpm);
     timerBpm = setTimeout(() => {
       timerBpm = null;
       motor.definirTaxa(bpmAtual / bpmOriginal);
-      pintarEstadoTom();
       pintarCicloMs();
-    }, 300);
+      // Luzes/click derivam da âncora do motor: repintar já, sem
+      // esperar o próximo quadro, para o tempo aceso ser o do
+      // andamento novo desde a troca.
+      pintarLuzesCiclo();
+    }, 50);
   };
   secao.querySelector("[data-bpm-menos]")?.addEventListener("click", () => {
     if (bloqueiosGravacao.size) return;
@@ -2414,6 +2809,102 @@ export function ligarPlayer(secao) {
     bpmAtual = limitarBpm(bpmAtual + 2, bpmOriginal);
     aplicarBpm();
   });
+  secao.querySelector("[data-gravacao-bpm-natural]")
+    ?.addEventListener("click", () => {
+      if (bloqueiosGravacao.size) return;
+      bpmAtual = bpmOriginal;
+      aplicarBpm();
+    });
+  pintarAvisoBpmGravacao();
+
+  // Detectar BPM (v0.53; botão na janelinha do metrônomo desde
+  // a v0.54, pedido dele): mix dos instrumentos da variação atual
+  // (modo ciclo). O de arquivo mora em Configurações >
+  // Desenvolvedor > Scripts. Mostra BPM,
+  // confiança e candidatos rivais; só aplica no seletor de BPM da
+  // tela se a pessoa confirmar em "Usar este BPM" — nunca
+  // sobrescreve o cadastro do loop sozinho.
+  secao.__detectarBpmDeAmostras = detectarBpmDeAmostras; // teste do artefato
+  secao.__detectarBpmDoBuffer = detectarBpmDoBuffer; // teste do artefato
+  let bpmDetectadoPendente = null;
+  const mostrarResultadoBpm = (resultado, origem) => {
+    const caixa = secao.querySelector("[data-detectar-bpm-resultado]");
+    const texto = secao.querySelector("[data-detectar-bpm-texto]");
+    if (!caixa || !texto) return;
+    bpmDetectadoPendente = limitarBpm(resultado.bpmArredondado, bpmOriginal);
+    const rivais = resultado.candidatos.slice(1, 4)
+      .map((c) => `${c.bpm.toFixed(1)} BPM`).join(", ");
+    texto.textContent =
+      `${origem}: ${resultado.bpm.toFixed(1)} BPM ` +
+      `(confiança ${resultado.confiancaRotulo}, ` +
+      `${Math.round(resultado.confianca * 100)}%). ` +
+      (rivais ? `Candidatos rivais: ${rivais}. ` : "") +
+      (resultado.avisos.length ? `${resultado.avisos.join(" ")} ` : "") +
+      `O cadastro do loop continua ${bpmOriginal} BPM; ` +
+      `"Usar este BPM" só ajusta o seletor desta tela.`;
+    caixa.hidden = false;
+    secao.dataset.bpmDetectado = String(resultado.bpmArredondado);
+    secao.dataset.bpmDetectadoConfianca = resultado.confianca.toFixed(3);
+  };
+  const mostrarErroBpm = (erro) => {
+    const caixa = secao.querySelector("[data-detectar-bpm-resultado]");
+    const texto = secao.querySelector("[data-detectar-bpm-texto]");
+    bpmDetectadoPendente = null;
+    if (texto) {
+      texto.textContent =
+        `Não consegui detectar o BPM: ${erro?.message || erro}. ` +
+        `O BPM da tela continua ${bpmAtual}.`;
+    }
+    if (caixa) caixa.hidden = false;
+    const aplicar = secao.querySelector("[data-detectar-bpm-aplicar]");
+    if (aplicar) aplicar.disabled = true;
+  };
+  secao.querySelector("[data-detectar-bpm-loop]")
+    ?.addEventListener("click", async () => {
+      const aplicar = secao.querySelector("[data-detectar-bpm-aplicar]");
+      if (aplicar) aplicar.disabled = false;
+      try {
+        await motor.carregar();
+        const stems = motor.canais.filter(
+          (c) => c.buffer && !c.faixaAdicionada);
+        if (!stems.length || !motor.ciclo) {
+          throw new Error("loop ainda sem áudio carregado");
+        }
+        // Mix de todos os instrumentos no ciclo exato (stem
+        // sozinho e esparso erra mais; mudo/volume do mixer não
+        // entram — é a pulsação do loop, não da mixagem atual).
+        const sampleRate = stems[0].buffer.sampleRate;
+        const quadros = Math.round(motor.ciclo * sampleRate);
+        const mix = new Float32Array(quadros);
+        for (const canal of stems) {
+          const dados = canal.buffer.getChannelData(0);
+          const n = Math.min(quadros, dados.length);
+          for (let i = 0; i < n; i++) mix[i] += dados[i];
+        }
+        mostrarResultadoBpm(
+          detectarBpmDeAmostras(mix, sampleRate, { modo: "ciclo" }),
+          "BPM detectado no mix dos instrumentos deste loop");
+      } catch (erro) {
+        mostrarErroBpm(erro);
+      }
+    });
+  secao.querySelector("[data-detectar-bpm-aplicar]")
+    ?.addEventListener("click", () => {
+      if (!bpmDetectadoPendente || bloqueiosGravacao.size) return;
+      bpmAtual = bpmDetectadoPendente;
+      aplicarBpm();
+      avisar(
+        `BPM da tela ajustado para ${bpmAtual} (detectado). ` +
+        `O cadastro do loop continua ${bpmOriginal} BPM.`,
+        "sucesso",
+      );
+    });
+  secao.querySelector("[data-detectar-bpm-fechar]")
+    ?.addEventListener("click", () => {
+      const caixa = secao.querySelector("[data-detectar-bpm-resultado]");
+      if (caixa) caixa.hidden = true;
+      bpmDetectadoPendente = null;
+    });
 
   const pintarBotao = () => {
     pintarCicloMs();
@@ -2678,6 +3169,44 @@ export function ligarPlayer(secao) {
       ciclosDoLoop: 1,
     });
   }
+  // Bolinhas do metrônomo (v0.53): o tempo aceso é SEMPRE derivado
+  // da âncora do motor (motor.inicio + taxa), a mesma grade do
+  // click — nunca um contador que anda por conta própria. Três
+  // causas faziam as bolinhas não acompanharem o BPM ao aumentar/
+  // diminuir muito: (1) a troca de andamento esperava 300 ms sem
+  // novo toque (agora 50 ms, ver aplicarBpm); (2) a transição CSS
+  // de 60 ms borrava o acendimento — a 260 BPM o tempo dura
+  // 231 ms e a bolinha levava 1/4 dele para acender de verdade
+  // (transição removida no styles.css); (3) a pintura dependia só
+  // do requestAnimationFrame, quantizado ao quadro da tela e
+  // sujeito a throttle do WebView. Agora um timer agenda a
+  // pintura para o instante exato do próximo tempo (derivado da
+  // âncora) e um vigia curto re-deriva da âncora se algo atrasar
+  // (troca de BPM no meio, quadro perdido) — em toda a faixa
+  // 40–260, sincronizado com o início do ciclo e com o click.
+  const temposLuzesRegistrados = [];
+  let ultimoTempoGlobalLuzes = -1;
+  function registrarTemposLuzes(agora) {
+    // Instantes (ctx.currentTime) em que cada tempo começou,
+    // derivados da âncora — é a evidência mensurável do
+    // acendimento, como metronomoClicks é a do click.
+    const tempoBuffer = 60 / motor.bpmOriginal;
+    const decorrido = (agora - motor.inicio) * motor.taxa;
+    if (decorrido < 0) return;
+    const tempoGlobal = Math.floor(decorrido / tempoBuffer);
+    const primeiro = Math.max(ultimoTempoGlobalLuzes + 1, tempoGlobal - 63);
+    for (let t = primeiro; t <= tempoGlobal; t++) {
+      temposLuzesRegistrados.push(
+        motor.inicio + (t * tempoBuffer) / motor.taxa);
+    }
+    ultimoTempoGlobalLuzes = tempoGlobal;
+    if (temposLuzesRegistrados.length > 64) {
+      temposLuzesRegistrados.splice(0, temposLuzesRegistrados.length - 64);
+    }
+    secao.dataset.luzesTempos = temposLuzesRegistrados
+      .map((t) => t.toFixed(3)).join(",");
+    secao.dataset.luzesDuracaoTempo = (tempoBuffer / motor.taxa).toFixed(6);
+  }
   function pintarLuzesCiclo() {
     const ctx = motor.ctx;
     let tempoAtual = -1;
@@ -2688,6 +3217,7 @@ export function ligarPlayer(secao) {
       // Bolinha pelo tempo do BPM dentro do ciclo (v0.52), igual
       // ao click: tempo 1 no início do ciclo, repetindo de 4 em 4.
       tempoAtual = Math.floor(posicao / (60 / motor.bpmOriginal)) % 4;
+      registrarTemposLuzes(ctx.currentTime);
     }
     // Total interno continua alimentando o estado compartilhado;
     // o texto "Ciclos: N" saiu da tela a pedido dele.
@@ -2725,21 +3255,66 @@ export function ligarPlayer(secao) {
   }
   function iniciarLuzesCiclo() {
     iniciarMetronomo();
+    iniciarAgendadorLuzes();
     if (quadroLuzes !== null) return;
     const passo = () => {
       quadroLuzes = null;
-      pintarLuzesCiclo();
-      if (motor.tocando && secao.isConnected) {
-        quadroLuzes = requestAnimationFrame(passo);
+      try {
+        pintarLuzesCiclo();
+      } finally {
+        // Um erro de pintura não pode matar o laço das luzes.
+        if (motor.tocando && secao.isConnected) {
+          quadroLuzes = requestAnimationFrame(passo);
+        }
       }
     };
     quadroLuzes = requestAnimationFrame(passo);
+  }
+  // Agendador das luzes (v0.53): acorda no instante exato do
+  // próximo tempo (âncora do motor), pinta e reagenda; o vigia
+  // de 50 ms re-deriva da âncora quando a troca de BPM muda a
+  // grade no meio ou o WebView atrasa um timer. Parar limpa os
+  // dois — nenhum timer fica vivo com o loop parado.
+  let timerLuzes = null;
+  let vigiaLuzes = null;
+  function agendarProximaLuz() {
+    if (timerLuzes !== null) clearTimeout(timerLuzes);
+    timerLuzes = null;
+    const ctx = motor.ctx;
+    if (!motor.tocando || !motor.ciclo || !ctx) return;
+    const tempoBuffer = 60 / motor.bpmOriginal;
+    const decorrido = (ctx.currentTime - motor.inicio) * motor.taxa;
+    const proximoTempo = Math.floor(decorrido / tempoBuffer) + 1;
+    const quando = motor.inicio + (proximoTempo * tempoBuffer) / motor.taxa;
+    const esperaMs = Math.max(0, (quando - ctx.currentTime) * 1000);
+    timerLuzes = setTimeout(() => {
+      timerLuzes = null;
+      pintarLuzesCiclo();
+      agendarProximaLuz();
+    }, esperaMs);
+  }
+  function iniciarAgendadorLuzes() {
+    agendarProximaLuz();
+    if (vigiaLuzes === null) {
+      vigiaLuzes = setInterval(() => {
+        if (!motor.tocando || !secao.isConnected) return;
+        pintarLuzesCiclo();
+        if (timerLuzes === null) agendarProximaLuz();
+      }, 50);
+    }
   }
   function pararLuzesCiclo() {
     pararMetronomo();
     if (quadroLuzes !== null) cancelAnimationFrame(quadroLuzes);
     quadroLuzes = null;
-    tempoLuzes = -1;
+    if (timerLuzes !== null) clearTimeout(timerLuzes);
+    timerLuzes = null;
+    if (vigiaLuzes !== null) clearInterval(vigiaLuzes);
+    vigiaLuzes = null;
+    // -2 (não -1): pintarLuzesCiclo compara com o tempo atual
+    // (-1 parado) e retornaria sem apagar a bolinha acesa.
+    tempoLuzes = -2;
+    ultimoTempoGlobalLuzes = -1;
     pintarLuzesCiclo();
   }
   // Parar de verdade, com a UI em sincronia: é o que faltava ao
@@ -3314,6 +3889,7 @@ export function ligarPlayer(secao) {
       inicioCaptura,
       inicioCiclo,
       taxa: motor.taxa,
+      bpmGravacao: bpmAtual,
       ciclo,
       timer: null,
     };
@@ -3662,30 +4238,32 @@ export function ligarPlayer(secao) {
     }
     const bruto = brutoPorCanal[0];
 
-    // Apara para ciclos inteiros ao sample: primeiro corta o bruto
-    // na duração real exata dos ciclos (no andamento da gravação),
-    // depois reamostra para o número exato de amostras do ciclo no
-    // BPM original. Sem deslocamento automático por detecção de
-    // ataque: um começo intencional (anacruse, entrada adiantada)
-    // não pode ser "corrigido" pela máquina — o ajuste fino manual
-    // em ms, no detalhe da faixa, cobre o resíduo do aparelho.
-    // Ciclos inteiros arredondando para cima (v0.52): o fim é
-    // 2 tempos após o Parar, nem sempre na fronteira do ciclo;
-    // a cauda tocada fica e o resto do ciclo é silêncio (o
-    // aparado abaixo já nasce zerado e só recebe o que existe).
+    // Apara para ciclos inteiros ao sample, na duração REAL da
+    // gravação (ciclos*ciclo/taxa): a faixa fica guardada na forma
+    // natural, como foi tocada, com a taxa da gravação registrada
+    // (v0.53). A conversão para o tempo do ciclo acontece uma
+    // única vez na reprodução/exportação, sem mudar o tom
+    // (bufferAlinhadoDaFaixa). Antes, aqui entrava uma
+    // reamostragem linear para a duração do ciclo no BPM
+    // original: gravando rápido, o buffer salvo ficava mais longo
+    // e mais grave para sempre; tocando depois com o tom mantido,
+    // esse tom errado era preservado — era a distorção ao gravar
+    // com o BPM alterado (e, gravando devagar, a reamostragem sem
+    // filtro anti-alias ainda aliasava). Sem deslocamento
+    // automático por detecção de ataque: um começo intencional
+    // (anacruse, entrada adiantada) não pode ser "corrigido" pela
+    // máquina — o ajuste fino manual em ms, no detalhe da faixa,
+    // cobre o resíduo do aparelho. Ciclos inteiros arredondando
+    // para cima (v0.52): o fim é 2 tempos após o Parar, nem sempre
+    // na fronteira do ciclo; a cauda tocada fica e o resto do
+    // ciclo é silêncio (o aparado já nasce zerado).
     const duracaoGravada = Math.max(0, (fim - inicioCiclo) * taxa);
     const ciclos = Math.max(1, Math.ceil(duracaoGravada / ciclo - 1e-6));
-    const amostrasReaisAlvo = Math.round(((ciclos * ciclo) / taxa) * taxaAmostragem);
-    const alvoAmostras = Math.round(ciclos * ciclo * taxaAmostragem);
+    const alvoAmostras = Math.round(((ciclos * ciclo) / taxa) * taxaAmostragem);
     const amostrasPorCanal = brutoPorCanal.map((brutoCanal) => {
-      const aparado = new Float32Array(amostrasReaisAlvo);
-      aparado.set(brutoCanal.subarray(0, Math.min(amostrasReaisAlvo, brutoCanal.length)));
-      // No andamento original não há reamostragem nenhuma: cópia
-      // exata amostra a amostra (a reamostragem linear só entra
-      // quando a pessoa gravou com o BPM alterado).
-      return amostrasReaisAlvo === alvoAmostras
-        ? aparado
-        : reamostrarPara(aparado, alvoAmostras);
+      const aparado = new Float32Array(alvoAmostras);
+      aparado.set(brutoCanal.subarray(0, Math.min(alvoAmostras, brutoCanal.length)));
+      return aparado;
     });
     // Chiado (v0.17): limpa o fundo antes de qualquer ganho.
     const amostrasLimpas = limparChiado(amostrasPorCanal);
@@ -3747,6 +4325,13 @@ export function ligarPlayer(secao) {
         sampleRate: taxaAmostragem,
         ciclos,
         duracaoCiclo: ciclo,
+        // Forma natural (v0.53): o PCM acima tem a duração real da
+        // gravação; taxaGravacao/bpmGravacao dizem em que
+        // andamento ela foi tocada, para a conversão única sem
+        // mudar o tom na reprodução/exportação. No BPM natural,
+        // taxa 1 e nenhuma conversão acontece nunca.
+        taxaGravacao: taxa,
+        bpmGravacao: captura.bpmGravacao || Math.round(bpmOriginal * taxa),
         ajusteMs: ajusteInicial,
         // Loop da faixa nova (v0.33): desativado de fábrica; só
         // nasce marcado com "Loop ativo para novas faixas" ligado
@@ -3756,6 +4341,11 @@ export function ligarPlayer(secao) {
     };
     mostrarStatus(
       `Gravação pronta: ${ciclos} ${ciclos === 1 ? "ciclo" : "ciclos"} no tempo do loop, e o loop parou.` +
+        (Math.abs(taxa - 1) > 1e-6
+          ? ` Gravada em ${captura.bpmGravacao || Math.round(bpmOriginal * taxa)} BPM ` +
+            `(natural ${bpmOriginal}): guardada como você tocou e convertida ` +
+            `uma única vez, sem mudar o tom, ao tocar/exportar.`
+          : "") +
         (ajusteInicial
           ? ` Ajuste padrão de ${ajusteInicial} ms aplicado.`
           : "") +

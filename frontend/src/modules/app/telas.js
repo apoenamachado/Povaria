@@ -115,13 +115,30 @@ export function renderMenu() {
 // principal, logo após "Sobre", com tela própria desde a v0.11).
 // A cada versão nova, acrescente um item NO TOPO da lista e atualize
 // VERSAO_ATUAL — a tela Versão monta a lista a partir daqui.
-export const VERSAO_ATUAL = "0.52-teste";
+export const VERSAO_ATUAL = "0.54-teste";
 export const ATUALIZACOES = [
+  {
+    versao: "0.54-teste",
+    itens: [
+      "Detectar BPM do loop mudou de lugar: saiu do painel Ações e foi para dentro da janelinha do metrônomo (toque nas 4 bolinhas) — mede a pulsação do mix, mostra confiança e candidatos e só ajusta o seletor se você confirmar",
+      "Detectar BPM de um arquivo… mudou para Configurações > Desenvolvedor > Scripts, junto das ferramentas de medição; não altera nenhum loop",
+      "Ícones de Gravar vídeo e Exportar Áudio redesenhados no traço da logo: câmera com ponto de gravação e ondas de som, nota musical saindo para a bandeja",
+    ],
+  },
+  {
+    versao: "0.53-teste",
+    itens: [
+      "Detectar BPM no app: na janelinha do metrônomo, “Detectar BPM do loop” mede a pulsação do mix dos instrumentos da variação; em Configurações > Desenvolvedor > Scripts, “Detectar BPM de um arquivo…” mede um arquivo escolhido — mostra BPM, confiança e candidatos rivais, e só ajusta o seletor da tela se você confirmar em “Usar este BPM”; o cadastro do loop nunca é sobrescrito sozinho",
+      "Bolinhas do metrônomo acompanhando o BPM de verdade em toda a faixa 40–260: a troca de andamento não espera mais você parar de tocar nos botões, o acendimento não tem mais transição borrando o tempo e cada bolinha acende no instante exato do tempo, junto do click e do início do ciclo, inclusive trocando o BPM tocando",
+      "O rótulo técnico de estado do tom saiu da Tela de Ritmo: era diagnóstico de teste; o comportamento do BPM sem alterar o tom continua exatamente o mesmo, só sem o texto",
+      "Gravar com o BPM alterado sem distorcer: a faixa fica guardada como você tocou (forma natural, com o BPM da gravação registrado) e é convertida uma única vez, sem mudar o tom, para alinhar ao ciclo ao tocar e exportar — antes a conversão mudava o tom da faixa para sempre. No painel de gravação, fora do BPM natural aparece o aviso com o botão para voltar ao BPM natural, que continua sendo o caminho de máxima qualidade (conversão nenhuma)",
+    ],
+  },
   {
     versao: "0.52-teste",
     itens: [
       "Navegação corrigida: voltar retorna à tela anterior real, sem duplicar telas nem entrar em loop; tocar numa aba inferior recomeça o caminho naquela aba e o caminho no topo mostra de onde você veio",
-      "Metrônomo sincronizado de verdade: o click marca o tempo do BPM (não o ciclo dividido por 4), com o primeiro tempo junto do início de cada ciclo — na troca de BPM, na pausa/retomada, na troca de variação e no caminho nativo do tom mantido",
+      "Metrônomo sincronizado de verdade: o click marca o tempo do BPM (não o ciclo dividido por 4), com o primeiro tempo junto do início de cada ciclo — na troca de BPM, na pausa/retomada, na troca de variação e no caminho nativo",
       "Gravação de áudio: não conta mais ciclos — conta 4 tempos do metrônomo e o loop entra junto com a gravação; ao parar, conta 2 tempos e encerra, com a faixa recortada e alinhada em ciclos inteiros (o que você tocou até o fim dos 2 tempos fica, e o resto do último ciclo entra em silêncio). Cancelar continua livre e o bloqueio de Play/BPM/tela durante a gravação continua",
       "BPM limitado a 40–260 em todos os caminhos: botões do mixer, Configurações, importação e valores salvos — valor guardado fora da faixa entra limitado para a borda mais próxima (clamp declarado)",
       "Instrumento que não aparece em nenhum Ritmo não é mais exibido, mesmo cadastrado: some da lista de Instrumentos, da busca, do detalhe e da Loja, e volta sozinho quando entrar num ritmo/variação; o cadastro continua guardado",
@@ -150,7 +167,7 @@ export const ATUALIZACOES = [
   {
     versao: "0.49-teste",
     itens: [
-      "Correção do teste no aparelho: o texto “tom mantido (nativo)” saiu da linha do transporte e agora fica em linha própria abaixo do seletor de BPM, sem quebrar a tela",
+      "Correção do teste no aparelho: o texto de estado do tom saiu da linha do transporte e passou a ficar em linha própria abaixo do seletor de BPM, sem quebrar a tela",
       "Loop mais leve: os instrumentos são enviados ao caminho nativo uma vez só (antes eram reenviados a cada Play e a cada gravação) e já ficam prontos ao abrir a Tela de Ritmo — Play e gravação começam sem a demora",
       "Sincronia da gravação: os canais ficam prontos antes da contagem do metrônomo e o play do loop é antecipado para compensar a latência do caminho nativo, entrando junto com a gravação",
       "O caminho nativo do BPM sem alterar o tom continua o mesmo que funcionou — só ficou mais rápido e com menos atraso",
@@ -706,7 +723,7 @@ const AJUDA_RITMOS = [
   ["Loja", "A aba Loja, no rodapé, reúne todos os cadastros de venda e construção de instrumentos e de onde aprender, de todos os instrumentos: produtos em cards menores, 3 por linha, com foto, nome e valor, busca por instrumento, loja ou professor e filtro Tudo/Produtos/Serviços. Tocando num card você abre a página de detalhes do produto ou serviço, com fotos, valor, descrição e dados — de lá dá para ir à mini loja, ao mini perfil e ao instrumento. Registros com o selo Exemplo são só para visualização, até os cadastros reais entrarem."],
   ["Os loops de cada instrumento", "Cada instrumento do ritmo é um canal do mixer, com ícone e sigla de 3 letras. Todos os canais tocam no mesmo relógio, alinhados no mesmo ciclo: nenhum instrumento entra fora do tempo, nem depois de ficar silenciado por vários ciclos."],
   ["Play e Pause", "O botão redondo de play toca o loop; tocando de novo, ele pausa e para todos os canais. Ao terminar uma gravação de vídeo ou de nova faixa — salvando, cancelando ou ao atingir o tempo limite — o loop para sozinho, e o play volta a comandar. Sair da tela do ritmo também para o loop."],
-  ["Metrônomo", "Ao lado do botão Play, 4 bolinhas marcam o tempo do BPM com click, uma acesa por vez: o primeiro tempo cai junto do início de cada ciclo e soa mais agudo. Tocar nas bolinhas abre as configurações básicas (ativo, volume e som); o item completo fica em Configurações > Metrônomo. Logo abaixo, uma barrinha mostra o andamento do ciclo do loop. Com o loop parado, as bolinhas ficam apagadas."],
+  ["Metrônomo", "Ao lado do botão Play, 4 bolinhas marcam o tempo do BPM com click, uma acesa por vez: o primeiro tempo cai junto do início de cada ciclo e soa mais agudo. Tocar nas bolinhas abre as configurações básicas (ativo, volume e som) e o botão Detectar BPM do loop; o item completo fica em Configurações > Metrônomo. Logo abaixo, uma barrinha mostra o andamento do ciclo do loop. Com o loop parado, as bolinhas ficam apagadas."],
   ["Volume de cada instrumento", "O controle deslizante de cada canal ajusta só o volume daquele instrumento, sem parar nem reiniciar o loop. Dá para deixar um tambor baixinho e outro na frente, como numa roda de verdade."],
   ["Mudo", "O botão de som ao lado do volume silencia aquele instrumento — a faixa desativada fica em cor mais clara no mixer, para você ver quem está fora. Ele continua tocando por dentro, só sem sair som: ao desmutar, volta exatamente no tempo em que estaria."],
   ["BPM (andamento)", "Os botões − e + ao lado do número de BPM deixam o loop mais lento ou mais rápido, com todos os instrumentos juntos e sem perder o alinhamento. Bom para estudar devagar e depois voltar ao andamento da roda. Ao lado do Play, o metrônomo acende um tempo do BPM por vez (o primeiro tempo junto do início de cada ciclo, acentuado), com uma barrinha abaixo mostrando o andamento do ciclo do loop. O BPM vai de 40 a 260."],

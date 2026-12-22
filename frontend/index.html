@@ -118,7 +118,7 @@
         </a></li>
         <li><a class="linha-instrumento" href="#/configuracoes/desenvolvedor" data-config-opcao="desenvolvedor" data-config-opcao-dev hidden>
           <span class="linha-texto"><strong>Desenvolvedor</strong>
-          <span class="meta">Tema, importar zip e limpezas</span></span>
+          <span class="meta">Tema, importar zip, scripts e limpezas</span></span>
           <span class="linha-seta" aria-hidden="true">›</span>
         </a></li>
     </ul>
@@ -509,6 +509,14 @@
         <p class="meta">Zip com uma variação de um ritmo que já existe neste aparelho, incluindo áudios, imagens e faixas adicionadas.</p>
         <button type="button" class="botao-secundario importar-arquivo" data-importar-variacao-botao>Escolher zip da variação</button>
         <input type="file" accept=".zip,application/zip" data-importar-variacao hidden>
+      </div>
+      <div class="config-item">
+        <h4 class="config-subtitulo">Scripts</h4>
+        <p class="meta">Ferramentas de medição do app. Detectar BPM de um arquivo mede a pulsação de um áudio escolhido e mostra BPM, confiança e candidatos rivais — não altera nenhum loop.</p>
+        <button type="button" class="botao-secundario" data-detectar-bpm-arquivo>Detectar BPM de um arquivo…</button>
+        <input type="file" accept="audio/*" data-detectar-bpm-entrada hidden
+               aria-label="Arquivo de áudio para detectar o BPM">
+        <p class="importar-resultado" data-detectar-bpm-arquivo-resultado role="status" hidden></p>
       </div>
       <p class="importar-resultado" data-importar-resultado role="status" hidden></p>
       <div class="config-item">
