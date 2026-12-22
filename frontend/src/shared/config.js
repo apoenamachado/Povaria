@@ -47,6 +47,23 @@ export const URL_CATALOGO = () => urlPacote("catalogo.json");
 export const URL_MANIFESTO = () => urlPacote("manifesto.json");
 export const URL_MIDIA = (caminho) => urlPacote(caminho);
 
+// BPM limitado a 40–260 em TODOS os caminhos (v0.52): botões do
+// mixer, catálogo/importação, valor salvo no aparelho e taxa do
+// motor passam por aqui. Valor fora da faixa é limitado (clamp)
+// para a borda mais próxima — declarado nas Configurações, na
+// tela de Versões e no data-bpm-limitado da Tela de Ritmo quando
+// o valor guardado precisou ser limitado. Valor inválido ou
+// ausente cai no padrão informado (também limitado).
+export const BPM_MINIMO = 40;
+export const BPM_MAXIMO = 260;
+export function limitarBpm(valor, padrao = 100) {
+  const numero = Math.round(Number(valor));
+  const base = Number.isFinite(numero) && numero > 0
+    ? numero
+    : Math.round(Number(padrao)) || 100;
+  return Math.max(BPM_MINIMO, Math.min(BPM_MAXIMO, base));
+}
+
 // Ajuste fino de sincronia, separado em dois (v0.14, pedido dele):
 // Configurações > "Ajuste fino de áudio" e "Ajuste fino de vídeo",
 // cada um com opções de 10, 100 ou 1000 ms, padrão 10 ms.
@@ -328,6 +345,26 @@ export function definirExibirAjusteFino(ativo) {
   return Boolean(ativo);
 }
 
+// Manter tom ao alterar BPM (v0.48, alternativa nativa pedida
+// por ele depois que o WSOLA da v0.47 desalinhou o loop):
+// Configurações > Áudio. Ligado de fábrica nesta versão de teste,
+// para ele ouvir a diferença: quem toca é a ponte nativa do APK
+// (AudioTrack com PlaybackParams speed/pitch separados, stems
+// mixados numa posição global única) e o tom não sobe nem desce
+// com o BPM. Desligado, ou sem a ponte, volta o comportamento
+// anterior alinhado (playbackRate: BPM e tom mudam juntos).
+const CHAVE_MANTER_TOM_BPM = "povaria:manter-tom-bpm";
+export function manterTomAoAlterarBpm() {
+  try { return localStorage.getItem(CHAVE_MANTER_TOM_BPM) !== "0"; }
+  catch { return true; }
+}
+export function definirManterTomAoAlterarBpm(ativo) {
+  try {
+    localStorage.setItem(CHAVE_MANTER_TOM_BPM, ativo ? "1" : "0");
+  } catch {}
+  return Boolean(ativo);
+}
+
 const CHAVE_CICLOS_MAXIMOS_EXPORTAR = "povaria:ciclos-maximos-exportar";
 export function ciclosMaximosExportar() {
   try {
@@ -343,4 +380,117 @@ export function definirCiclosMaximosExportar(valor) {
     ? Math.max(1, Math.min(30, numero)) : 30;
   try { localStorage.setItem(CHAVE_CICLOS_MAXIMOS_EXPORTAR, String(gravado)); } catch {}
   return gravado;
+}
+
+// Metrônomo (v0.51, pedido dele): as 4 bolinhas do mixer viraram
+// metrônomo de verdade, com click no tempo do BPM. Ativo de
+// fábrica; volume 0–100 (padrão 70). O áudio do click é uma lista
+// de sons padrão gerados pelo app — o WebView/Android não expõe
+// os sons de sistema para o app escolher, então a lista é de
+// clicks gerados (declarado nas Configurações, sem inventar).
+export const SONS_METRONOMO = [
+  { id: "click", nome: "Click padrão" },
+  { id: "madeira", nome: "Madeira" },
+  { id: "sino", nome: "Sino" },
+  { id: "beep", nome: "Beep" },
+  { id: "tambor", nome: "Tambor" },
+];
+const CHAVE_METRONOMO_ATIVO = "povaria:metronomo-ativo";
+const CHAVE_METRONOMO_VOLUME = "povaria:metronomo-volume";
+const CHAVE_METRONOMO_SOM = "povaria:metronomo-som";
+export function metronomoAtivo() {
+  try { return localStorage.getItem(CHAVE_METRONOMO_ATIVO) !== "0"; }
+  catch { return true; }
+}
+export function definirMetronomoAtivo(ativo) {
+  try { localStorage.setItem(CHAVE_METRONOMO_ATIVO, ativo ? "1" : "0"); } catch {}
+  return Boolean(ativo);
+}
+export function volumeMetronomo() {
+  try {
+    const bruto = localStorage.getItem(CHAVE_METRONOMO_VOLUME);
+    if (bruto === null || bruto === "") return 70;
+    const valor = Math.round(Number(bruto));
+    return Number.isFinite(valor) ? Math.max(0, Math.min(100, valor)) : 70;
+  } catch { return 70; }
+}
+export function definirVolumeMetronomo(valor) {
+  const numero = Math.round(Number(valor));
+  const gravado = Number.isFinite(numero)
+    ? Math.max(0, Math.min(100, numero)) : 70;
+  try { localStorage.setItem(CHAVE_METRONOMO_VOLUME, String(gravado)); } catch {}
+  return gravado;
+}
+export function somMetronomo() {
+  try {
+    const salvo = localStorage.getItem(CHAVE_METRONOMO_SOM);
+    if (SONS_METRONOMO.some((s) => s.id === salvo)) return salvo;
+  } catch { /* padrão abaixo */ }
+  return "click";
+}
+export function definirSomMetronomo(valor) {
+  const som = SONS_METRONOMO.some((s) => s.id === valor) ? valor : "click";
+  try { localStorage.setItem(CHAVE_METRONOMO_SOM, som); } catch {}
+  return som;
+}
+
+// Exportar áudio (v0.51, pedido dele): Configurações > Áudio >
+// Exportar áudio. Qualidade do MP3 64/128/192 kbps (padrão 128,
+// como já exportava); fade in no início e fade out no fim, cada
+// um ativo/inativo com duração em segundos (ativos de fábrica,
+// 0,5 s cada, para o arquivo não começar nem cortar seco).
+export const QUALIDADES_EXPORTAR_AUDIO = [64, 128, 192];
+const CHAVE_QUALIDADE_EXPORTAR = "povaria:exportar-audio-qualidade";
+export function qualidadeExportarAudio() {
+  try {
+    const valor = Number(localStorage.getItem(CHAVE_QUALIDADE_EXPORTAR));
+    return QUALIDADES_EXPORTAR_AUDIO.includes(valor) ? valor : 128;
+  } catch { return 128; }
+}
+export function definirQualidadeExportarAudio(valor) {
+  const qualidade = QUALIDADES_EXPORTAR_AUDIO.includes(Number(valor))
+    ? Number(valor) : 128;
+  try { localStorage.setItem(CHAVE_QUALIDADE_EXPORTAR, String(qualidade)); } catch {}
+  return qualidade;
+}
+function lerFade(chaveAtivo, chaveValor) {
+  let ativo = true;
+  let segundos = 0.5;
+  try {
+    ativo = localStorage.getItem(chaveAtivo) !== "0";
+    const bruto = localStorage.getItem(chaveValor);
+    if (bruto !== null && bruto !== "") {
+      const valor = Number(bruto);
+      if (Number.isFinite(valor)) {
+        segundos = Math.max(0, Math.min(10, Math.round(valor * 10) / 10));
+      }
+    }
+  } catch { /* padrões acima */ }
+  return { ativo, segundos };
+}
+function gravarFade(chaveAtivo, chaveValor, ativo, segundos) {
+  const numero = Number(segundos);
+  const gravado = Number.isFinite(numero)
+    ? Math.max(0, Math.min(10, Math.round(numero * 10) / 10)) : 0.5;
+  try {
+    localStorage.setItem(chaveAtivo, ativo ? "1" : "0");
+    localStorage.setItem(chaveValor, String(gravado));
+  } catch {}
+  return { ativo: Boolean(ativo), segundos: gravado };
+}
+const CHAVE_FADE_IN_ATIVO = "povaria:exportar-fade-in-ativo";
+const CHAVE_FADE_IN_VALOR = "povaria:exportar-fade-in-segundos";
+const CHAVE_FADE_OUT_ATIVO = "povaria:exportar-fade-out-ativo";
+const CHAVE_FADE_OUT_VALOR = "povaria:exportar-fade-out-segundos";
+export function fadeInExportarAudio() {
+  return lerFade(CHAVE_FADE_IN_ATIVO, CHAVE_FADE_IN_VALOR);
+}
+export function definirFadeInExportarAudio(ativo, segundos) {
+  return gravarFade(CHAVE_FADE_IN_ATIVO, CHAVE_FADE_IN_VALOR, ativo, segundos);
+}
+export function fadeOutExportarAudio() {
+  return lerFade(CHAVE_FADE_OUT_ATIVO, CHAVE_FADE_OUT_VALOR);
+}
+export function definirFadeOutExportarAudio(ativo, segundos) {
+  return gravarFade(CHAVE_FADE_OUT_ATIVO, CHAVE_FADE_OUT_VALOR, ativo, segundos);
 }

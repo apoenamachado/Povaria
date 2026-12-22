@@ -12,8 +12,17 @@
 // GainNode — nunca pausa, reinicia ou mexe na fonte —, então nenhum
 // instrumento volta fora do tempo e não há gap entre ciclos (o
 // padding do MP3 é cortado no aparo para o ciclo). BPM muda o
-// playbackRate de todas as fontes juntas, com a âncora de posição
-// recalculada para o alinhamento se manter.
+// andamento de todas as fontes juntas, com a âncora de posição
+// recalculada para o alinhamento se manter. Com "Manter tom ao
+// alterar BPM" ligado (v0.48, teste da alternativa nativa), quem
+// toca é a ponte PovariaReproducao do APK: os stems são mixados
+// amostra a amostra numa thread Java a partir de uma posição
+// global única e saem num AudioTrack com PlaybackParams
+// (speed = taxa do BPM, pitch = 1) — o time-stretch é do próprio
+// Android, sobre a mixagem inteira. O WSOLA da v0.47 saiu: ele
+// recortava stem por stem no JS e desalinhou os ataques no
+// aparelho dele. Desligado, ou sem a ponte (navegador), volta o
+// playbackRate puro (BPM e tom juntos, alinhado como sempre).
 //
 // Gravação (v0.8): "Adicionar faixa de áudio" grava pelo microfone
 // ouvindo o loop, começando alinhado ao início do próximo ciclo,
@@ -33,8 +42,22 @@ import {
   resolucaoVideo,
   loopAtivoNovasFaixas,
   exibirAjusteFino,
+  manterTomAoAlterarBpm,
+  definirMetronomoAtivo,
+  metronomoAtivo,
+  definirVolumeMetronomo,
+  volumeMetronomo,
+  definirSomMetronomo,
+  somMetronomo,
+  SONS_METRONOMO,
+  qualidadeExportarAudio,
+  fadeInExportarAudio,
+  fadeOutExportarAudio,
   passoAjusteFinoAudioMs,
   passoAjusteFinoVideoMs,
+  BPM_MAXIMO,
+  BPM_MINIMO,
+  limitarBpm,
   URL_MIDIA,
 } from "../../shared/config.js";
 import { avisar, avisarProgresso } from "../../shared/avisos.js";
@@ -81,15 +104,17 @@ export function siglaInstrumento(nome) {
   return (limpo.slice(0, 3) || "INS").toUpperCase();
 }
 
-function linhaCanal({ indice, nome, imagem, slugInstrumento, caminhoAudio, nivel, faixaId }) {
+function linhaCanal({ indice, nome, imagem, slugInstrumento, caminhoAudio, nivel, faixaId, faixaAdicionada = false }) {
   return `
         <li class="canal" data-stem="${indice}"${caminhoAudio ? ` data-caminho-audio="${esc(caminhoAudio)}"` : ""}${faixaId ? ` data-faixa-id="${esc(faixaId)}"` : ""}>
           <button type="button" class="canal-identidade" data-info-instrumento
                   aria-expanded="false" aria-label="Ver ${esc(nome)}">
-            <span class="canal-icone">${
-              imagem
-                ? `<img data-midia="${esc(imagem)}" alt="" loading="lazy"><span data-midia-aviso hidden></span>`
-                : iconeInstrumento(slugInstrumento, nome)
+            <span class="canal-icone${faixaAdicionada ? " canal-icone-altofalante" : ""}"${faixaAdicionada ? ' data-icone-faixa-adicionada="alto-falante"' : ""}>${
+              faixaAdicionada
+                ? icone("som")
+                : imagem
+                  ? `<img data-midia="${esc(imagem)}" alt="" loading="lazy"><span data-midia-aviso hidden></span>`
+                  : iconeInstrumento(slugInstrumento, nome)
             }</span>
             <span class="canal-sigla" aria-hidden="true">${esc(siglaInstrumento(nome))}</span>
           </button>
@@ -101,14 +126,54 @@ function linhaCanal({ indice, nome, imagem, slugInstrumento, caminhoAudio, nivel
           <div class="canal-info" data-info hidden>
             <strong>${esc(nome)}</strong>
             <span data-info-extra></span>
+            <span data-info-loop></span>
           </div>
         </li>`;
+}
+
+// Card de informações do loop (v0.40, pedido dele): ao clicar numa
+// faixa, além da informação do instrumento, aparece Autor e Tempo
+// do loop. A estrutura é uma lista de campos para crescer — loop
+// gravado por mestre/artista tem valor maior e o crédito é central:
+// campos futuros (mestre, território, data, licença) entram aqui.
+export function autorDoLoop(loop, variacao = null) {
+  if (loop?.autor) return loop.autor;
+  const creditos = String(loop?.creditos || "").trim();
+  if (creditos) return creditos.split(" — ")[0].trim();
+  if (variacao?.exemplo) return "Áudio de teste (exemplo)";
+  return "Crédito a cadastrar";
+}
+
+function cardLoopHtml(loop, variacao, bpm, autor = null) {
+  const campos = [
+    ["Autor", autor || autorDoLoop(loop, variacao)],
+    ["Tempo", null], // preenchido abaixo com span vivo do BPM
+  ];
+  const linhas = campos.map(([rotulo, valor]) => `
+            <div class="card-loop-linha">
+              <dt>${esc(rotulo)}:</dt>
+              <dd>${rotulo === "Tempo"
+                ? `<span data-loop-tempo>${bpm} BPM</span>`
+                : esc(valor)}</dd>
+            </div>`).join("");
+  const creditos = String(loop?.creditos || "").trim();
+  return `<div class="card-loop" data-card-loop>
+            <strong class="card-loop-titulo">Sobre este loop</strong>
+            <dl class="card-loop-campos">${linhas}
+            </dl>
+            ${creditos ? `<p class="meta card-loop-creditos">${esc(creditos)}</p>` : ""}
+          </div>`;
 }
 
 export function renderPlayer(catalogo, loop, variacao = null) {
   const instrumentos = porSlug(catalogo?.instrumentos);
   const stems = stemsDoLoop(catalogo, loop);
-  const bpm = Number(loop.andamento_bpm) || 100;
+  // BPM 40–260 (v0.52): valor do catálogo/importado/salvo fora da
+  // faixa entra limitado, e o limite fica declarado no dataset.
+  const bpmBruto = Number(loop.andamento_bpm);
+  const bpm = limitarBpm(bpmBruto, 100);
+  const bpmLimitado = Boolean(loop.bpm_limitado) ||
+    (Number.isFinite(bpmBruto) && bpmBruto > 0 && bpm !== Math.round(bpmBruto));
   const ritmoSlug = slugDe(loop.ritmo) || "";
   const ritmo = porSlug(catalogo?.ritmos).get(ritmoSlug);
   const ritmoNome = ritmo?.nome || ritmoSlug;
@@ -134,7 +199,7 @@ export function renderPlayer(catalogo, loop, variacao = null) {
             ? `<a href="#/instrumento/${encodeURIComponent(instrumento.slug)}">Detalhes do instrumento ›</a>`
             : ""
         }`,
-      );
+      ).replace("<span data-info-loop></span>", cardLoopHtml(loop, variacao, bpm));
     })
     .join("");
 
@@ -148,7 +213,7 @@ export function renderPlayer(catalogo, loop, variacao = null) {
           slugInstrumento: null,
           caminhoAudio: normalizarCaminhoMidia(mix),
           nivel: 1,
-        })}</ul>`
+        }).replace("<span data-info-loop></span>", cardLoopHtml(loop, variacao, bpm))}</ul>`
       : `<p class="aviso">Loop ainda sem áudio.</p>`;
 
   // Bloco do loop/mixer e painel Ações em cartões DISTINTOS
@@ -164,29 +229,62 @@ export function renderPlayer(catalogo, loop, variacao = null) {
     `<option value="${n}"${n === padraoCiclos ? " selected" : ""}>${n} ${n === 1 ? "ciclo" : "ciclos"}</option>`,
   ).join("");
   return `
-    <section class="player" data-player data-bpm-original="${bpm}"
+    <section class="player" data-player data-bpm-original="${bpm}" data-bpm-limitado="${bpmLimitado ? "1" : "0"}" data-bpm-faixa="${BPM_MINIMO}-${BPM_MAXIMO}"
              data-loop="${esc(loop.slug)}" data-ritmo="${esc(ritmoSlug)}"
              data-ritmo-nome="${esc(ritmoNome)}" data-capa-ritmo="${esc(capaRitmo)}"
              data-variacao="${esc(variacao?.slug || slugDe(loop.variacao) || "")}"
-             data-variacao-nome="${esc(variacao?.nome || "")}">
+             data-variacao-nome="${esc(variacao?.nome || "")}"
+             data-loop-autor="${esc(autorDoLoop(loop, variacao))}"
+             data-loop-creditos="${esc(loop.creditos || "")}">
      <div class="bloco-loop" data-bloco-loop>
       <div class="player-topo">
         <button type="button" class="botao-tocar" data-tocar aria-label="Tocar">${icone("tocar")}</button>
-        <div class="contador-ciclo-caixa">
-          <div class="luzes-ciclo" data-luzes-ciclo role="img"
-               aria-label="Contador de ciclos: parado">
-            <span class="luz-ciclo" data-luz-ciclo></span>
-            <span class="luz-ciclo" data-luz-ciclo></span>
-            <span class="luz-ciclo" data-luz-ciclo></span>
-            <span class="luz-ciclo" data-luz-ciclo></span>
+        <div class="contador-ciclo-caixa metronomo-caixa">
+          <button type="button" class="luzes-ciclo metronomo metronomo-botao" data-luzes-ciclo data-metronomo data-metronomo-botao
+               aria-label="Metrônomo: parado. Toque para configurar" title="Configurações do metrônomo">
+            <span class="luz-ciclo luz-metronomo acento" data-luz-ciclo data-tempo-metronomo="1"></span>
+            <span class="luz-ciclo luz-metronomo" data-luz-ciclo data-tempo-metronomo="2"></span>
+            <span class="luz-ciclo luz-metronomo" data-luz-ciclo data-tempo-metronomo="3"></span>
+            <span class="luz-ciclo luz-metronomo" data-luz-ciclo data-tempo-metronomo="4"></span>
+          </button>
+          <div class="progresso-ciclo" data-progresso-ciclo role="progressbar"
+               aria-label="Andamento do ciclo do loop" aria-valuemin="0"
+               aria-valuemax="100" aria-valuenow="0">
+            <span class="progresso-ciclo-preenchimento"
+                  data-progresso-ciclo-preenchimento></span>
           </div>
-          <span class="contador-ciclos-total" data-contador-ciclos-total
-                role="status" aria-label="Total de ciclos completos: 0">Ciclos: 0</span>
         </div>
-        <div class="bpm" role="group" aria-label="BPM">
+        <div class="bpm" role="group" aria-label="BPM, de 40 a 260" title="BPM de 40 a 260">
           <button type="button" class="bpm-botao" data-bpm-menos aria-label="Diminuir BPM">−</button>
           <span class="bpm-valor"><strong data-bpm-valor>${bpm}</strong><small>BPM</small></span>
           <button type="button" class="bpm-botao" data-bpm-mais aria-label="Aumentar BPM">+</button>
+        </div>
+      </div>
+      <p class="bpm-tom-estado" data-bpm-tom-estado role="status" hidden></p>
+      <div class="janela-modal" data-metronomo-modal hidden>
+        <div class="janela-modal-caixa" role="dialog" aria-modal="true" aria-label="Configurações do metrônomo">
+          <div class="janela-modal-cabeca">
+            <strong>Metrônomo</strong>
+            <button type="button" class="janela-modal-fechar" data-metronomo-fechar aria-label="Fechar configurações do metrônomo">✕</button>
+          </div>
+          <p class="meta">Marca o tempo do BPM com click, com o primeiro tempo junto do início de cada ciclo. O primeiro tempo soa mais agudo.</p>
+          <label class="ajuste-padrao-aplicar">
+            <input type="checkbox" data-metronomo-ativo-player checked>
+            Ativo
+          </label>
+          <label class="config-rotulo">Volume
+            <output data-metronomo-volume-valor-player>70%</output>
+            <input type="range" data-metronomo-volume-player min="0" max="100" step="5" value="70" aria-label="Volume do metrônomo">
+          </label>
+          <label class="config-rotulo">Áudio
+            <select data-metronomo-som-player aria-label="Som do metrônomo">
+              ${SONS_METRONOMO.map((som) => `<option value="${som.id}">${som.nome}</option>`).join("")}
+            </select>
+          </label>
+          <p class="meta">Sons padrão gerados pelo app; o Android não libera a lista de sons do sistema aqui. Também fica em Configurações &gt; Metrônomo.</p>
+          <div class="gravacao-acoes">
+            <button type="button" class="botao-gravar-salvar" data-metronomo-pronto>Pronto</button>
+          </div>
         </div>
       </div>
       ${canaisHtml}
@@ -194,12 +292,35 @@ export function renderPlayer(catalogo, loop, variacao = null) {
         <button type="button" class="botao-adicionar-faixa" data-adicionar-faixa>
           <span aria-hidden="true">＋</span> Adicionar faixa de áudio
         </button>
+        <div class="janela-modal" data-latencia-modal hidden>
+          <div class="janela-modal-caixa" role="dialog" aria-modal="true"
+               aria-labelledby="latencia-modal-titulo-${esc(loop.slug)}">
+            <div class="janela-modal-cabeca">
+              <strong id="latencia-modal-titulo-${esc(loop.slug)}">Antes de gravar: configure a latência</strong>
+              <button type="button" class="janela-modal-fechar" data-latencia-fechar
+                      aria-label="Fechar aviso de latência">✕</button>
+            </div>
+            <p>Todo aparelho tem um atraso natural entre o som que
+            toca e o som que o microfone grava — isso é a
+            <strong>latência</strong>. Sem configurar, sua faixa pode
+            nascer um pouquinho fora do tempo do loop.</p>
+            <p>Em <strong>Configurações &gt; Áudio</strong>, o botão
+            <strong>Detectar latência</strong> mede esse atraso neste
+            aparelho (tire o fone e suba o volume) e já grava o valor
+            certo. Leva menos de um minuto e só precisa fazer uma vez
+            — de novo só se trocar de microfone.</p>
+            <div class="confirmacao-acoes">
+              <button type="button" class="botao-secundario" data-latencia-continuar>Continuar mesmo assim</button>
+              <a class="botao-principal" href="#/configuracoes" data-latencia-configurar>Configurar latência</a>
+            </div>
+          </div>
+        </div>
         <div class="gravacao-painel" data-gravacao-painel hidden>
           <p class="gravacao-aviso">🎧 Use fone de ouvido para gravar ouvindo o loop sem microfonia.</p>
           <p class="contagem-ciclo" data-gravacao-contagem role="status" hidden></p>
-          <p class="gravacao-status" data-gravacao-status role="status">Toque em Gravar: conto 1 ciclo e começo alinhado.</p>
+          <p class="gravacao-status" data-gravacao-status role="status">Toque em Gravar: conto 4 tempos do metrônomo e o loop entra junto com a gravação.</p>
           <div class="gravacao-acoes">
-            <button type="button" class="botao-gravar-iniciar" data-gravacao-iniciar data-gravacao-parar data-estado="pronto" aria-label="Gravar faixa de áudio"><span aria-hidden="true">●</span> Gravar</button>
+            <button type="button" class="botao-gravar-iniciar botao-gravador" data-gravacao-iniciar data-gravacao-parar data-estado="pronto" aria-label="Gravar faixa de áudio"><span class="gravador-icone" aria-hidden="true"></span> Gravar</button>
             <button type="button" class="botao-gravar-cancelar" data-gravacao-cancelar>Cancelar</button>
           </div>
           <form class="gravacao-nome" data-gravacao-nome hidden>
@@ -258,7 +379,7 @@ export function renderPlayer(catalogo, loop, variacao = null) {
           </div>
           <p class="gravacao-status" data-video-status role="status">Confira o enquadramento e toque em Gravar: conto 1 ciclo e começo.</p>
           <div class="gravacao-acoes">
-            <button type="button" class="botao-gravar-iniciar" data-video-iniciar data-video-parar data-estado="pronto" aria-label="Gravar vídeo"><span aria-hidden="true">●</span> Gravar</button>
+            <button type="button" class="botao-gravar-iniciar botao-gravador" data-video-iniciar data-video-parar data-estado="pronto" aria-label="Gravar vídeo"><span class="gravador-icone" aria-hidden="true"></span> Gravar</button>
             <button type="button" class="botao-gravar-cancelar" data-video-cancelar>Cancelar</button>
           </div>
           <div class="video-ajuste" data-video-ajuste hidden>
@@ -300,9 +421,12 @@ export function renderPlayer(catalogo, loop, variacao = null) {
          </div>
          <p class="meta exportar-explicacao">O loop mixado — canais ativos,
          volumes, mudo, BPM atual e suas faixas gravadas — vira um arquivo
-         MP3 (128 kbps), salvo em Downloads e registrado em Meus Arquivos.
+         MP3 (${qualidadeExportarAudio()} kbps), salvo em Downloads e registrado em Arquivos.
          A exportação roda em segundo plano: você pode continuar usando
-         o app enquanto ela termina.</p>
+         o app enquanto ela termina. Qualidade, fade in e fade out
+         ficam em Configurações &gt; Áudio &gt; Exportar áudio; com o
+         BPM alterado e o tom mantido, o arquivo sai como se ouve
+         no play.</p>
          <div class="exportar-opcoes">
           <label for="exportar-ciclos-${esc(loop.slug)}">Ciclos do loop</label>
           <select id="exportar-ciclos-${esc(loop.slug)}" data-exportar-ciclos
@@ -494,7 +618,8 @@ async function bytesDoCaminho(caminho) {
 // buffers estão perto dele — é o caso do MP3 com padding de encoder
 // (4,004 s para um ciclo de 4 s a 120 BPM). Senão, a menor duração
 // entre os stems, para nenhum canal passar do ciclo.
-export function duracaoDoCiclo(duracoes, bpm) {
+export function duracaoDoCiclo(duracoes, bpmEntrada) {
+  const bpm = limitarBpm(bpmEntrada, 100);
   const validas = duracoes.filter((d) => d > 0);
   if (!validas.length) return 0;
   const menor = Math.min(...validas);
@@ -519,9 +644,344 @@ function bufferNoCiclo(ctx, buffer, segundos) {
   return novo;
 }
 
+// Anti-clip do vídeo (v0.50, relato dele: o áudio do dispositivo
+// clipava ao gravar vídeo). A faixa de áudio aprovada não muda:
+// isto vale só para o caminho do vídeo. Três proteções em série:
+// 1) headroom na entrada do microfone (0,70× o volume configurado,
+//    cerca de -3 dB antes de qualquer ganho do usuário);
+// 2) compressor/limitador rápido (limiar -9 dB, razão 12:1,
+//    ataque de 3 ms) para segurar o ataque do tambor;
+// 3) teto suave (soft-clip) com joelho em 0,70 e assíntota em
+//    0,89 (cerca de -1 dBFS): mesmo com microfone + loop somados,
+//    a amostra que entra no arquivo não passa desse pico.
+// Se o aparelho não tiver compressor/WaveShaper, a reserva é um
+// ganho fixo de 0,70 — nunca o sinal cru em ganho cheio.
+const TETO_ANTI_CLIP_VIDEO = 0.89;
+const JOELHO_ANTI_CLIP_VIDEO = 0.70;
+const HEADROOM_MIC_VIDEO = 0.70;
+function curvaAntiClipVideo() {
+  const pontos = 1025;
+  const curva = new Float32Array(pontos);
+  const margem = TETO_ANTI_CLIP_VIDEO - JOELHO_ANTI_CLIP_VIDEO;
+  for (let i = 0; i < pontos; i++) {
+    const x = (i / (pontos - 1)) * 2 - 1;
+    const absoluto = Math.abs(x);
+    curva[i] = absoluto <= JOELHO_ANTI_CLIP_VIDEO
+      ? x
+      : Math.sign(x) * (JOELHO_ANTI_CLIP_VIDEO +
+          margem * Math.tanh((absoluto - JOELHO_ANTI_CLIP_VIDEO) / margem));
+  }
+  return curva;
+}
+function criarCadeiaAntiClipVideo(ctx, ganhoEntrada = 1) {
+  const entrada = ctx.createGain();
+  entrada.gain.value = ganhoEntrada;
+  entrada.datasetAntiClip = "entrada";
+  let ultimo = entrada;
+  let compressor = null;
+  let teto = null;
+  if (typeof ctx.createDynamicsCompressor === "function") {
+    compressor = ctx.createDynamicsCompressor();
+    compressor.threshold.value = -9;
+    compressor.knee.value = 6;
+    compressor.ratio.value = 12;
+    compressor.attack.value = 0.003;
+    compressor.release.value = 0.25;
+    compressor.datasetAntiClip = "limitador";
+    ultimo.connect(compressor);
+    ultimo = compressor;
+  }
+  if (typeof ctx.createWaveShaper === "function") {
+    teto = ctx.createWaveShaper();
+    teto.curve = curvaAntiClipVideo();
+    teto.oversample = "2x";
+    teto.datasetAntiClip = "teto-suave";
+    ultimo.connect(teto);
+    ultimo = teto;
+  }
+  const saida = ctx.createGain();
+  saida.gain.value = compressor || teto ? 1 : HEADROOM_MIC_VIDEO;
+  saida.datasetAntiClip = "saida";
+  ultimo.connect(saida);
+  return {
+    entrada,
+    saida,
+    compressor,
+    teto,
+    ganhoEntrada,
+    tetoPico: TETO_ANTI_CLIP_VIDEO,
+    desconectar() {
+      for (const no of [entrada, compressor, teto, saida]) {
+        try { no?.disconnect(); } catch { /* já solto */ }
+      }
+    },
+  };
+}
+function conectarAntiClipVideo(ctx, fonte, destino, ganhoEntrada = 1) {
+  const cadeia = criarCadeiaAntiClipVideo(ctx, ganhoEntrada);
+  fonte.connect(cadeia.entrada);
+  cadeia.saida.connect(destino);
+  return cadeia;
+}
+
+// Marca d'água do vídeo salvo (v0.50, pedido dele): "Criado com"
+// + logo original do app no rodapé à direita, desenhada no canvas
+// da mixagem final — entra no arquivo salvo/exportado, não só na
+// prévia. A logo é a original dele (letreiro branco transparente
+// embutido), sem redesenhar.
+async function carregarLogoMarcaDagua() {
+  const src = globalThis.__POVARIA_MIDIAS__?.["midia/marca/logo-letreiro-branco.png"] ||
+    globalThis.__POVARIA_MIDIAS__?.["midia/marca/logo-branco.png"];
+  if (!src || typeof Image === "undefined") return null;
+  const imagem = new Image();
+  const carregou = await Promise.race([
+    new Promise((resolve) => {
+      imagem.onload = () => resolve(true);
+      imagem.onerror = () => resolve(false);
+      imagem.src = src;
+    }),
+    new Promise((resolve) => setTimeout(() => resolve(false), 2500)),
+  ]);
+  return carregou && (imagem.naturalWidth || imagem.width) ? imagem : null;
+}
+function desenharMarcaDaguaVideo(ctx2d, largura, altura, logo) {
+  const margem = Math.max(10, Math.round(Math.min(largura, altura) * 0.025));
+  const alturaLogo = Math.max(18, Math.round(altura * 0.055));
+  const proporcaoLogo = logo
+    ? (logo.naturalWidth || logo.width || 722) /
+      Math.max(1, logo.naturalHeight || logo.height || 243)
+    : 3;
+  const larguraLogo = Math.round(alturaLogo * proporcaoLogo);
+  const fonte = Math.max(12, Math.round(altura * 0.032));
+  ctx2d.font = `600 ${fonte}px system-ui, sans-serif`;
+  const texto = "Criado com";
+  const larguraTexto = Math.ceil(ctx2d.measureText?.(texto)?.width || fonte * 5.2);
+  const respiro = Math.max(8, Math.round(fonte * 0.55));
+  const larguraCaixa = larguraTexto + respiro + larguraLogo + respiro * 2;
+  const alturaCaixa = alturaLogo + respiro;
+  const x = Math.max(margem, largura - margem - larguraCaixa);
+  const y = Math.max(margem, altura - margem - alturaCaixa);
+  ctx2d.save();
+  // Marca com 50% de transparência (v0.51, pedido dele): caixa,
+  // texto e logo entram a meia opacidade sobre o vídeo.
+  ctx2d.globalAlpha = 0.5;
+  ctx2d.fillStyle = "rgba(20, 16, 13, 0.58)";
+  if (typeof ctx2d.roundRect === "function") {
+    ctx2d.beginPath();
+    ctx2d.roundRect(x, y, larguraCaixa, alturaCaixa, Math.round(alturaCaixa / 2));
+    ctx2d.fill();
+  } else {
+    ctx2d.fillRect(x, y, larguraCaixa, alturaCaixa);
+  }
+  ctx2d.fillStyle = "#ffffff";
+  ctx2d.textBaseline = "middle";
+  ctx2d.fillText(texto, x + respiro, y + alturaCaixa / 2);
+  if (logo) {
+    ctx2d.drawImage(
+      logo,
+      x + respiro + larguraTexto + respiro,
+      y + (alturaCaixa - alturaLogo) / 2,
+      larguraLogo,
+      alturaLogo,
+    );
+  } else {
+    ctx2d.font = `800 ${fonte}px system-ui, sans-serif`;
+    ctx2d.fillText("POVARIA", x + respiro + larguraTexto + respiro, y + alturaCaixa / 2);
+  }
+  ctx2d.restore();
+  return { x, y, largura: larguraCaixa, altura: alturaCaixa, texto, transparencia: 0.5 };
+}
+
+
+// Exportar áudio sem mudar o tom (v0.51, pedido dele): a
+// mixagem INTEIRA (stems + faixas adicionadas já somados e
+// alinhados) é esticada de uma vez para o andamento escolhido,
+// como se ouve no play pelo caminho nativo. Não é o WSOLA da
+// v0.47: aquele recortava stem por stem e desalinhou os
+// instrumentos entre si; aqui todos já estão somados numa
+// posição única, então o alinhamento relativo não se move —
+// só a duração muda, com o tom original. Saída com duração
+// exata (entrada / taxa) e busca de correlação na sobreposição
+// para não duplicar nem comer ataques.
+async function esticarMixagemSemMudarTom(
+  esquerdo, direito, taxa, controle, aoProgresso,
+) {
+  const totalSaida = Math.max(1, Math.round(esquerdo.length / taxa));
+  const saidaE = new Float32Array(totalSaida);
+  const saidaD = new Float32Array(totalSaida);
+  if (Math.abs(taxa - 1) < 1e-6) {
+    saidaE.set(esquerdo.subarray(0, totalSaida));
+    saidaD.set(direito.subarray(0, totalSaida));
+    return [saidaE, saidaD];
+  }
+  const janela = 1024;
+  const salto = 256;
+  const busca = 256;
+  const sobreposicao = janela - salto;
+  const hann = new Float32Array(janela);
+  for (let i = 0; i < janela; i++) {
+    hann[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (janela - 1));
+  }
+  const somaJanela = new Float32Array(totalSaida);
+  const mono = new Float32Array(esquerdo.length);
+  for (let i = 0; i < esquerdo.length; i++) {
+    mono[i] = (esquerdo[i] + direito[i]) / 2;
+  }
+  let posicaoAnaliseAnterior = 0;
+  let quadro = 0;
+  for (let posSaida = 0; posSaida < totalSaida; posSaida += salto, quadro++) {
+    let posAnalise;
+    if (posSaida === 0) {
+      posAnalise = 0;
+    } else {
+      const esperada = Math.round(posSaida * taxa);
+      const referencia = posicaoAnaliseAnterior + salto;
+      let melhor = esperada;
+      let melhorNota = -Infinity;
+      const inicioBusca = Math.max(0, esperada - busca);
+      const fimBusca = Math.min(
+        Math.max(0, esquerdo.length - janela), esperada + busca);
+      for (let candidata = inicioBusca; candidata <= fimBusca; candidata += 4) {
+        let nota = 0;
+        let energiaRef = 0;
+        let energiaCand = 0;
+        for (let i = 0; i < sobreposicao; i += 4) {
+          const ref = mono[referencia + i] || 0;
+          const cand = mono[candidata + i] || 0;
+          nota += ref * cand;
+          energiaRef += ref * ref;
+          energiaCand += cand * cand;
+        }
+        const normalizada = nota /
+          (Math.sqrt(energiaRef * energiaCand) + 1e-9);
+        if (normalizada > melhorNota) {
+          melhorNota = normalizada;
+          melhor = candidata;
+        }
+      }
+      posAnalise = melhor;
+    }
+    posicaoAnaliseAnterior = posAnalise;
+    for (let i = 0; i < janela; i++) {
+      const destino = posSaida + i;
+      if (destino >= totalSaida) break;
+      const origem = posAnalise + i;
+      const peso = hann[i];
+      saidaE[destino] += (esquerdo[origem] || 0) * peso;
+      saidaD[destino] += (direito[origem] || 0) * peso;
+      somaJanela[destino] += peso;
+    }
+    if (quadro % 120 === 119) {
+      if (controle?.cancelado) {
+        const erro = new Error("exportação cancelada");
+        erro.name = "ExportacaoCancelada";
+        throw erro;
+      }
+      aoProgresso?.(posSaida / totalSaida);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+  }
+  for (let i = 0; i < totalSaida; i++) {
+    const divisor = somaJanela[i] > 0.2 ? somaJanela[i] : 1;
+    saidaE[i] /= divisor;
+    saidaD[i] /= divisor;
+  }
+  return [saidaE, saidaD];
+}
+
+// Fade in/out do áudio exportado (v0.51): curva suave (cosseno
+// levantado) nas durações configuradas, limitada a metade do
+// arquivo para os dois fades nunca se cruzarem.
+function aplicarFadesExportacao(esquerdo, direito, sampleRate, fadeIn, fadeOut) {
+  const total = esquerdo.length;
+  const amostrasIn = fadeIn.ativo
+    ? Math.min(Math.floor(total / 2), Math.round(fadeIn.segundos * sampleRate))
+    : 0;
+  const amostrasOut = fadeOut.ativo
+    ? Math.min(Math.floor(total / 2), Math.round(fadeOut.segundos * sampleRate))
+    : 0;
+  for (let i = 0; i < amostrasIn; i++) {
+    const ganho = 0.5 - 0.5 * Math.cos((Math.PI * i) / amostrasIn);
+    esquerdo[i] *= ganho;
+    direito[i] *= ganho;
+  }
+  for (let i = 0; i < amostrasOut; i++) {
+    const ganho = 0.5 - 0.5 * Math.cos((Math.PI * i) / amostrasOut);
+    const indice = total - 1 - i;
+    esquerdo[indice] *= ganho;
+    direito[indice] *= ganho;
+  }
+  return { amostrasIn, amostrasOut };
+}
+
+// ID tags do MP3 exportado (v0.51, pedido dele): ID3v2.4 com
+// título, autores, álbum/app, compositor, gênero, BPM, ano,
+// codificador e comentário de créditos (app, autor do app e
+// autores dos loops, sem inventar autor onde não há cadastro).
+function gerarId3Exportacao({ titulo, artista, album, compositor, bpm, comentario }) {
+  const codificadorTexto = new TextEncoder();
+  const tamanhoSyncsafe = (n) => new Uint8Array([
+    (n >> 21) & 0x7f, (n >> 14) & 0x7f, (n >> 7) & 0x7f, n & 0x7f,
+  ]);
+  const quadroTexto = (id, valor) => {
+    if (!valor) return new Uint8Array(0);
+    const texto = codificadorTexto.encode(String(valor));
+    const corpo = new Uint8Array(1 + texto.length);
+    corpo[0] = 3; // UTF-8
+    corpo.set(texto, 1);
+    const cabeca = new Uint8Array(10);
+    cabeca.set(codificadorTexto.encode(id), 0);
+    cabeca.set(tamanhoSyncsafe(corpo.length), 4);
+    const quadro = new Uint8Array(10 + corpo.length);
+    quadro.set(cabeca, 0);
+    quadro.set(corpo, 10);
+    return quadro;
+  };
+  const quadroComentario = (valor) => {
+    if (!valor) return new Uint8Array(0);
+    const texto = codificadorTexto.encode(String(valor));
+    const corpo = new Uint8Array(1 + 3 + 1 + texto.length);
+    corpo[0] = 3;
+    corpo.set(codificadorTexto.encode("por"), 1);
+    corpo[4] = 0; // descrição vazia
+    corpo.set(texto, 5);
+    const cabeca = new Uint8Array(10);
+    cabeca.set(codificadorTexto.encode("COMM"), 0);
+    cabeca.set(tamanhoSyncsafe(corpo.length), 4);
+    const quadro = new Uint8Array(10 + corpo.length);
+    quadro.set(cabeca, 0);
+    quadro.set(corpo, 10);
+    return quadro;
+  };
+  const quadros = [
+    quadroTexto("TIT2", titulo),
+    quadroTexto("TPE1", artista),
+    quadroTexto("TALB", album),
+    quadroTexto("TCOM", compositor),
+    quadroTexto("TCON", "Cultura popular brasileira"),
+    quadroTexto("TBPM", bpm ? String(limitarBpm(bpm, 100)) : ""),
+    quadroTexto("TDRC", String(new Date().getFullYear())),
+    quadroTexto("TENC", "POV Ritmos — Povaria"),
+    quadroComentario(comentario),
+  ].filter((q) => q.length);
+  const tamanhoQuadros = quadros.reduce((soma, q) => soma + q.length, 0);
+  const id3 = new Uint8Array(10 + tamanhoQuadros);
+  id3.set(codificadorTexto.encode("ID3"), 0);
+  id3[3] = 4; // ID3v2.4
+  id3[4] = 0;
+  id3[5] = 0;
+  id3.set(tamanhoSyncsafe(tamanhoQuadros), 6);
+  let posicao = 10;
+  for (const quadro of quadros) {
+    id3.set(quadro, posicao);
+    posicao += quadro.length;
+  }
+  return id3;
+}
+
 class MotorLoop {
   constructor(bpmOriginal) {
-    this.bpmOriginal = bpmOriginal;
+    this.bpmOriginal = limitarBpm(bpmOriginal, 100);
     this.taxa = 1;
     this.canais = []; // {id, nome, caminho, bufferSalvo, duracaoPropria, nivel, silenciado, ganho, fonte, buffer}
     this.ciclo = 0; // segundos do ciclo no tempo do buffer (BPM original)
@@ -540,8 +1000,20 @@ class MotorLoop {
     this.geracao = 0; // invalida um tocar() em andamento ao pausar/sair
     this.mestre = null; // saída do mixer (todos os canais passam aqui)
     this.destinoGravacao = null;
+    this.antiClipGravacao = null; // limitador comum do áudio do vídeo
     this.atrasoGravacao = null; // DelayNode do ajuste fino do vídeo
     this.atrasoGravacaoMs = 0;
+    // Manter tom ao alterar BPM (v0.48, alternativa nativa):
+    // lido de novo a cada troca de BPM, para a opção das
+    // Configurações valer sem reabrir. nativoTocando diz que quem
+    // está soando é a ponte PovariaReproducao; erroTom guarda o
+    // motivo quando o caminho nativo recusa (a tela mostra e o
+    // loop segue alinhado pelo WebAudio).
+    this.manterTom = manterTomAoAlterarBpm();
+    this.nativoTocando = false;
+    this.forcarWebAudio = false;
+    this.erroTom = "";
+    this.latenciaNativaMs = null;
   }
 
   get ctx() {
@@ -592,13 +1064,177 @@ class MotorLoop {
     return canal.duracaoPropria || this.ciclo || canal.buffer?.duration || 0;
   }
 
+  // --- Reprodução nativa (v0.48): BPM sem alterar o tom -------
+  // A ponte PovariaReproducao (APK) mistura os stems amostra a
+  // amostra a partir de uma posição global única e toca num
+  // AudioTrack com PlaybackParams(speed = taxa, pitch = 1): o
+  // Android estica o tempo da mixagem inteira, sem recortar stem
+  // por stem — o alinhamento entre instrumentos é por construção.
+  ponteReproducao() {
+    const ponte = globalThis.PovariaReproducao;
+    try {
+      return ponte?.disponivel?.() ? ponte : null;
+    } catch {
+      return null;
+    }
+  }
+
+  querNativo() {
+    return this.manterTom && !this.forcarWebAudio &&
+      Boolean(this.ponteReproducao());
+  }
+
+  // Como o tom está sendo tratado agora, para a tela mostrar:
+  // "nativo" (tom mantido pelo Android), "anterior" (BPM e tom
+  // juntos, alinhado) ou "indisponivel" (opção ligada, mas sem
+  // ponte neste aparelho/navegador ou a ponte recusou).
+  modoTom() {
+    if (!this.manterTom) return "anterior";
+    if (this.nativoTocando) return "nativo";
+    if (this.erroTom) return "indisponivel";
+    return this.ponteReproducao() ? "nativo" : "indisponivel";
+  }
+
+  idNativo(canal) {
+    if (!canal.idNativo) {
+      MotorLoop.proximoIdNativo = (MotorLoop.proximoIdNativo || 0) + 1;
+      canal.idNativo = MotorLoop.proximoIdNativo;
+    }
+    return canal.idNativo;
+  }
+
+  // PCM16 estéreo do canal, na duração dele (ciclo ou duração
+  // própria da faixa), em base64 para a ponte. Cache por buffer:
+  // só reenvia quando o áudio do canal troca (ajuste fino).
+  pcmNativoBase64(canal) {
+    const ctx = this.ctx;
+    const buffer = canal.buffer;
+    const quadros = Math.max(
+      1, Math.round(this.duracaoCanal(canal) * buffer.sampleRate),
+    );
+    if (canal.cachePcmFonte === buffer &&
+        canal.cachePcmQuadros === quadros) {
+      return canal.cachePcmBase64;
+    }
+    const esquerdo = buffer.getChannelData(0);
+    const direito = buffer.numberOfChannels > 1
+      ? buffer.getChannelData(1) : esquerdo;
+    const pcm = new Int16Array(quadros * 2);
+    for (let i = 0; i < quadros; i++) {
+      const indice = i % buffer.length;
+      pcm[i * 2] = Math.round(
+        Math.max(-1, Math.min(1, esquerdo[indice])) * 32767);
+      pcm[i * 2 + 1] = Math.round(
+        Math.max(-1, Math.min(1, direito[indice])) * 32767);
+    }
+    const bytes = new Uint8Array(pcm.buffer);
+    let binario = "";
+    const PEDACO = 32768;
+    for (let i = 0; i < bytes.length; i += PEDACO) {
+      binario += String.fromCharCode(...bytes.subarray(i, i + PEDACO));
+    }
+    canal.cachePcmFonte = buffer;
+    canal.cachePcmQuadros = quadros;
+    canal.cachePcmBase64 = btoa(binario);
+    return canal.cachePcmBase64;
+  }
+
+  // v0.49: canal já enviado à ponte não é reenviado. Na v0.48 cada
+  // Play (e cada gravação) limpava a ponte e mandava de novo o PCM
+  // em base64 de todos os stems (~1 MB por stem de 4 s cruzando a
+  // ponte JS<->Java, com decodificação do outro lado) — era a
+  // lentidão e a demora para o loop/gravação começarem, e na
+  // contagem da gravação esse tempo comia o ciclo do metrônomo,
+  // fazendo o play entrar atrasado e fora de sincronia. Agora só
+  // cruza a ponte o canal novo ou trocado; ganho e repetir vão
+  // pelas chamadas baratas. A ponte tem um dono por vez (o motor
+  // da tela atual): outro motor assumindo limpa e reenvia os dele,
+  // para stem de outro ritmo nunca misturar.
+  sincronizarCanalNativo(canal) {
+    const ponte = this.ponteReproducao();
+    if (!ponte) return false;
+    if (!canal.buffer) {
+      if (canal.nativoFonte) {
+        ponte.removerCanal?.(this.idNativo(canal));
+        canal.nativoFonte = null;
+      }
+      return true;
+    }
+    const quadros = Math.max(
+      1, Math.round(this.duracaoCanal(canal) * canal.buffer.sampleRate),
+    );
+    const ganho = canal.silenciado ? 0 : canal.nivel;
+    const repetir = canal.loop !== false;
+    if (canal.nativoFonte === canal.buffer &&
+        canal.nativoQuadros === quadros &&
+        MotorLoop.donoNativo === this) {
+      if (canal.nativoGanho !== ganho) {
+        ponte.definirGanho?.(this.idNativo(canal), ganho);
+        canal.nativoGanho = ganho;
+      }
+      if (canal.nativoRepetir !== repetir) {
+        ponte.definirRepetir?.(this.idNativo(canal), repetir);
+        canal.nativoRepetir = repetir;
+      }
+      return true;
+    }
+    const resposta = ponte.definirCanal(
+      this.idNativo(canal),
+      this.pcmNativoBase64(canal),
+      ganho,
+      repetir,
+    );
+    const ok = String(resposta).startsWith("ok");
+    if (ok) {
+      canal.nativoFonte = canal.buffer;
+      canal.nativoQuadros = quadros;
+      canal.nativoGanho = ganho;
+      canal.nativoRepetir = repetir;
+    }
+    return ok;
+  }
+
+  sincronizarCanaisNativos() {
+    const ponte = this.ponteReproducao();
+    if (!ponte) return false;
+    if (MotorLoop.donoNativo !== this) {
+      ponte.limparCanais?.();
+      for (const canal of this.canais) canal.nativoFonte = null;
+      MotorLoop.donoNativo = this;
+    }
+    return this.canais.every((canal) => this.sincronizarCanalNativo(canal));
+  }
+
+  // Pré-aquece a ponte (decodifica e envia os stems uma vez) fora
+  // do caminho do Play/gravação: chamado em tempo ocioso ao abrir
+  // a Tela de Ritmo e antes da contagem do metrônomo, para o play
+  // agendado não gastar o ciclo do metrônomo enviando PCM.
+  prepararNativo() {
+    if (!this.querNativo() || !this.carregado) return false;
+    try {
+      return this.sincronizarCanaisNativos();
+    } catch {
+      return false;
+    }
+  }
+
+  // Deslocamento de entrada na fonte WebAudio: a posição atual
+  // dentro da duração do canal.
+  deslocamentoCanal(canal) {
+    const duracao = this.duracaoCanal(canal);
+    if (!duracao) return 0;
+    return this.posicaoNoCiclo() % duracao;
+  }
+
   saidaMestre() {
     const ctx = this.ctx;
     if (!this.mestre) {
       this.mestre = ctx.createGain();
       this.mestre.connect(ctx.destination);
-      // Para a gravação, o mixer passa pelo atraso do ajuste fino.
+      // Para a gravação, o mixer passa pelo atraso do ajuste fino
+      // e pelo limitador anti-clip comum do vídeo (v0.50).
       if (this.atrasoGravacao) this.mestre.connect(this.atrasoGravacao);
+      else if (this.antiClipGravacao) this.mestre.connect(this.antiClipGravacao.entrada);
       else if (this.destinoGravacao) this.mestre.connect(this.destinoGravacao);
     }
     return this.mestre;
@@ -612,24 +1248,67 @@ class MotorLoop {
   ligarDestinoGravacao(atrasoMs = 0) {
     const ctx = this.ctx;
     if (!ctx?.createMediaStreamDestination) return null;
+    // O mix do vídeo sai do grafo WebAudio: se quem está soando é
+    // a ponte nativa, o loop troca para o WebAudio na mesma
+    // posição do ciclo (o tom volta a acompanhar o BPM só durante
+    // a gravação do vídeo — o áudio do loop precisa entrar no
+    // arquivo, e a ponte nativa toca direto no alto-falante).
+    if (this.nativoTocando) this.trocarParaWebAudio();
     if (!this.destinoGravacao) {
       this.destinoGravacao = ctx.createMediaStreamDestination();
+    }
+    if (!this.antiClipGravacao) {
+      // Barramento comum do vídeo: loop (e microfone, no caminho
+      // sem remix) somam ANTES do limitador, então a soma também
+      // respeita o teto de 0,89 em vez de clipar no arquivo.
+      this.antiClipGravacao = criarCadeiaAntiClipVideo(ctx, 0.85);
+      this.antiClipGravacao.saida.connect(this.destinoGravacao);
+      if (this.atrasoGravacao) {
+        try { this.atrasoGravacao.disconnect(this.destinoGravacao); } catch { /* sem ligação direta */ }
+        this.atrasoGravacao.connect(this.antiClipGravacao.entrada);
+      } else if (this.mestre) {
+        try { this.mestre.disconnect(this.destinoGravacao); } catch { /* sem ligação direta */ }
+        this.mestre.connect(this.antiClipGravacao.entrada);
+      }
     }
     if (ctx.createDelay) {
       if (!this.atrasoGravacao) {
         this.atrasoGravacao = ctx.createDelay(1);
-        this.atrasoGravacao.connect(this.destinoGravacao);
+        this.atrasoGravacao.connect(this.antiClipGravacao.entrada);
         if (this.mestre) {
           try { this.mestre.disconnect(this.destinoGravacao); } catch { /* sem ligação direta */ }
+          try { this.mestre.disconnect(this.antiClipGravacao.entrada); } catch { /* sem ligação direta */ }
           this.mestre.connect(this.atrasoGravacao);
         }
       }
       this.atrasoGravacao.delayTime.value = Math.max(0, atrasoMs) / 1000;
-    } else if (this.mestre) {
-      this.mestre.connect(this.destinoGravacao);
+    } else if (this.mestre && !this.mestreLigadoAntiClip) {
+      this.mestre.connect(this.antiClipGravacao.entrada);
+      this.mestreLigadoAntiClip = true;
     }
     this.atrasoGravacaoMs = atrasoMs;
     return this.destinoGravacao;
+  }
+
+  // Sai da ponte nativa para o WebAudio sem perder a posição do
+  // ciclo (gravação de vídeo, ou a ponte recusou uma velocidade).
+  trocarParaWebAudio() {
+    const ponte = this.ponteReproducao();
+    const posicao = this.posicaoNoCiclo();
+    // v0.52: a posição global (ciclos completos + posição no
+    // ciclo) não pode voltar ao trocar de motor — é ela que
+    // ancora o metrônomo; sem isto o acento pulava de tempo.
+    if (this.tocando) this.ciclosBase = this.ciclosCompletos();
+    try { ponte?.parar?.(); } catch { /* ponte já parada */ }
+    this.nativoTocando = false;
+    this.forcarWebAudio = true;
+    if (!this.tocando || !this.ctx) return;
+    const agora = this.ctx.currentTime + 0.03;
+    this.inicio = agora - posicao / this.taxa;
+    for (const canal of this.canais) {
+      if (!canal.buffer) continue;
+      this.criarFonte(canal).start(agora, this.deslocamentoCanal(canal));
+    }
   }
 
   criarFonte(canal) {
@@ -692,6 +1371,15 @@ class MotorLoop {
   // fonte já encerrada religa a faixa alinhada na posição atual.
   definirLoopCanal(canal, loop) {
     canal.loop = Boolean(loop);
+    if (this.nativoTocando) {
+      // Na ponte, repetir é leitura módulo na posição global:
+      // remarcar volta a soar já alinhado, sem reiniciar nada.
+      try {
+        this.ponteReproducao()?.definirRepetir?.(
+          this.idNativo(canal), canal.loop);
+      } catch { /* ponte indisponível */ }
+      return;
+    }
     if (!this.tocando || !canal.buffer || !this.ctx) return;
     if (canal.fonte && !canal.fonteEncerrada) {
       canal.fonte.loop = canal.loop;
@@ -700,7 +1388,7 @@ class MotorLoop {
     }
   }
 
-  async tocar() {
+  async tocar(quandoAgendado = null) {
     const ctx = this.ctx;
     if (!ctx) return false;
     const geracao = this.geracao;
@@ -712,8 +1400,55 @@ class MotorLoop {
     // Pausou/saiu da tela enquanto carregava: não começa atrasado.
     if (geracao !== this.geracao) return false;
     if (this.tocando) return true;
+    this.manterTom = manterTomAoAlterarBpm();
     // Relógio único: todas as fontes começam no mesmo instante.
-    const quando = ctx.currentTime + 0.08;
+    // Agendado (v0.47): a gravação de faixa marca o play para o
+    // mesmo instante em que a captura começa, após a contagem.
+    // Sem agendamento, o play nasce 160 ms à frente no caminho
+    // nativo (v0.52): a antecipação de 90 ms do AudioTrack cabe
+    // antes do instante marcado, então o primeiro tempo do
+    // metrônomo e o início audível do loop caem juntos. Agendado
+    // (contagem da gravação), o instante marcado não se move.
+    const quando = quandoAgendado !== null
+      ? Math.max(quandoAgendado, ctx.currentTime + 0.02)
+      : ctx.currentTime + (this.querNativo() ? 0.16 : 0.08);
+    // Manter tom (v0.48): quem toca é a ponte nativa. Se ela
+    // recusar (velocidade fora da faixa, AudioTrack não abriu),
+    // cai para o WebAudio alinhado de sempre e a tela mostra o
+    // motivo — nunca volta o caminho que desalinhava.
+    if (this.querNativo()) {
+      const ponte = this.ponteReproducao();
+      const sincronizou = this.sincronizarCanaisNativos();
+      // Antecipação (v0.49): o AudioTrack com time-stretch tem
+      // latência de saída própria (folga de escrita + processamento
+      // do Android); mandar o play 90 ms antes do instante marcado
+      // faz o som sair perto dele — na v0.48 eram 40 ms e o loop
+      // entrava atrasado em relação ao metrônomo/luzes e à captura.
+      // É estimativa: a latência real só o aparelho confirma, e o
+      // ajuste fino/latência detectada continuam valendo por cima.
+      const atrasoMs = Math.max(
+        0, Math.round((quando - ctx.currentTime) * 1000) - 90);
+      const resposta = sincronizou
+        ? String(ponte.iniciar(ctx.sampleRate, this.taxa, atrasoMs))
+        : "erro:canais";
+      if (resposta.startsWith("ok")) {
+        const [, , bufferQuadros] = resposta.split(":");
+        void bufferQuadros;
+        // Estimativa da latência de saída do caminho nativo (a
+        // antecipação acima já compensa a maior parte dela).
+        this.latenciaNativaMs = 90;
+        this.nativoTocando = true;
+        this.erroTom = "";
+        this.inicio = quando;
+        this.ciclosBase = 0;
+        this.ciclosCongelados = 0;
+        this.cicloAtualCongelado = 1;
+        this.tocando = true;
+        return true;
+      }
+      this.erroTom = resposta.replace(/^erro:/, "");
+      this.nativoTocando = false;
+    }
     for (const canal of this.canais) {
       if (!canal.buffer) continue;
       this.criarFonte(canal).start(quando, 0);
@@ -735,6 +1470,11 @@ class MotorLoop {
       this.cicloAtualCongelado = this.cicloAtual();
     }
     this.geracao += 1;
+    if (this.nativoTocando) {
+      try { this.ponteReproducao()?.parar?.(); } catch { /* já parada */ }
+      this.nativoTocando = false;
+    }
+    this.forcarWebAudio = false;
     for (const canal of this.canais) {
       try {
         canal.fonte?.stop();
@@ -746,15 +1486,28 @@ class MotorLoop {
     this.tocando = false;
   }
 
-  // Mute/volume: só o ganho. A fonte nunca para nem reinicia.
+  // Mute/volume: só o ganho. A fonte nunca para nem reinicia —
+  // no caminho nativo, o ganho entra na mixagem da thread Java
+  // com rampa por bloco, na mesma posição global do ciclo.
   aplicarCanal(canal) {
+    const alvo = canal.silenciado ? 0 : canal.nivel;
     if (canal.ganho && this.ctx) {
-      const alvo = canal.silenciado ? 0 : canal.nivel;
       canal.ganho.gain.setTargetAtTime(alvo, this.ctx.currentTime, 0.01);
+    }
+    if (this.nativoTocando) {
+      try {
+        this.ponteReproducao()?.definirGanho?.(this.idNativo(canal), alvo);
+      } catch { /* ponte indisponível: o ganho WebAudio já valeu */ }
     }
   }
 
-  definirTaxa(taxa) {
+  definirTaxa(taxaPedida) {
+    // Taxa limitada ao BPM 40–260 (v0.52), venha de onde vier.
+    const taxa = Math.max(
+      BPM_MINIMO / this.bpmOriginal,
+      Math.min(BPM_MAXIMO / this.bpmOriginal, Number(taxaPedida) || 1),
+    );
+    this.manterTom = manterTomAoAlterarBpm();
     if (this.tocando && this.ctx) {
       // Reancora a posição para a troca de andamento não deslocar
       // nenhum canal em relação aos outros.
@@ -767,6 +1520,56 @@ class MotorLoop {
       this.inicio = agora - posicao / taxa;
     }
     this.taxa = taxa;
+    if (!this.tocando) return;
+    if (this.nativoTocando && !this.manterTom) {
+      // Desligou o manter-tom tocando: volta ao WebAudio alinhado
+      // na mesma posição do ciclo.
+      this.trocarParaWebAudio();
+      this.forcarWebAudio = false;
+      return;
+    }
+    if (this.nativoTocando) {
+      // Velocidade nova ao vivo no AudioTrack, sem reiniciar a
+      // trilha nem a posição. Se o aparelho recusar a velocidade,
+      // o loop troca para o WebAudio alinhado e a tela mostra.
+      const resposta = String(
+        this.ponteReproducao()?.definirVelocidade?.(taxa) ?? "erro:ponte");
+      if (resposta.startsWith("ok")) {
+        this.erroTom = "";
+        return;
+      }
+      this.erroTom = resposta.replace(/^erro:/, "");
+      this.trocarParaWebAudio();
+      return;
+    }
+    if (this.querNativo()) {
+      // Ligou o manter-tom tocando (ou a ponte voltou): troca para
+      // o nativo na posição atual — a ponte recomeça o ciclo, e a
+      // âncora acompanha para as luzes/contador não pularem.
+      const ponte = this.ponteReproducao();
+      const posicao = this.posicaoNoCiclo();
+      if (this.sincronizarCanaisNativos()) {
+        const resposta = String(
+          ponte.iniciar(this.ctx.sampleRate, taxa, 40));
+        if (resposta.startsWith("ok")) {
+          for (const canal of this.canais) {
+            try { canal.fonte?.stop(); } catch { /* já parada */ }
+            canal.fonte = null;
+          }
+          this.nativoTocando = true;
+          this.erroTom = "";
+          // A ponte toca do começo do ciclo; a âncora volta com
+          // ela (o salto de posição é o preço de trocar de motor
+          // no meio — trocar o BPM já tocando no nativo não salta).
+          this.inicio = this.ctx.currentTime + 0.04;
+          return;
+        }
+        this.erroTom = resposta.replace(/^erro:/, "");
+      } else {
+        this.erroTom = "canais";
+      }
+      void posicao;
+    }
     for (const canal of this.canais) {
       if (canal.fonte) canal.fonte.playbackRate.value = taxa;
     }
@@ -776,16 +1579,29 @@ class MotorLoop {
   // atual do ciclo, sem esperar o próximo.
   adicionarCanal(canal) {
     this.canais.push(canal);
+    if (this.nativoTocando) {
+      // Entra na mixagem nativa na posição global atual: alinhado
+      // por construção, sem esperar o próximo ciclo.
+      this.sincronizarCanalNativo(canal);
+      return;
+    }
     if (this.tocando && canal.buffer && this.ctx) {
       const agora = this.ctx.currentTime;
-      const deslocamento = this.posicaoNoCiclo(agora) % this.duracaoCanal(canal);
-      this.criarFonte(canal).start(agora, deslocamento);
+      this.criarFonte(canal).start(agora, this.deslocamentoCanal(canal));
     }
   }
 
   // Troca o buffer de um canal (ajuste fino da faixa) sem sair do
   // tempo: a fonte nova entra já na posição atual do ciclo.
   reiniciarCanal(canal) {
+    if (this.nativoTocando) {
+      // Troca o PCM do canal na ponte; a posição global continua,
+      // então o ajuste fino entra sem sair do tempo.
+      canal.cachePcmFonte = null;
+      canal.nativoFonte = null;
+      this.sincronizarCanalNativo(canal);
+      return;
+    }
     if (!this.tocando || !canal.buffer || !this.ctx) return;
     const agora = this.ctx.currentTime;
     try {
@@ -793,8 +1609,7 @@ class MotorLoop {
     } catch {
       // Fonte já parada.
     }
-    const deslocamento = this.posicaoNoCiclo(agora) % this.duracaoCanal(canal);
-    this.criarFonte(canal).start(agora, deslocamento);
+    this.criarFonte(canal).start(agora, this.deslocamentoCanal(canal));
   }
 
   removerCanal(canal) {
@@ -805,6 +1620,12 @@ class MotorLoop {
     }
     canal.fonte = null;
     canal.ganho?.disconnect();
+    if (this.nativoTocando || canal.nativoFonte) {
+      try {
+        this.ponteReproducao()?.removerCanal?.(this.idNativo(canal));
+      } catch { /* ponte indisponível */ }
+      canal.nativoFonte = null;
+    }
     this.canais = this.canais.filter((c) => c !== canal);
   }
 
@@ -814,6 +1635,14 @@ class MotorLoop {
   // compartilhado segurando resíduo da visita anterior.
   liberarSaidas() {
     this.pausar();
+    try {
+      this.ponteReproducao()?.parar?.();
+      if (MotorLoop.donoNativo === this) {
+        this.ponteReproducao()?.limparCanais?.();
+        MotorLoop.donoNativo = null;
+        for (const canal of this.canais) canal.nativoFonte = null;
+      }
+    } catch { /* ponte indisponível */ }
     for (const canal of this.canais) {
       try { canal.ganho?.disconnect(); } catch { /* já solto */ }
       canal.ganho = null;
@@ -821,6 +1650,9 @@ class MotorLoop {
     for (const no of [this.mestre, this.atrasoGravacao]) {
       try { no?.disconnect(); } catch { /* já solto */ }
     }
+    this.antiClipGravacao?.desconectar();
+    this.antiClipGravacao = null;
+    this.mestreLigadoAntiClip = false;
     for (const trilha of this.destinoGravacao?.stream?.getTracks?.() || []) {
       try { trilha.stop(); } catch { /* já parada */ }
     }
@@ -1050,16 +1882,124 @@ function limparChiado(amostrasPorCanal) {
 export function ligarPlayer(secao) {
   const botao = secao.querySelector("[data-tocar]");
   if (!botao) return;
-  const bpmOriginal = Number(secao.dataset.bpmOriginal) || 100;
+  const bpmOriginal = limitarBpm(secao.dataset.bpmOriginal, 100);
   const ritmoSlug = secao.dataset.ritmo || "";
   const loopSlug = secao.dataset.loop || "";
   let bpmAtual = bpmOriginal;
 
   const motor = new MotorLoop(bpmOriginal);
   secao.__motor = motor; // exposto para teste do artefato
+  // Pré-aquecimento (v0.49): decodifica os stems e envia o PCM à
+  // ponte nativa em tempo ocioso, para o primeiro Play e a
+  // gravação não pagarem esse custo no toque. Sem ponte/opção
+  // desligada, não faz nada.
+  {
+    const preaquecer = () => {
+      if (!secao.isConnected) return;
+      motor.carregar().then(() => {
+        if (secao.isConnected) motor.prepararNativo();
+      }).catch(() => { /* Play tenta de novo no toque */ });
+    };
+    if (typeof requestIdleCallback === "function") {
+      requestIdleCallback(preaquecer, { timeout: 1500 });
+    } else {
+      setTimeout(preaquecer, 400);
+    }
+  }
 
   const mixer = secao.querySelector("[data-mixer]");
   let faixasSalvas = [];
+
+  // Bloqueio durante a gravação (v0.50, pedido dele): ao iniciar
+  // gravação de áudio ou vídeo, Play/Stop, BPM e mudanças de tela
+  // ficam bloqueados até terminar ou cancelar. Parar e Cancelar a
+  // própria gravação continuam livres. O estado é um conjunto por
+  // tipo (áudio/vídeo): só desbloqueia quando nenhum dos dois está
+  // preparando/gravando/parando, e qualquer falha/cancelamento/
+  // saída passa por pintarBotaoGravar*("pronto"/"pendente") ou por
+  // liberarBloqueioGravacao() — a interface nunca fica presa.
+  const bloqueiosGravacao = new Set();
+  const estadoAnteriorBloqueio = new WeakMap();
+  let hashBloqueadoGravacao = null;
+  function elementosBloqueadosGravacao() {
+    const seletores = [
+      "[data-tocar]",
+      "[data-bpm-menos]",
+      "[data-bpm-mais]",
+      "[data-variacao-anterior]",
+      "[data-variacao-proxima]",
+      "[data-variacao-ponto]",
+      "[data-menu-dev-botao]",
+      ".botao-detalhes",
+    ];
+    const dentro = seletores.flatMap((sel) => [...document.querySelectorAll(sel)]);
+    const links = [...document.querySelectorAll(
+      '.appbar a[href^="#"], .abas a[href^="#"], #conteudo a[href^="#"]',
+    )];
+    const botoesTopo = [...document.querySelectorAll(".appbar button")];
+    return [...new Set([...dentro, ...links, ...botoesTopo])].filter((el) =>
+      !el.closest("[data-gravacao-painel], [data-video-painel]"));
+  }
+  function aplicarBloqueioGravacao() {
+    const ativo = bloqueiosGravacao.size > 0;
+    secao.dataset.gravacaoBloqueada = ativo ? "1" : "0";
+    document.body?.classList.toggle("gravacao-bloqueada", ativo);
+    if (ativo && hashBloqueadoGravacao === null) {
+      hashBloqueadoGravacao = location.hash;
+    }
+    if (!ativo) hashBloqueadoGravacao = null;
+    globalThis.__POVARIA_BLOQUEIO_GRAVACAO__ = ativo
+      ? { ativo: true, hash: hashBloqueadoGravacao, restaurando: false }
+      : null;
+    for (const el of elementosBloqueadosGravacao()) {
+      if (!estadoAnteriorBloqueio.has(el)) {
+        estadoAnteriorBloqueio.set(el, {
+          disabled: "disabled" in el ? el.disabled : undefined,
+          tabIndex: el.getAttribute("tabindex"),
+          ariaDisabled: el.getAttribute("aria-disabled"),
+        });
+      }
+      const anterior = estadoAnteriorBloqueio.get(el);
+      if (ativo) {
+        if ("disabled" in el) el.disabled = true;
+        el.setAttribute("aria-disabled", "true");
+        el.setAttribute("tabindex", "-1");
+        el.classList.add("bloqueado-gravacao");
+      } else {
+        if ("disabled" in el && anterior.disabled !== undefined) {
+          el.disabled = anterior.disabled;
+        }
+        if (anterior.ariaDisabled === null) el.removeAttribute("aria-disabled");
+        else el.setAttribute("aria-disabled", anterior.ariaDisabled);
+        if (anterior.tabIndex === null) el.removeAttribute("tabindex");
+        else el.setAttribute("tabindex", anterior.tabIndex);
+        el.classList.remove("bloqueado-gravacao");
+        estadoAnteriorBloqueio.delete(el);
+      }
+    }
+  }
+  function definirBloqueioGravacao(tipo, ativo) {
+    if (ativo) bloqueiosGravacao.add(tipo);
+    else bloqueiosGravacao.delete(tipo);
+    aplicarBloqueioGravacao();
+  }
+  function liberarBloqueioGravacao() {
+    bloqueiosGravacao.clear();
+    aplicarBloqueioGravacao();
+  }
+  // Clique em link de tela durante a gravação não navega (o
+  // roteador também confere o bloqueio global no hashchange, para
+  // o voltar do aparelho não desmontar a tela gravando).
+  const impedirNavegacaoGravando = (evento) => {
+    if (!bloqueiosGravacao.size) return;
+    const link = evento.target?.closest?.('a[href^="#"]');
+    if (!link || link.closest("[data-gravacao-painel], [data-video-painel]")) return;
+    evento.preventDefault();
+    evento.stopPropagation();
+  };
+  document.addEventListener("click", impedirNavegacaoGravando, true);
+  secao.__definirBloqueioGravacao = definirBloqueioGravacao;
+  secao.__liberarBloqueioGravacao = liberarBloqueioGravacao;
 
   // Ciclo em ms (v0.33, pedido dele): duração calculada de um
   // ciclo do loop atual, exibida junto ao ajuste fino no formato
@@ -1087,6 +2027,9 @@ export function ligarPlayer(secao) {
     const identidade = linha.querySelector("[data-info-instrumento]");
     const info = linha.querySelector("[data-info]");
     const pintarMudo = () => {
+      // Faixa desativada fica em cor mais clara (v0.40): dá para
+      // ver de relance quem está fora da mixagem.
+      linha.classList.toggle("canal-inativo", canal.silenciado);
       mudo?.setAttribute("aria-pressed", String(canal.silenciado));
       if (mudo) mudo.innerHTML = icone(canal.silenciado ? "mudo" : "som");
       mudo?.classList.toggle("ativo", canal.silenciado);
@@ -1140,6 +2083,8 @@ export function ligarPlayer(secao) {
       if (motor.canais.some((c) => c.faixaId === faixa.id)) continue;
       const canal = {
         faixaId: faixa.id,
+        faixaAdicionada: true,
+        nomeFaixa: faixa.nome,
         nome: faixa.nome,
         caminho: null,
         nivel: faixa.nivel ?? 0.9,
@@ -1157,12 +2102,22 @@ export function ligarPlayer(secao) {
         canal.duracaoPropria = canal.buffer.duration;
       }
       const molde = document.createElement("template");
+      const cardFaixa = `<div class="card-loop" data-card-loop>
+            <strong class="card-loop-titulo">Sobre este loop</strong>
+            <dl class="card-loop-campos">
+            <div class="card-loop-linha"><dt>Autor:</dt>
+              <dd>Você — faixa gravada neste aparelho</dd></div>
+            <div class="card-loop-linha"><dt>Tempo:</dt>
+              <dd><span data-loop-tempo>${bpmAtual} BPM</span></dd></div>
+            </dl>
+          </div>`;
       molde.innerHTML = linhaCanal({
         indice: motor.canais.length,
         nome: faixa.nome,
         slugInstrumento: null,
         nivel: canal.nivel,
         faixaId: faixa.id,
+        faixaAdicionada: true,
       }).replace(
         "<span data-info-extra></span>",
         `<p>Faixa gravada por você neste aparelho.</p>
@@ -1188,7 +2143,7 @@ export function ligarPlayer(secao) {
          </form>
          <div class="faixa-ajuste">
            <span class="faixa-ajuste-botoes">
-             <button type="button" data-ajuste-audio${faixa.ajusteAudioUsado ? " disabled" : ""} title="${faixa.ajusteAudioUsado ? "Ajustar Áudio já foi usado nesta faixa" : "Corrigir a sincronia desta faixa (uso único)"}">Ajustar Áudio</button>
+             <button type="button" data-ajuste-audio hidden${faixa.ajusteAudioUsado ? " disabled" : ""} title="${faixa.ajusteAudioUsado ? "Ajustar Áudio já foi usado nesta faixa" : "Corrigir a sincronia desta faixa (uso único)"}">Ajustar Áudio</button>
            </span>
            <div class="faixa-ajustar-alerta" data-ajustar-alerta hidden role="alertdialog" aria-label="Aviso do Ajustar Áudio">
              <p>Só use o Ajustar Áudio se o áudio <strong>não estiver sincronizado</strong>. Ele aplica a correção de sincronia, salva no áudio da faixa e só pode ser usado <strong>uma única vez</strong> nesta faixa.</p>
@@ -1209,7 +2164,7 @@ export function ligarPlayer(secao) {
            </div>
            <span class="faixa-ajuste-estado" data-ajuste-estado role="status"></span>
          </div>`,
-      );
+      ).replace("<span data-info-loop></span>", cardFaixa);
       const linha = molde.content.firstElementChild;
       mixer?.append(linha);
       motor.adicionarCanal(canal);
@@ -1409,18 +2364,54 @@ export function ligarPlayer(secao) {
   }
   carregarFaixasSalvas();
 
+  // BPM (v0.48): o número muda na hora; a troca de andamento
+  // espera 300 ms sem novo toque, para vários toques seguidos
+  // virarem uma troca só. O estado ao lado do BPM diz como o tom
+  // está sendo tratado de verdade: mantido pelo Android (ponte
+  // nativa), indisponível neste aparelho/velocidade (loop segue
+  // alinhado, tom acompanha) ou nada (BPM original/opção desligada).
+  let timerBpm = null;
+  const pintarEstadoTom = () => {
+    const estadoTom = secao.querySelector("[data-bpm-tom-estado]");
+    if (!estadoTom) return;
+    const manterTom = manterTomAoAlterarBpm() && bpmAtual !== bpmOriginal;
+    estadoTom.dataset.manterTom = manterTom ? "1" : "0";
+    estadoTom.dataset.modoTom = motor.modoTom();
+    if (!manterTom) {
+      estadoTom.textContent = "";
+      estadoTom.hidden = true;
+    } else if (motor.modoTom() === "nativo") {
+      estadoTom.textContent = "tom mantido (nativo)";
+      estadoTom.hidden = false;
+    } else {
+      estadoTom.textContent = "tom mantido indisponível aqui";
+      estadoTom.hidden = false;
+    }
+  };
   const aplicarBpm = () => {
-    motor.definirTaxa(bpmAtual / bpmOriginal);
     const valor = secao.querySelector("[data-bpm-valor]");
     if (valor) valor.textContent = String(bpmAtual);
+    for (const tempo of secao.querySelectorAll("[data-loop-tempo]")) {
+      tempo.textContent = `${bpmAtual} BPM`;
+    }
     pintarCicloMs();
+    pintarEstadoTom();
+    clearTimeout(timerBpm);
+    timerBpm = setTimeout(() => {
+      timerBpm = null;
+      motor.definirTaxa(bpmAtual / bpmOriginal);
+      pintarEstadoTom();
+      pintarCicloMs();
+    }, 300);
   };
   secao.querySelector("[data-bpm-menos]")?.addEventListener("click", () => {
-    bpmAtual = Math.max(40, bpmAtual - 2);
+    if (bloqueiosGravacao.size) return;
+    bpmAtual = limitarBpm(bpmAtual - 2, bpmOriginal);
     aplicarBpm();
   });
   secao.querySelector("[data-bpm-mais]")?.addEventListener("click", () => {
-    bpmAtual = Math.min(220, bpmAtual + 2);
+    if (bloqueiosGravacao.size) return;
+    bpmAtual = limitarBpm(bpmAtual + 2, bpmOriginal);
     aplicarBpm();
   });
 
@@ -1433,17 +2424,245 @@ export function ligarPlayer(secao) {
     else pararLuzesCiclo();
   };
 
-  // Contador de ciclos (v0.16): 4 luzes verdes ao lado do Play,
-  // como um metrônomo — acendem uma a uma a cada tempo do ciclo
-  // (o ciclo dividido em 4), apagam/zeram ao fim do ciclo e
-  // recomeçam. Sincronizado ao relógio único do motor (posição
-  // real do loop, respeitando BPM); parado, luzes apagadas.
+  // Metrônomo do ciclo (v0.50, pedido dele): o antigo marcador
+  // de ciclos virou metrônomo — 4 bolinhas, um tempo do BPM por
+  // vez (o primeiro de cada ciclo, acentuado), sincronizado ao
+  // relógio único do motor. Abaixo, no lugar do texto
+  // "Ciclos: 0", uma barra bem pequena mostra o andamento do
+  // ciclo do loop.
   const caixaLuzes = secao.querySelector("[data-luzes-ciclo]");
   const luzesCiclo = [...secao.querySelectorAll("[data-luz-ciclo]")];
-  const contadorTotal = secao.querySelector("[data-contador-ciclos-total]");
+  const barraProgressoCiclo = secao.querySelector("[data-progresso-ciclo]");
+  const preenchimentoProgressoCiclo = secao.querySelector(
+    "[data-progresso-ciclo-preenchimento]",
+  );
+  // Metrônomo com click (v0.51; sincronia corrigida na v0.52):
+  // as 4 bolinhas marcam o tempo do BPM (60/BPM), com o
+  // primeiro tempo junto do início de cada ciclo. Tocar nas
+  // bolinhas abre as configurações básicas (ativo, volume,
+  // som); o item completo fica em Configurações > Metrônomo.
+  const cacheBuffersClick = new Map();
+  function bufferClickMetronomo(ctx, acento) {
+    const som = somMetronomo();
+    const chave = `${som}:${acento ? 1 : 0}:${ctx.sampleRate}`;
+    if (cacheBuffersClick.has(chave)) return cacheBuffersClick.get(chave);
+    const duracao = som === "sino" ? 0.16 : 0.07;
+    const amostras = Math.round(ctx.sampleRate * duracao);
+    const buffer = ctx.createBuffer(1, amostras, ctx.sampleRate);
+    const dados = buffer.getChannelData(0);
+    const frequencias = {
+      click: acento ? 1560 : 1040,
+      madeira: acento ? 920 : 660,
+      sino: acento ? 2093 : 1568,
+      beep: acento ? 1320 : 990,
+      tambor: acento ? 190 : 150,
+    };
+    const frequencia = frequencias[som] || frequencias.click;
+    let semente = 22222;
+    for (let i = 0; i < amostras; i++) {
+      const t = i / ctx.sampleRate;
+      const envelope = Math.exp(-t / (som === "sino" ? 0.05 : 0.012));
+      let amostra = Math.sin(2 * Math.PI * frequencia * t);
+      if (som === "madeira") {
+        amostra = amostra * 0.8 +
+          0.35 * Math.sin(2 * Math.PI * frequencia * 2.7 * t);
+      } else if (som === "beep") {
+        amostra = amostra * 0.85 +
+          0.25 * Math.sin(2 * Math.PI * frequencia * 3 * t);
+      } else if (som === "tambor") {
+        semente = (semente * 1103515245 + 12345) % 2147483648;
+        const ruido = semente / 1073741824 - 1;
+        amostra = amostra * 0.9 + ruido * 0.25 * Math.exp(-t / 0.006);
+      }
+      dados[i] = 0.7 * envelope * amostra;
+    }
+    cacheBuffersClick.set(chave, buffer);
+    return buffer;
+  }
+  function tocarClickMetronomo(ctx, quando, acento) {
+    const fonte = ctx.createBufferSource();
+    fonte.buffer = bufferClickMetronomo(ctx, acento);
+    let destino = ctx.destination;
+    if (ctx.createGain) {
+      const ganho = ctx.createGain();
+      ganho.gain.value = (volumeMetronomo() / 100) * 0.9;
+      ganho.connect(ctx.destination);
+      destino = ganho;
+    }
+    fonte.connect(destino);
+    fonte.start(quando);
+    return fonte;
+  }
+  let timerMetronomo = null;
+  let fontesClickMetronomo = [];
+  let assinaturaMetronomo = "";
+  // Próximo click como (ciclo, tempo) a partir da âncora
+  // motor.inicio, que é sempre um início de ciclo (real ou
+  // virtual, após reancorar no BPM/troca de motor).
+  let proximoCliqueMetronomo = { ciclo: 0, tempo: 0 };
+  const clicksMetronomoMarcados = [];
+  function publicarClicksMetronomo() {
+    secao.dataset.metronomoClicks = clicksMetronomoMarcados
+      .map((t) => t.toFixed(3)).join(",");
+  }
+  function cancelarClicksFuturosMetronomo() {
+    const agora = motor.ctx?.currentTime ?? 0;
+    for (const item of fontesClickMetronomo) {
+      if (item.quando > agora) {
+        try { item.fonte.stop(); } catch { /* já soou */ }
+      }
+    }
+    fontesClickMetronomo = fontesClickMetronomo.filter(
+      (item) => item.quando <= agora && item.quando > agora - 0.2,
+    );
+    // Click cancelado não fica registrado como se tivesse soado.
+    for (let i = clicksMetronomoMarcados.length - 1; i >= 0; i--) {
+      if (clicksMetronomoMarcados[i] > agora) {
+        clicksMetronomoMarcados.splice(i, 1);
+      }
+    }
+    publicarClicksMetronomo();
+  }
+  // Metrônomo sincronizado (v0.52): o tempo é o do BPM
+  // (60/BPM atual), NÃO o ciclo dividido por 4 — ciclo de 8 ou
+  // 16 tempos (jongo, Angola) clicava a cada 2/4 tempos e
+  // descompassava do andamento. A grade nasce no início de cada
+  // ciclo (primeiro tempo junto do início, sempre, acentuado) e
+  // anda de tempo em tempo dentro dele, ancorada na posição
+  // global do motor (motor.inicio + ciclo/tempo). Troca de BPM,
+  // pausa/retomada, troca de variação e troca de motor
+  // (nativo/WebAudio) mudam a assinatura: clicks futuros são
+  // cancelados e o próximo tempo é recalculado da posição real.
+  // No caminho nativo o loop sai pelo AudioTrack (latência já
+  // compensada na antecipação do play) e o click pelo WebAudio:
+  // o click é agendado outputLatency antes para os dois soarem
+  // juntos; no WebAudio os dois têm a mesma latência e o
+  // deslocamento é zero.
+  function agendarClicksMetronomo() {
+    const ctx = motor.ctx;
+    if (!ctx || !motor.tocando || !motor.ciclo || !metronomoAtivo()) return;
+    const tempoBuffer = 60 / motor.bpmOriginal; // 1 tempo no BPM original
+    const duracaoTempo = tempoBuffer / motor.taxa; // = 60/BPM atual
+    const deslocamento = motor.nativoTocando
+      ? Math.min(0.2, ctx.outputLatency || ctx.baseLatency || 0)
+      : 0;
+    const assinatura =
+      `${motor.inicio}|${motor.taxa}|${motor.ciclo}|${motor.bpmOriginal}|${motor.nativoTocando ? 1 : 0}`;
+    if (assinatura !== assinaturaMetronomo) {
+      assinaturaMetronomo = assinatura;
+      cancelarClicksFuturosMetronomo();
+      const decorrido = (ctx.currentTime - motor.inicio) * motor.taxa;
+      if (decorrido <= 0) {
+        proximoCliqueMetronomo = { ciclo: 0, tempo: 0 };
+      } else {
+        let ciclo = Math.floor(decorrido / motor.ciclo);
+        const dentro = decorrido - ciclo * motor.ciclo;
+        let tempo = Math.ceil(dentro / tempoBuffer - 1e-6);
+        if (tempo * tempoBuffer >= motor.ciclo - 1e-6) {
+          ciclo += 1;
+          tempo = 0;
+        }
+        proximoCliqueMetronomo = { ciclo, tempo };
+      }
+    }
+    while (true) {
+      const { ciclo, tempo } = proximoCliqueMetronomo;
+      const quando = motor.inicio +
+        (ciclo * motor.ciclo + tempo * tempoBuffer) / motor.taxa;
+      if (quando >= ctx.currentTime + 0.3) break;
+      if (quando >= ctx.currentTime - 0.02) {
+        const acento = tempo % 4 === 0;
+        const fonte = tocarClickMetronomo(
+          ctx, Math.max(quando - deslocamento, ctx.currentTime), acento);
+        fontesClickMetronomo.push({ fonte, quando });
+        clicksMetronomoMarcados.push(quando);
+        if (clicksMetronomoMarcados.length > 64) {
+          clicksMetronomoMarcados.splice(
+            0, clicksMetronomoMarcados.length - 64);
+        }
+        publicarClicksMetronomo();
+        secao.dataset.metronomoInicio = motor.inicio.toFixed(3);
+        secao.dataset.metronomoDuracaoTempo = duracaoTempo.toFixed(6);
+        secao.dataset.metronomoDeslocamentoClick = deslocamento.toFixed(3);
+        secao.dataset.metronomoTemposPorCiclo =
+          String(Math.floor((motor.ciclo - 1e-6) / tempoBuffer) + 1);
+      }
+      // Avança um tempo; ao passar do fim do ciclo, o próximo é
+      // o primeiro tempo do ciclo seguinte (junto do início dele).
+      let proximoTempo = tempo + 1;
+      let proximoCiclo = ciclo;
+      if (proximoTempo * tempoBuffer >= motor.ciclo - 1e-6) {
+        proximoTempo = 0;
+        proximoCiclo = ciclo + 1;
+      }
+      proximoCliqueMetronomo = { ciclo: proximoCiclo, tempo: proximoTempo };
+    }
+    fontesClickMetronomo = fontesClickMetronomo.filter(
+      (item) => item.quando > ctx.currentTime - 0.2,
+    );
+  }
+  function iniciarMetronomo() {
+    agendarClicksMetronomo();
+    if (timerMetronomo === null) {
+      timerMetronomo = setInterval(agendarClicksMetronomo, 80);
+    }
+  }
+  function pararMetronomo() {
+    if (timerMetronomo !== null) clearInterval(timerMetronomo);
+    timerMetronomo = null;
+    assinaturaMetronomo = "";
+    cancelarClicksFuturosMetronomo();
+  }
+  // Configurações básicas do metrônomo ao tocar nas bolinhas.
+  const modalMetronomo = secao.querySelector("[data-metronomo-modal]");
+  function pintarMetronomoPlayer() {
+    const ativo = secao.querySelector("[data-metronomo-ativo-player]");
+    if (ativo) ativo.checked = metronomoAtivo();
+    const volume = secao.querySelector("[data-metronomo-volume-player]");
+    if (volume) volume.value = String(volumeMetronomo());
+    const saida = secao.querySelector(
+      "[data-metronomo-volume-valor-player]");
+    if (saida) saida.textContent = `${volumeMetronomo()}%`;
+    const som = secao.querySelector("[data-metronomo-som-player]");
+    if (som) som.value = somMetronomo();
+    caixaLuzes?.classList.toggle("metronomo-desligado", !metronomoAtivo());
+  }
+  caixaLuzes?.addEventListener("click", () => {
+    if (bloqueiosGravacao.size) return;
+    pintarMetronomoPlayer();
+    if (modalMetronomo) modalMetronomo.hidden = false;
+  });
+  for (const fechar of secao.querySelectorAll(
+    "[data-metronomo-fechar], [data-metronomo-pronto]")) {
+    fechar.addEventListener("click", () => {
+      if (modalMetronomo) modalMetronomo.hidden = true;
+    });
+  }
+  modalMetronomo?.addEventListener("click", (evento) => {
+    if (evento.target === modalMetronomo) modalMetronomo.hidden = true;
+  });
+  secao.querySelector("[data-metronomo-ativo-player]")
+    ?.addEventListener("change", (e) => {
+      definirMetronomoAtivo(e.target.checked);
+      pintarMetronomoPlayer();
+      if (!e.target.checked) cancelarClicksFuturosMetronomo();
+      else agendarClicksMetronomo();
+    });
+  secao.querySelector("[data-metronomo-volume-player]")
+    ?.addEventListener("input", (e) => {
+      definirVolumeMetronomo(e.target.value);
+      pintarMetronomoPlayer();
+    });
+  secao.querySelector("[data-metronomo-som-player]")
+    ?.addEventListener("change", (e) => {
+      definirSomMetronomo(e.target.value);
+      pintarMetronomoPlayer();
+    });
+  pintarMetronomoPlayer();
   let quadroLuzes = null;
   let tempoLuzes = -1;
   let totalCiclosPintado = -1;
+  let progressoCicloPintado = -1;
   // Estado compartilhado do loop (v0.32): o quadro "Sobre o loop"
   // do detalhe do instrumento lê daqui o ciclo atual/total.
   function atualizarEstadoLoop() {
@@ -1461,40 +2680,51 @@ export function ligarPlayer(secao) {
   }
   function pintarLuzesCiclo() {
     const ctx = motor.ctx;
-    let acesas = 0;
+    let tempoAtual = -1;
+    let fracaoCiclo = 0;
     if (motor.tocando && motor.ciclo && ctx && ctx.currentTime >= motor.inicio) {
-      const tempo = Math.min(
-        3,
-        Math.floor((motor.posicaoNoCiclo() / motor.ciclo) * 4),
-      );
-      acesas = tempo + 1;
+      const posicao = motor.posicaoNoCiclo();
+      fracaoCiclo = Math.min(1, Math.max(0, posicao / motor.ciclo));
+      // Bolinha pelo tempo do BPM dentro do ciclo (v0.52), igual
+      // ao click: tempo 1 no início do ciclo, repetindo de 4 em 4.
+      tempoAtual = Math.floor(posicao / (60 / motor.bpmOriginal)) % 4;
     }
-    // Contador total de ciclos (v0.32), logo abaixo das bolinhas:
-    // soma 1 a cada ciclo completo; ao parar congela no total e
-    // o próximo Play zera e recomeça do início.
+    // Total interno continua alimentando o estado compartilhado;
+    // o texto "Ciclos: N" saiu da tela a pedido dele.
     const total = motor.ciclosCompletos();
     if (total !== totalCiclosPintado) {
       totalCiclosPintado = total;
-      if (contadorTotal) {
-        contadorTotal.textContent = `Ciclos: ${total}`;
-        contadorTotal.setAttribute(
-          "aria-label",
-          `Total de ciclos completos: ${total}`,
-        );
-      }
       atualizarEstadoLoop();
     }
-    if (acesas === tempoLuzes) return;
-    tempoLuzes = acesas;
-    luzesCiclo.forEach((luz, i) => luz.classList.toggle("acesa", i < acesas));
+    const percentual = Math.round(fracaoCiclo * 100);
+    if (percentual !== progressoCicloPintado) {
+      progressoCicloPintado = percentual;
+      if (preenchimentoProgressoCiclo) {
+        preenchimentoProgressoCiclo.style.width = `${percentual}%`;
+      }
+      barraProgressoCiclo?.setAttribute("aria-valuenow", String(percentual));
+      if (barraProgressoCiclo) {
+        barraProgressoCiclo.dataset.progresso = String(percentual);
+      }
+    }
+    if (tempoAtual === tempoLuzes) return;
+    tempoLuzes = tempoAtual;
+    luzesCiclo.forEach((luz, i) => {
+      luz.classList.toggle("acesa", i === tempoAtual);
+      luz.classList.toggle("tempo-atual", i === tempoAtual);
+    });
     caixaLuzes?.setAttribute(
       "aria-label",
-      acesas
-        ? `Contador de ciclos: tempo ${acesas} de 4`
-        : "Contador de ciclos: parado",
+      tempoAtual >= 0
+        ? `Metrônomo: tempo ${tempoAtual + 1} de 4`
+        : "Metrônomo: parado",
     );
+    if (caixaLuzes) {
+      caixaLuzes.dataset.tempoAtual = tempoAtual >= 0 ? String(tempoAtual + 1) : "0";
+    }
   }
   function iniciarLuzesCiclo() {
+    iniciarMetronomo();
     if (quadroLuzes !== null) return;
     const passo = () => {
       quadroLuzes = null;
@@ -1506,6 +2736,7 @@ export function ligarPlayer(secao) {
     quadroLuzes = requestAnimationFrame(passo);
   }
   function pararLuzesCiclo() {
+    pararMetronomo();
     if (quadroLuzes !== null) cancelAnimationFrame(quadroLuzes);
     quadroLuzes = null;
     tempoLuzes = -1;
@@ -1525,6 +2756,7 @@ export function ligarPlayer(secao) {
   secao.__pararLoop = pararLoop; // exposto para teste do artefato
 
   botao.addEventListener("click", async () => {
+    if (bloqueiosGravacao.size) return;
     if (motor.tocando) {
       pararLoop();
       return;
@@ -1578,32 +2810,43 @@ export function ligarPlayer(secao) {
     const sampleRate = taxasSuportadas.includes(ctx.sampleRate)
       ? ctx.sampleRate
       : 44100;
+    // Exportar como se ouve no play (v0.51): com "Manter tom"
+    // ligado, a mixagem é renderizada no andamento original e
+    // esticada inteira para o BPM escolhido, sem mudar o tom e
+    // sem desalinhar stems/faixas entre si. Desligado, renderiza
+    // já no andamento novo, com o tom acompanhando — igual ao
+    // play nesse modo.
+    const manterTomExportacao = manterTomAoAlterarBpm();
+    const taxaRender = manterTomExportacao ? 1 : motor.taxa;
     const duracao = (ciclos * motor.ciclo) / motor.taxa;
-    const total = Math.round(duracao * sampleRate);
-    const esquerdo = new Float32Array(total);
-    const direito = new Float32Array(total);
+    const totalRender = Math.round(ciclos * motor.ciclo / taxaRender * sampleRate);
+    let esquerdo = new Float32Array(totalRender);
+    let direito = new Float32Array(totalRender);
     const canaisAtivos = motor.canais.filter(
       (canal) => canal.buffer && !canal.silenciado && canal.nivel && motor.duracaoCanal(canal),
     );
     const BLOCO = 24000; // 0,5 s por vez: a tela continua respondendo
-    for (let inicio = 0; inicio < total; inicio += BLOCO) {
+    for (let inicio = 0; inicio < totalRender; inicio += BLOCO) {
       if (controle?.cancelado) throw erroCancelado();
-      const fimBloco = Math.min(total, inicio + BLOCO);
+      const fimBloco = Math.min(totalRender, inicio + BLOCO);
       for (const canal of canaisAtivos) {
+        const buffer = canal.buffer;
         const duracaoCanal = motor.duracaoCanal(canal);
-        const canaisBuffer = canal.buffer.numberOfChannels || 1;
+        const canaisBuffer = buffer.numberOfChannels || 1;
         const dados = [];
-        for (let c = 0; c < canaisBuffer; c++) dados.push(canal.buffer.getChannelData(c));
-        const taxaBuffer = canal.buffer.sampleRate;
+        for (let c = 0; c < canaisBuffer; c++) dados.push(buffer.getChannelData(c));
+        const taxaBuffer = buffer.sampleRate;
         for (let i = inicio; i < fimBloco; i++) {
-          const tempoDecorrido = (i / sampleRate) * motor.taxa;
+          const tempoReal = i / sampleRate;
+          const tempoDecorrido = tempoReal * taxaRender;
           // Faixa com Loop desmarcado (v0.32) soa só na primeira
           // passagem também no MP3 exportado.
-          if (canal.loop === false && tempoDecorrido >= duracaoCanal) continue;
+          if (canal.loop === false &&
+              tempoDecorrido >= duracaoCanal) continue;
           const tempoBuffer = tempoDecorrido % duracaoCanal;
           const pos = tempoBuffer * taxaBuffer;
-          const a = Math.floor(pos) % canal.buffer.length;
-          const b = (a + 1) % canal.buffer.length;
+          const a = Math.floor(pos) % buffer.length;
+          const b = (a + 1) % buffer.length;
           const fracao = pos - Math.floor(pos);
           const amostra = (dadosCanal) =>
             dadosCanal[a] + (dadosCanal[b] - dadosCanal[a]) * fracao;
@@ -1611,9 +2854,25 @@ export function ligarPlayer(secao) {
           direito[i] += amostra(dados[canaisBuffer > 1 ? 1 : 0]) * canal.nivel;
         }
       }
-      aoProgresso?.(0.45 * (fimBloco / total), "Mixando o loop…");
+      aoProgresso?.(0.35 * (fimBloco / totalRender), "Mixando o loop…");
       await new Promise((resolve) => setTimeout(resolve, 0));
     }
+    if (manterTomExportacao && Math.abs(motor.taxa - 1) > 1e-6) {
+      [esquerdo, direito] = await esticarMixagemSemMudarTom(
+        esquerdo, direito, motor.taxa, controle,
+        (fracao) => aoProgresso?.(
+          0.35 + 0.15 * fracao, "Ajustando o andamento sem mudar o tom…"),
+      );
+    }
+    const total = esquerdo.length;
+    const fadeIn = fadeInExportarAudio();
+    const fadeOut = fadeOutExportarAudio();
+    aplicarFadesExportacao(esquerdo, direito, sampleRate, fadeIn, fadeOut);
+    secao.dataset.exportacaoTom = manterTomExportacao ? "mantido" : "acompanha-bpm";
+    secao.dataset.exportacaoFade = [
+      fadeIn.ativo ? `in:${fadeIn.segundos}` : "in:off",
+      fadeOut.ativo ? `out:${fadeOut.segundos}` : "out:off",
+    ].join(",");
     let pico = 0;
     for (let i = 0; i < total; i++) {
       pico = Math.max(pico, Math.abs(esquerdo[i]), Math.abs(direito[i]));
@@ -1628,10 +2887,12 @@ export function ligarPlayer(secao) {
         pcmEsquerdo[i] = Math.round(Math.max(-1, Math.min(1, esquerdo[i] * escala)) * 32767);
         pcmDireito[i] = Math.round(Math.max(-1, Math.min(1, direito[i] * escala)) * 32767);
       }
-      aoProgresso?.(0.45 + 0.15 * (fimBloco / total), "Preparando o MP3…");
+      aoProgresso?.(0.5 + 0.1 * (fimBloco / total), "Preparando o MP3…");
       await new Promise((resolve) => setTimeout(resolve, 0));
     }
-    const codificador = new globalThis.lamejs.Mp3Encoder(2, sampleRate, 128);
+    const qualidade = qualidadeExportarAudio();
+    secao.dataset.exportacaoQualidade = String(qualidade);
+    const codificador = new globalThis.lamejs.Mp3Encoder(2, sampleRate, qualidade);
     const pedacos = [];
     for (let i = 0; i < total; i += 1152) {
       const dados = codificador.encodeBuffer(
@@ -1650,12 +2911,46 @@ export function ligarPlayer(secao) {
     }
     const fim = codificador.flush();
     if (fim.length) pedacos.push(new Int8Array(fim));
-    const blob = new Blob(pedacos, { type: "audio/mpeg" });
+    // ID tags (v0.51): app, autor do app e autores dos loops.
+    const ritmoNome = secao.dataset.ritmoNome || ritmoSlug;
+    const variacaoNome = secao.dataset.variacaoNome || loopSlug;
+    const autorLoop = secao.dataset.loopAutor || "";
+    const creditosLoop = secao.dataset.loopCreditos || "";
+    const autoresFaixas = canaisAtivos
+      .filter((canal) => canal.faixaAdicionada || canal.nomeFaixa)
+      .map((canal) => canal.nomeFaixa || canal.nome)
+      .filter(Boolean);
+    const artista = [
+      autorLoop && autorLoop !== "Crédito a cadastrar" ? autorLoop : null,
+      autoresFaixas.length ? "faixas adicionadas pelo usuário" : null,
+      "POV Ritmos",
+    ].filter(Boolean).join("; ");
+    const comentario = [
+      "Criado com POV Ritmos (Povaria — Memória da Cultura Popular Brasileira).",
+      "Autor do app: Apoena Machado.",
+      autorLoop ? `Autor do loop: ${autorLoop}.` : null,
+      creditosLoop ? `Créditos do loop: ${creditosLoop}.` : null,
+      autoresFaixas.length
+        ? `Faixas adicionadas pelo usuário: ${autoresFaixas.join(", ")}.`
+        : null,
+      `Ritmo: ${ritmoNome}; variação: ${variacaoNome}; ${bpmAtual} BPM.`,
+    ].filter(Boolean).join(" ");
+    const id3 = gerarId3Exportacao({
+      titulo: `${ritmoNome} — ${variacaoNome} (${bpmAtual} BPM)`,
+      artista,
+      album: "POV Ritmos — Povaria",
+      compositor: autorLoop && autorLoop !== "Crédito a cadastrar"
+        ? autorLoop : "Povaria",
+      bpm: bpmAtual,
+      comentario,
+    });
+    secao.dataset.exportacaoId3 = "1";
+    const blob = new Blob([id3, ...pedacos], { type: "audio/mpeg" });
     const nome = nomeArquivoSeguro(
       `povaria ${secao.dataset.ritmoNome || ritmoSlug} ${secao.dataset.variacaoNome || loopSlug} ${bpmAtual}bpm`,
       "mp3",
     );
-    return { blob, nome, ciclos, duracao };
+    return { blob, nome, ciclos, duracao, qualidade };
   }
 
   // Exportar Áudio (v0.25): o ícone abre a janela por cima com
@@ -1672,7 +2967,7 @@ export function ligarPlayer(secao) {
       aoCancelar: () => { controle.cancelado = true; },
     });
     try {
-      const { blob, nome, ciclos, duracao } = await gerarMp3DoLoop(
+      const { blob, nome, ciclos, duracao, qualidade } = await gerarMp3DoLoop(
         controle,
         (fracao, texto) => aviso.atualizar(fracao, texto),
       );
@@ -1683,7 +2978,7 @@ export function ligarPlayer(secao) {
       }
       aviso.atualizar(0.97, "Salvando o áudio…");
       const como = await baixarArquivo(blob, nome);
-      // Registra em Meus Arquivos (v0.22): nome, ritmo e variação,
+      // Registra em Arquivos (v0.22): nome, ritmo e variação,
       // para ouvir, renomear, compartilhar e excluir depois.
       const audio = await adicionarAudio({
         id: `audio-${Date.now()}`,
@@ -1703,7 +2998,7 @@ export function ligarPlayer(secao) {
       });
       const caminho = como === "nativo" ? `Downloads/${nome}` : nome;
       aviso.concluir(
-        `Áudio salvo: ${caminho} (${ciclos} ${ciclos === 1 ? "ciclo" : "ciclos"}, 128 kbps). Também ficou em Meus Arquivos.`,
+        `Áudio salvo: ${caminho} (${ciclos} ${ciclos === 1 ? "ciclo" : "ciclos"}, ${qualidade} kbps). Também ficou em Arquivos.`,
         { rotulo: "Abrir", aoClicar: () => abrirPopupAudio(audio) },
       );
       if (secao.isConnected) await carregarAudiosDoLoop();
@@ -1755,18 +3050,22 @@ export function ligarPlayer(secao) {
   let geracaoFaixa = 0; // invalida preparação em curso ao cancelar/sair
   function pintarBotaoGravarFaixa(estado = estadoFaixa) {
     estadoFaixa = estado;
+    definirBloqueioGravacao(
+      "audio",
+      estado === "preparando" || estado === "gravando" || estado === "parando",
+    );
     if (!botaoIniciarFaixa) return;
     botaoIniciarFaixa.dataset.estado = estado;
     botaoIniciarFaixa.classList.toggle("gravando", estado === "gravando");
     botaoIniciarFaixa.disabled = estado === "preparando" || estado === "parando";
     botaoIniciarFaixa.innerHTML =
       estado === "gravando"
-        ? '<span aria-hidden="true">■</span> Parar'
+        ? '<span class="gravador-icone gravador-parar" aria-hidden="true"></span> Parar'
         : estado === "preparando"
           ? '<span aria-hidden="true">…</span> Preparando'
           : estado === "parando"
-            ? '<span aria-hidden="true">…</span> Parando no fim do ciclo…'
-            : '<span aria-hidden="true">●</span> Gravar';
+            ? '<span aria-hidden="true">…</span> Parando em 2 tempos…'
+            : '<span class="gravador-icone" aria-hidden="true"></span> Gravar';
     botaoIniciarFaixa.setAttribute(
       "aria-label",
       estado === "gravando" ? "Parar gravação" : "Gravar faixa de áudio",
@@ -1807,6 +3106,10 @@ export function ligarPlayer(secao) {
 
   function pararCaptura() {
     if (!gravacao) return;
+    for (const fonte of gravacao.metronomoFontes || []) {
+      try { fonte.stop(); } catch { /* clique já soou */ }
+    }
+    gravacao.metronomoFontes = [];
     clearInterval(gravacao.timer);
     clearTimeout(gravacao.timerParada);
     // Captura nativa (v0.18): cancelar solta o AudioRecord na hora
@@ -1823,14 +3126,55 @@ export function ligarPlayer(secao) {
     esquecerStream(gravacao.stream);
   }
 
+  // Primeira gravação (v0.40): antes de abrir o painel, uma tela
+  // avisa para configurar a latência, com caminho para
+  // Configurações > Áudio e para continuar mesmo assim. Uma vez
+  // só — a marca fica no aparelho.
+  const CHAVE_LATENCIA_AVISO = "povaria:latencia-aviso-visto";
+  const modalLatencia = secao.querySelector("[data-latencia-modal]");
+  const marcarLatenciaVisto = () => {
+    try { localStorage.setItem(CHAVE_LATENCIA_AVISO, "visto"); } catch { /* sem persistência, avisa de novo */ }
+  };
+  const latenciaAvisoPendente = () => {
+    try { return localStorage.getItem(CHAVE_LATENCIA_AVISO) !== "visto"; }
+    catch { return false; }
+  };
+  const abrirPainelFaixa = () => {
+    painel.hidden = false;
+    if (estadoFaixa !== "pronto") return;
+    formNome.hidden = true;
+    pintarBotaoGravarFaixa("pronto");
+    mostrarStatus("Toque em Gravar: conto 4 tempos do metrônomo e o loop entra junto com a gravação.");
+  };
+  modalLatencia?.querySelector("[data-latencia-continuar]")
+    ?.addEventListener("click", () => {
+      marcarLatenciaVisto();
+      modalLatencia.hidden = true;
+      abrirPainelFaixa();
+    });
+  modalLatencia?.querySelector("[data-latencia-configurar]")
+    ?.addEventListener("click", () => {
+      marcarLatenciaVisto();
+      modalLatencia.hidden = true;
+    });
+  modalLatencia?.querySelector("[data-latencia-fechar]")
+    ?.addEventListener("click", () => {
+      marcarLatenciaVisto();
+      modalLatencia.hidden = true;
+    });
+
   botaoAdicionar?.addEventListener("click", () => {
+    if (modalLatencia && latenciaAvisoPendente()) {
+      modalLatencia.hidden = false;
+      return;
+    }
     painel.hidden = false;
     // Gravando/preparando/pendente: só mostra o painel como está —
     // resetar aqui era um caminho para o estado dessincronizar.
     if (estadoFaixa !== "pronto") return;
     formNome.hidden = true;
     pintarBotaoGravarFaixa("pronto");
-    mostrarStatus("Toque em Gravar: conto 1 ciclo e começo alinhado.");
+    mostrarStatus("Toque em Gravar: conto 4 tempos do metrônomo e o loop entra junto com a gravação.");
   });
 
   async function iniciarGravacaoFaixa() {
@@ -1843,6 +3187,11 @@ export function ligarPlayer(secao) {
     // segundo toque durante a preparação é ignorado.
     pintarBotaoGravarFaixa("preparando");
     mostrarStatus("Preparando a gravação…");
+    // Sem play antes da contagem (v0.47, pedido dele): se o loop
+    // estava tocando, para agora; ele volta exatamente no instante
+    // em que a gravação começa, depois de 4 tempos de metrônomo
+    // (v0.52 — antes era 1 ciclo inteiro de contagem).
+    if (motor.tocando) pararLoop();
     // Gravação nativa (v0.18): dentro do APK, a faixa é capturada
     // pelo AudioRecord do Android (PCM 48 kHz sem o caminho do
     // WebView). Fora do APK ou se a ponte falhar, cai para o
@@ -1902,24 +3251,12 @@ export function ligarPlayer(secao) {
       }
     }
 
-    // Loop tocando para gravar ouvindo; se estava parado, começa junto.
-    if (!motor.tocando) {
-      const tocou = await motor.tocar();
-      pintarBotao();
-      if (cancelado()) {
-        for (const trilha of stream?.getTracks?.() || []) trilha.stop();
-        pararLoop();
-        return;
-      }
-      if (!tocou) {
-        for (const trilha of stream?.getTracks?.() || []) trilha.stop();
-        falharFaixa(
-          `Não consegui tocar o loop para gravar junto (áudio do aparelho: ${ctx.state}). Toque em Gravar para tentar de novo.`,
-        );
-        return;
-      }
-    }
+    // Só carrega os stems (sem tocar): o play fica agendado para o
+    // fim da contagem de 4 tempos com metrônomo (v0.52). E já deixa
+    // os canais prontos na ponte nativa (v0.49): enviar PCM durante
+    // a contagem comia o ciclo e o loop entrava atrasado.
     await motor.carregar();
+    motor.prepararNativo();
     const ciclo = motor.ciclo;
     if (cancelado()) {
       for (const trilha of stream?.getTracks?.() || []) trilha.stop();
@@ -1942,14 +3279,10 @@ export function ligarPlayer(secao) {
     const latenciaEntrada = Number(trilhaAudio?.getSettings?.().latency) || 0;
     const latenciaSaida = ctx.outputLatency || ctx.baseLatency || 0;
     const latencia = Math.min(0.35, latenciaSaida + latenciaEntrada);
-    let inicioCiclo = motor.proximoInicioCiclo();
-    // Se a fronteira está perto demais para descontar a latência
-    // (o corte cairia no passado e o começo do ciclo se perderia),
-    // espera o ciclo seguinte inteiro.
-    while (inicioCiclo - latencia <= ctx.currentTime + 0.05) {
-      inicioCiclo += ciclo / motor.taxa;
-    }
-    const inicioCaptura = inicioCiclo - latencia;
+    // Valores provisórios: o início de verdade é marcado depois
+    // da preparação da captura, no fim da contagem de 4 tempos.
+    let inicioCiclo = ctx.currentTime + 4 * (60 / bpmAtual);
+    let inicioCaptura = inicioCiclo - latencia;
 
     const fonteMic = stream ? ctx.createMediaStreamSource(stream) : null;
     // Qualidade: estéreo quando o microfone entrega 2 canais
@@ -2098,6 +3431,51 @@ export function ligarPlayer(secao) {
       return;
     }
 
+    // Contagem de 4 tempos do metrônomo (v0.52, pedido dele —
+    // não conta ciclos): 4 cliques no tempo do BPM atual
+    // (60/BPM), e no tempo seguinte o loop e a gravação começam
+    // juntos, no início do ciclo. A captura já está rodando
+    // (pré-rolo aparado na montagem); sem fone, o microfone pode
+    // ouvir os cliques da contagem e o loop — por isso o aviso
+    // de fone no painel.
+    const duracaoTempo = 60 / limitarBpm(bpmAtual, bpmOriginal);
+    const duracaoContagem = 4 * duracaoTempo;
+    const inicioContagem = ctx.currentTime + 0.12;
+    inicioCiclo = inicioContagem + duracaoContagem;
+    inicioCaptura = inicioCiclo - latencia;
+    gravacao.inicioCiclo = inicioCiclo;
+    gravacao.inicioCaptura = inicioCaptura;
+    gravacao.inicioContagem = inicioContagem;
+    gravacao.duracaoTempo = duracaoTempo;
+    gravacao.metronomoFontes = [];
+    {
+      const cliques = [];
+      for (let tempo = 0; tempo < 4; tempo++) {
+        const quando = inicioContagem + tempo * duracaoTempo;
+        const fonteClique = tocarClickMetronomo(ctx, quando, tempo === 0);
+        gravacao.metronomoFontes.push(fonteClique);
+        cliques.push(quando);
+      }
+      secao.dataset.metronomoCliques = cliques.map((t) => t.toFixed(3)).join(",");
+      secao.dataset.gravacaoInicioCiclo = inicioCiclo.toFixed(3);
+      secao.dataset.gravacaoContagemTempos = "4";
+      secao.dataset.gravacaoDuracaoTempo = duracaoTempo.toFixed(6);
+    }
+    const tocou = await motor.tocar(inicioCiclo);
+    pintarBotao();
+    if (cancelado()) {
+      pararCaptura();
+      gravacao = null;
+      pararLoop();
+      return;
+    }
+    if (!tocou) {
+      falharFaixa(
+        `Não consegui tocar o loop para gravar junto (áudio do aparelho: ${ctx.state}). Toque em Gravar para tentar de novo.`,
+      );
+      return;
+    }
+
     pintarBotaoGravarFaixa("gravando");
     const captura = gravacao;
     const caminho = captura.nativo ? "captura nativa" : "captura WebAudio";
@@ -2106,11 +3484,22 @@ export function ligarPlayer(secao) {
       const agora = ctx.currentTime;
       if (agora < inicioCiclo) {
         const falta = Math.max(0, inicioCiclo - agora);
+        const tempoRestante = Math.min(4, Math.max(1, Math.ceil(
+          falta / (captura.duracaoTempo || falta || 1),
+        )));
         if (contagemFaixa) {
           contagemFaixa.hidden = false;
-          contagemFaixa.textContent = `1 ciclo… ${falta.toFixed(1)}s`;
+          contagemFaixa.textContent = `${tempoRestante}…`;
         }
-        mostrarStatus(`Prepare-se: contando 1 ciclo… (${caminho})`);
+        mostrarStatus(
+          `Prepare-se: metrônomo contando 4 tempos — o loop entra junto com a gravação. (${caminho})`,
+        );
+        // Luzes do marcador acompanham os cliques da contagem.
+        const tempoContagem = Math.min(3, Math.max(0, Math.floor(
+          (agora - (captura.inicioContagem || agora)) /
+            (captura.duracaoTempo || 1),
+        )));
+        luzesCiclo.forEach((luz, i) => luz.classList.toggle("acesa", i === tempoContagem));
         return;
       }
       if (contagemFaixa) contagemFaixa.hidden = true;
@@ -2137,17 +3526,22 @@ export function ligarPlayer(secao) {
         }
       }
       const ciclos = Math.floor(((agora - inicioCiclo) * captura.taxa) / ciclo) + 1;
-      mostrarStatus(`● Gravando (${caminho}) — ciclo ${ciclos}. Toque junto com o loop; ao parar, encerro no fim do ciclo atual.`);
+      mostrarStatus(`● Gravando (${caminho}) — ciclo ${ciclos}. Toque junto com o loop; ao parar, conto 2 tempos e encerro.`);
     };
     atualizar();
     captura.timer = setInterval(atualizar, 200);
   }
 
-  // Parar (v0.25, pedido dele): não encerra na hora — aguarda o
-  // fim do ciclo atual e encerra automaticamente, para a faixa
-  // fechar o ciclo inteiro sem corte. Na contagem inicial, parar
-  // continua cancelando (nada gravado ainda). Toque a mais
-  // durante a espera é ignorado pelo estado "parando".
+  // Parar (v0.52, pedido dele): conta 2 tempos do metrônomo
+  // (2 × 60/BPM da gravação) a partir do toque e encerra — não
+  // espera mais o fim do ciclo. Como a faixa fica: recortada e
+  // alinhada em ciclos inteiros arredondando PARA CIMA — tudo o
+  // que foi tocado até o fim dos 2 tempos fica preservado e o
+  // resto do último ciclo entra em silêncio, para a faixa fechar
+  // no ciclo e repetir alinhada. Na contagem inicial, parar
+  // continua cancelando (nada gravado ainda) e o Cancelar segue
+  // livre em qualquer estado. Toque a mais durante os 2 tempos
+  // é ignorado pelo estado "parando" (bloqueio mantido).
   function pararGravacaoFaixa() {
     if (estadoFaixa !== "gravando" || !gravacao?.pedacos) return;
     const ctx = motor.ctx;
@@ -2158,20 +3552,17 @@ export function ligarPlayer(secao) {
       finalizarParadaFaixa(agora);
       return;
     }
-    const ciclosDecorridos =
-      Math.floor(((agora - captura.inicioCiclo) * captura.taxa) / captura.ciclo) + 1;
-    const fimCiclo = captura.inicioCiclo + (ciclosDecorridos * captura.ciclo) / captura.taxa;
-    const restante = fimCiclo - agora;
+    const duracaoTempo = captura.duracaoTempo || 60 / limitarBpm(bpmAtual, bpmOriginal);
+    const fimParada = agora + 2 * duracaoTempo;
+    captura.fimParada = fimParada;
+    secao.dataset.gravacaoParadaTempos = "2";
+    secao.dataset.gravacaoFimParada = fimParada.toFixed(3);
     pintarBotaoGravarFaixa("parando");
-    if (restante <= 0.03) {
-      finalizarParadaFaixa(fimCiclo);
-      return;
-    }
-    mostrarStatus("Parando no fim do ciclo… pode fechar o toque.");
+    mostrarStatus("Parando em 2 tempos… pode fechar o toque.");
     captura.timerParada = setTimeout(() => {
       if (gravacao !== captura || estadoFaixa !== "parando") return;
-      finalizarParadaFaixa(fimCiclo);
-    }, restante * 1000);
+      finalizarParadaFaixa(fimParada);
+    }, Math.max(0, (fimParada - agora) * 1000));
   }
 
   async function finalizarParadaFaixa(fim) {
@@ -2180,7 +3571,7 @@ export function ligarPlayer(secao) {
     if (!captura?.pedacos) return;
     const { pedacos, inicioCaptura, inicioCiclo, taxa, ciclo, canais } = captura;
     if (fim < inicioCiclo) {
-      // Ainda na contagem de 1 ciclo: Parar cancela, sem tela de
+      // Ainda na contagem de 4 tempos: Parar cancela, sem tela de
       // salvar (mesmo comportamento do vídeo). Um toque a mais
       // durante a contagem não pode virar "gravação pronta".
       pararCaptura();
@@ -2278,8 +3669,12 @@ export function ligarPlayer(secao) {
     // ataque: um começo intencional (anacruse, entrada adiantada)
     // não pode ser "corrigido" pela máquina — o ajuste fino manual
     // em ms, no detalhe da faixa, cobre o resíduo do aparelho.
-    const duracaoBuffer = (bruto.length / taxaAmostragem) * taxa;
-    const ciclos = Math.max(1, Math.round(duracaoBuffer / ciclo));
+    // Ciclos inteiros arredondando para cima (v0.52): o fim é
+    // 2 tempos após o Parar, nem sempre na fronteira do ciclo;
+    // a cauda tocada fica e o resto do ciclo é silêncio (o
+    // aparado abaixo já nasce zerado e só recebe o que existe).
+    const duracaoGravada = Math.max(0, (fim - inicioCiclo) * taxa);
+    const ciclos = Math.max(1, Math.ceil(duracaoGravada / ciclo - 1e-6));
     const amostrasReaisAlvo = Math.round(((ciclos * ciclo) / taxa) * taxaAmostragem);
     const alvoAmostras = Math.round(ciclos * ciclo * taxaAmostragem);
     const amostrasPorCanal = brutoPorCanal.map((brutoCanal) => {
@@ -2441,18 +3836,22 @@ export function ligarPlayer(secao) {
   let geracaoVideo = 0;
   function pintarBotaoGravarVideo(estado = estadoVideo) {
     estadoVideo = estado;
+    definirBloqueioGravacao(
+      "video",
+      estado === "preparando" || estado === "gravando" || estado === "parando",
+    );
     if (!botaoVideoParar) return;
     botaoVideoParar.dataset.estado = estado;
     botaoVideoParar.classList.toggle("gravando", estado === "gravando");
     botaoVideoParar.disabled = estado === "preparando" || estado === "parando";
     botaoVideoParar.innerHTML =
       estado === "gravando"
-        ? '<span aria-hidden="true">■</span> Parar'
+        ? '<span class="gravador-icone gravador-parar" aria-hidden="true"></span> Parar'
         : estado === "preparando"
           ? '<span aria-hidden="true">…</span> Preparando'
           : estado === "parando"
             ? '<span aria-hidden="true">…</span> Parando no fim do ciclo…'
-            : '<span aria-hidden="true">●</span> Gravar';
+            : '<span class="gravador-icone" aria-hidden="true"></span> Gravar';
     if (botaoVideoFechar) {
       // Fechar a janela só no estado pronto (prévia): gravando,
       // quem manda é o Parar (fim do ciclo) ou o Cancelar.
@@ -2468,7 +3867,7 @@ export function ligarPlayer(secao) {
   const botaoVideoDescartar = secao.querySelector("[data-video-descartar]");
 
   // Lista simples dos vídeos deste ritmo, com menu ⋮ (mesma da aba
-  // Meus Arquivos), dentro do painel Ações.
+  // Arquivos), dentro do painel Ações.
   const caixaVideosRitmo = secao.querySelector("[data-videos-ritmo]");
   const listaVideosRitmo = secao.querySelector("[data-videos-ritmo-lista]");
   async function carregarVideosDoRitmo() {
@@ -2560,6 +3959,8 @@ export function ligarPlayer(secao) {
     clearTimeout(gravacaoVideo.timerParada);
     try { gravacaoVideo.pararEspelho?.(); } catch { /* já parado */ }
     gravacaoVideo.pararEspelho = null;
+    gravacaoVideo.antiClipMic?.desconectar();
+    gravacaoVideo.antiClipMic = null;
     for (const trilha of gravacaoVideo.stream?.getTracks() || []) trilha.stop();
     esquecerStream(gravacaoVideo.stream);
   }
@@ -2773,15 +4174,78 @@ export function ligarPlayer(secao) {
       controle?.promessaCancelamento || new Promise(() => {}),
     ]);
     if (controle?.cancelado) throw erroCancelado();
+
+    // Imagem final em canvas (v0.50): cada quadro do vídeo é
+    // desenhado e a marca d'água "Criado com" + logo entra no
+    // rodapé à direita do arquivo salvo. Sem canvas/captureStream,
+    // cai para a trilha original e marca que não aplicou.
+    const resolucao = RESOLUCOES_VIDEO[resolucaoVideo()];
+    const largura = video.videoWidth || resolucao.largura;
+    const altura = video.videoHeight || resolucao.altura;
+    const logo = await carregarLogoMarcaDagua();
+    if (controle?.cancelado) throw erroCancelado();
+    let canvas = null;
+    let ctx2d = null;
+    let trilhaImagem = null;
+    let desenhandoMarca = false;
+    let quadroMarca = null;
+    try {
+      canvas = document.createElement("canvas");
+      canvas.width = largura;
+      canvas.height = altura;
+      ctx2d = canvas.getContext("2d");
+      if (ctx2d && canvas.captureStream) {
+        trilhaImagem = canvas.captureStream(30).getVideoTracks()[0] || null;
+      }
+    } catch {
+      canvas = null;
+      ctx2d = null;
+      trilhaImagem = null;
+    }
+    const marcaAplicada = Boolean(canvas && ctx2d && trilhaImagem);
+    const desenharQuadro = () => {
+      if (!desenhandoMarca || !ctx2d) return;
+      try {
+        ctx2d.drawImage(video, 0, 0, largura, altura);
+        desenharMarcaDaguaVideo(ctx2d, largura, altura, logo);
+      } catch { /* quadro ainda sem imagem */ }
+      quadroMarca = requestAnimationFrame(desenharQuadro);
+    };
+    if (marcaAplicada) {
+      // Primeiro quadro já com a marca, antes de o recorder abrir.
+      try {
+        ctx2d.drawImage(video, 0, 0, largura, altura);
+        desenharMarcaDaguaVideo(ctx2d, largura, altura, logo);
+      } catch { /* o loop de quadros cobre */ }
+      desenhandoMarca = true;
+      quadroMarca = requestAnimationFrame(desenharQuadro);
+    }
+    pendente.marcaDaguaAplicada = marcaAplicada;
+    secao.dataset.marcaDaguaVideo = marcaAplicada ? "criado-com-logo" : "indisponivel";
+    secao.dataset.marcaDaguaTransparencia = marcaAplicada ? "0.5" : "";
+
+    // Áudio final com anti-clip comum (v0.50): microfone do vídeo
+    // e loop entram com headroom no mesmo limitador/teto de 0,89,
+    // então a soma não clipa no arquivo salvo.
     const destino = ctx.createMediaStreamDestination();
+    const antiClipFinal = criarCadeiaAntiClipVideo(ctx, 1);
+    antiClipFinal.saida.connect(destino);
     const fonteMic = ctx.createMediaElementSource(video);
-    fonteMic.connect(destino);
-    const fonteLoop = ctx.createBufferSource();
-    fonteLoop.buffer = pendente.bufferLoop;
-    fonteLoop.connect(destino);
-    const captura = video.captureStream();
+    const ganhoMicFinal = ctx.createGain();
+    ganhoMicFinal.gain.value = 0.85;
+    fonteMic.connect(ganhoMicFinal);
+    ganhoMicFinal.connect(antiClipFinal.entrada);
+    let fonteLoop = null;
+    if (pendente.bufferLoop) {
+      fonteLoop = ctx.createBufferSource();
+      fonteLoop.buffer = pendente.bufferLoop;
+      const ganhoLoopFinal = ctx.createGain();
+      ganhoLoopFinal.gain.value = 0.85;
+      fonteLoop.connect(ganhoLoopFinal);
+      ganhoLoopFinal.connect(antiClipFinal.entrada);
+    }
     const trilhas = [
-      ...captura.getVideoTracks(),
+      ...(trilhaImagem ? [trilhaImagem] : video.captureStream().getVideoTracks()),
       ...destino.stream.getAudioTracks(),
     ];
     const recorder = new MediaRecorder(new MediaStream(trilhas), {
@@ -2811,9 +4275,11 @@ export function ligarPlayer(secao) {
     }, 300);
     try {
       recorder.start(250);
-      const ajuste = (pendente.ajusteMs || 0) / 1000;
-      if (ajuste >= 0) fonteLoop.start(ctx.currentTime + ajuste, 0);
-      else fonteLoop.start(ctx.currentTime, -ajuste);
+      if (fonteLoop) {
+        const ajuste = (pendente.ajusteMs || 0) / 1000;
+        if (ajuste >= 0) fonteLoop.start(ctx.currentTime + ajuste, 0);
+        else fonteLoop.start(ctx.currentTime, -ajuste);
+      }
       await video.play();
       await Promise.race([
         new Promise((resolve) => {
@@ -2824,7 +4290,7 @@ export function ligarPlayer(secao) {
         }),
         controle?.promessaCancelamento || new Promise(() => {}),
       ]);
-      try { fonteLoop.stop(); } catch { /* já terminou */ }
+      try { fonteLoop?.stop(); } catch { /* já terminou */ }
       video.pause?.();
       if (recorder.state !== "inactive") recorder.stop();
       const blob = await blobFinal;
@@ -2832,6 +4298,10 @@ export function ligarPlayer(secao) {
       if (controle?.cancelado) throw erroCancelado();
       return blob;
     } finally {
+      desenhandoMarca = false;
+      if (quadroMarca !== null) cancelAnimationFrame(quadroMarca);
+      try { trilhaImagem?.stop(); } catch { /* já parada */ }
+      antiClipFinal.desconectar();
       clearInterval(progresso);
       if (gravacaoVideo) gravacaoVideo.recorderRemix = null;
       video.pause?.();
@@ -2883,9 +4353,11 @@ export function ligarPlayer(secao) {
       blobVideo,
       blobLoop,
       bufferLoop,
-      // Sem remix (navegador sem captureStream) o arquivo já saiu
-      // mixado da gravação; com remix, o blob final nasce no salvar.
-      blobFinal: gravacaoVideo.recorderLoop ? null : blobVideo,
+      // O blob final nasce no salvar, sempre pela mixagem final:
+      // é nela que entram a marca d'água e o anti-clip (v0.50),
+      // mesmo quando não há loop separado para mixar.
+      blobFinal: null,
+      loopSeparado: Boolean(gravacaoVideo.recorderLoop),
       mimeType: gravacaoVideo.mimeType,
       duracaoSegundos: Math.round(duracao),
       miniatura,
@@ -2901,7 +4373,7 @@ export function ligarPlayer(secao) {
     mostrarStatusVideo(
       bufferLoop
         ? `Vídeo gravado (${formatarDuracao(duracao)}) e o loop parou. Ajuste o áudio de vídeo e salve.`
-        : `Vídeo gravado (${formatarDuracao(duracao)}) e o loop parou. Dê um nome para salvar em Meus Arquivos.`,
+        : `Vídeo gravado (${formatarDuracao(duracao)}) e o loop parou. Dê um nome para salvar em Arquivos.`,
     );
     const existentes = await lerVideos();
     campoVideoNome.value = `Vídeo ${secao.dataset.ritmoNome || ""}${secao.dataset.variacaoNome ? ` — ${secao.dataset.variacaoNome}` : ""} ${existentes.length + 1}`.trim();
@@ -3043,18 +4515,22 @@ export function ligarPlayer(secao) {
     let recorder;
     let recorderLoop = null;
     let mimeLoop = "";
+    let antiClipMic = null;
     try {
       if (remixSuportado()) {
-        // Vídeo + microfone com volume de entrada (v0.21): o mic
-        // passa por um ganho (limitado, sem clipar por construção
-        // do teto de 150%) antes de entrar no recorder.
+        // Vídeo + microfone com anti-clip (v0.50, relato dele:
+        // clipava). O volume de entrada continua valendo, mas com
+        // headroom de 0,70× e limitador/teto de 0,89 depois dele —
+        // o ataque do tambor não estoura a amostra do arquivo.
         let streamGravacao = stream;
         try {
           const destinoMic = ctx.createMediaStreamDestination();
-          const ganhoMic = ctx.createGain();
-          ganhoMic.gain.value = Math.min(3, volumeEntradaVideo() / 100);
-          ctx.createMediaStreamSource(stream).connect(ganhoMic);
-          ganhoMic.connect(destinoMic);
+          antiClipMic = conectarAntiClipVideo(
+            ctx,
+            ctx.createMediaStreamSource(stream),
+            destinoMic,
+            HEADROOM_MIC_VIDEO * Math.min(3, volumeEntradaVideo() / 100),
+          );
           const trilhasV = espelho.trilha ? [espelho.trilha] : [];
           const trilhasA = destinoMic.stream.getAudioTracks
             ? destinoMic.stream.getAudioTracks() : destinoMic.stream.getTracks();
@@ -3068,9 +4544,15 @@ export function ligarPlayer(secao) {
         });
       } else {
         // Sem captureStream não há remix: mixa já na gravação
-        // (loop + microfone), como até a v0.13.
+        // (loop + microfone), com o microfone entrando no mesmo
+        // barramento anti-clip do loop (a soma respeita o teto).
         const fonteMic = stream ? ctx.createMediaStreamSource(stream) : null;
-        fonteMic.connect(destino);
+        antiClipMic = conectarAntiClipVideo(
+          ctx,
+          fonteMic,
+          motor.antiClipGravacao?.entrada || destino,
+          HEADROOM_MIC_VIDEO * Math.min(3, volumeEntradaVideo() / 100),
+        );
         const trilhasVideo = espelho.trilha ? [espelho.trilha] : [];
         const trilhasAudio = destino.stream.getAudioTracks
           ? destino.stream.getAudioTracks()
@@ -3108,6 +4590,7 @@ export function ligarPlayer(secao) {
       timer: null,
       pendente: null,
       fontePreview: null,
+      antiClipMic,
       recorderRemix: null,
       remixando: false,
       parados: 0,
@@ -3284,25 +4767,29 @@ export function ligarPlayer(secao) {
     controle.aoProgresso = (fracao, texto) => aviso.atualizar(fracao, texto);
     aviso.atualizar(0, "Aplicando o ajuste e salvando…");
     (async () => {
-      let blob = pendente.blobFinal;
+      let blob = null;
       let avisoSemLoop = false;
       try {
-        if (!blob) {
-          if (!pendente.bufferLoop) {
-            // O loop não decodificou: salva vídeo + microfone e
-            // avisa, em vez de perder a gravação inteira.
-            blob = pendente.blobVideo;
-            avisoSemLoop = true;
-          } else {
-            blob = await remixarVideo(pendente, controle);
+        // Mixagem final sempre (v0.50): marca d'água "Criado com"
+        // + logo no arquivo e anti-clip na soma microfone + loop.
+        try {
+          blob = await remixarVideo(pendente, controle);
+        } catch (erroRemix) {
+          if (erroRemix?.name === "SalvamentoCancelado" || pendente.bufferLoop) {
+            throw erroRemix;
           }
+          // Sem loop separado para perder, a reserva honesta é o
+          // arquivo da gravação (sem a marca) em vez de perder tudo.
+          blob = pendente.blobVideo;
+          pendente.marcaDaguaAplicada = false;
         }
+        avisoSemLoop = Boolean(pendente.loopSeparado && !pendente.bufferLoop);
         if (controle.cancelado) {
           const erro = new Error("salvamento cancelado");
           erro.name = "SalvamentoCancelado";
           throw erro;
         }
-        aviso.atualizar(0.98, "Guardando em Meus Arquivos…");
+        aviso.atualizar(0.98, "Guardando em Arquivos…");
         await adicionarVideo({
           id: `video-${Date.now()}`,
           nome,
@@ -3351,8 +4838,8 @@ export function ligarPlayer(secao) {
       capturaVideo.salvandoBackground = false;
       aviso.concluir(
         avisoSemLoop
-          ? `Vídeo “${nome}” salvo em Meus Arquivos (sem o áudio do loop, que não decodificou).`
-          : `Vídeo “${nome}” salvo em Meus Arquivos.`,
+          ? `Vídeo “${nome}” salvo em Arquivos (sem o áudio do loop, que não decodificou).`
+          : `Vídeo “${nome}” salvo em Arquivos.`,
       );
       if (secao.isConnected && gravacaoVideo === capturaVideo) {
         fecharPainelVideo();
@@ -3392,6 +4879,8 @@ export function ligarPlayer(secao) {
   // qualquer gravação em curso, solta câmera/microfone e para o
   // loop — nada continua tocando com a tela desmontada.
   encerrarAoSair = () => {
+    liberarBloqueioGravacao();
+    document.removeEventListener("click", impedirNavegacaoGravando, true);
     geracaoFaixa += 1;
     if (gravacao && !gravacao.pendente) pararCaptura();
     gravacao = null;

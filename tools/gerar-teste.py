@@ -102,12 +102,12 @@ catalogo["noticias"] = [
      "texto": "Tambores, cantos e dança em roda: conheça a história e toque junto.",
      "link": {"tipo": "interno", "destino": "#/ritmo-detalhes/jongo"}},
     {"slug": "saiba-mais-povaria", "tipo": "novidade", "ativa": True, "ordem": 2,
-     "exemplo": True, "imagem": "midia/ritmos/samba-de-roda.jpg",
+     "exemplo": True, "imagem": "midia/ritmos/afro-brasileiros.jpg",
      "titulo": "Saiba mais sobre o App Povaria",
      "texto": "O que é o Povaria, quem faz e o que mudou nas últimas versões.",
      "link": {"tipo": "interno", "destino": "#/sobre"}},
     {"slug": "bem-vindo-povaria", "tipo": "novidade", "ativa": True, "ordem": 3,
-     "exemplo": True, "imagem": "midia/ritmos/samba-de-roda.jpg",
+     "exemplo": True, "imagem": "midia/ritmos/capoeira-angola.jpg",
      "titulo": "Bem-vindo ao Povaria",
      "texto": "Toque junto com a cultura popular: loops, mestres e espaços de cada ritmo.",
      "link": {"tipo": "interno", "destino": "#/ritmos"}},
@@ -122,7 +122,7 @@ catalogo["noticias"] = [
      "texto": "Berimbau, pandeiro, caxambu e mais: quem ensina e onde comprar.",
      "link": {"tipo": "interno", "destino": "#/instrumentos"}},
     {"slug": "grave-seu-video", "tipo": "novidade", "ativa": True, "ordem": 6,
-     "exemplo": True, "imagem": "midia/ritmos/coco.jpg",
+     "exemplo": True, "imagem": "midia/ritmos/jongo.jpg",
      "titulo": "Grave seu vídeo tocando junto",
      "texto": "Entre num ritmo, toque o loop e grave você na roda. Fica em Meus Vídeos.",
      "link": {"tipo": "interno", "destino": "#/meus-videos"}},
@@ -132,7 +132,7 @@ catalogo["noticias"] = [
      "texto": "História, galerias, mestres visitantes e mídia do grupo, desde 2014.",
      "link": {"tipo": "externo", "url": "https://povaria.github.io/jongodocerrado/"}},
     {"slug": "aviso-exemplo", "tipo": "alerta", "ativa": True, "ordem": 8,
-     "exemplo": True, "imagem": "midia/ritmos/coco.jpg",
+     "exemplo": True, "imagem": "midia/ritmos/afro-brasileiros.jpg",
      "titulo": "Alerta de exemplo",
      "texto": "Aqui entram avisos e alertas cadastrados por você."},
     {"slug": "noticia-inativa-exemplo", "tipo": "novidade", "ativa": False, "ordem": 9,
@@ -360,18 +360,21 @@ catalogo["variacoes"] = [
     {"slug": "jongo-paulista", "ritmo": "jongo", "nome": "Jongo Paulista",
      "descricao": "Variação de exemplo: áudio de teste reaproveitado até a gravação própria.",
      "historia": "", "ordem": 3, "exemplo": True},
+    {"slug": "angola", "ritmo": "capoeira-angola", "nome": "Angola",
+     "descricao": "Capoeira Angola lenta, a 68 BPM, com berimbau, atabaque, pandeiro e agogô reais, extraídos de reel de André Hosoi (@hosoi_music) — provisório, até a gravação própria. O ciclo tem 2 voltas, para a frase inteira do berimbau. Crédito: André Hosoi (@hosoi_music).",
+     "historia": "", "ordem": 2, "exemplo": False, "creditos": "André Hosoi (@hosoi_music) — stems extraídos do reel de Capoeira Angola a 68 BPM (DhIXCEztlax), uso provisório aprovado para teste; publicação depende de autorização do autor."},
     {"slug": "toque-angola", "ritmo": "capoeira-angola", "nome": "Toque Angola",
      "descricao": "O toque da capoeira angola: berimbau, atabaque, pandeiro, agogô e reco-reco. Loop de teste até a gravação própria.",
-     "historia": "", "ordem": 2, "exemplo": True},
+     "historia": "", "ordem": 3, "exemplo": True},
     {"slug": "toque-cavalaria", "ritmo": "capoeira-angola", "nome": "Toque Cavalaria",
      "descricao": "Loop de teste sintetizado até a gravação própria.",
-     "historia": "", "ordem": 3, "exemplo": True},
+     "historia": "", "ordem": 4, "exemplo": True},
     {"slug": "toque-iuna", "ritmo": "capoeira-angola", "nome": "Toque Iúna",
      "descricao": "Loop de teste sintetizado até a gravação própria.",
-     "historia": "", "ordem": 4, "exemplo": True},
+     "historia": "", "ordem": 5, "exemplo": True},
     {"slug": "toque-sao-bento", "ritmo": "capoeira-angola", "nome": "Toque São Bento",
      "descricao": "Loop de teste sintetizado até a gravação própria.",
-     "historia": "", "ordem": 5, "exemplo": True},
+     "historia": "", "ordem": 6, "exemplo": True},
     {"slug": "regional", "ritmo": "capoeira-angola", "nome": "Regional",
      "descricao": "Capoeira Regional com berimbau, atabaque, pandeiro e agogô reais, extraídos de reel de André Hosoi (@hosoi_music) — provisório, até a gravação própria. Crédito: André Hosoi (@hosoi_music).",
      "historia": "", "ordem": 1, "exemplo": False, "creditos": "André Hosoi (@hosoi_music) — stems extraídos do reel “O tempo do berimbau — Capoeira Regional · Ritmo em estrelas”, uso provisório aprovado para teste; publicação depende de autorização do autor."},
@@ -471,6 +474,25 @@ _loop_variacao("capoeira-regional", "capoeira-angola", "regional",
                 ("pandeiro", _REG.format("pandeiro")),
                 ("agogo", _REG.format("agogo"))],
                creditos="André Hosoi (@hosoi_music) — stems extraídos do reel “O tempo do berimbau — Capoeira Regional · Ritmo em estrelas”, uso provisório aprovado para teste; publicação depende de autorização do autor.")
+# --- Capoeira Angola: stems reais extraídos de reel (v0.39) ---
+# Pedido dele em 2026-12-20, reel DhIXCEztlax do André Hosoi
+# (@hosoi_music), 68 BPM. Ciclo de 2 voltas (14,1176 s, 16 tempos)
+# para a frase inteira do berimbau; atabaque/pandeiro/agogô com a
+# volta solo repetida. Stems em frontend/assets/capoeira-angola/
+# (README com origem e crédito). Provisório até ele gravar;
+# publicação depende de autorização do autor.
+for _inst in ("berimbau", "atabaque", "pandeiro", "agogo"):
+    _dados = (FRONT / f"assets/capoeira-angola/{_inst}.mp3").read_bytes()
+    midias[f"midia/loops/stems/capoeira-angola-real-{_inst}.mp3"] = \
+        base64.b64encode(_dados).decode()
+_ANG = "midia/loops/stems/capoeira-angola-real-{}.mp3"
+_loop_variacao("capoeira-angola-loop", "capoeira-angola", "angola",
+               "Capoeira — Angola (provisório)", 68,
+               [("berimbau", _ANG.format("berimbau")),
+                ("atabaque", _ANG.format("atabaque")),
+                ("pandeiro", _ANG.format("pandeiro")),
+                ("agogo", _ANG.format("agogo"))],
+               creditos="André Hosoi (@hosoi_music) — stems extraídos do reel de Capoeira Angola a 68 BPM (DhIXCEztlax), uso provisório aprovado para teste; publicação depende de autorização do autor.")
 _JON = "midia/loops/stems/jongo-{}.mp3"
 _loop_variacao("jongo-carioca-loop", "jongo", "jongo-carioca",
                "Jongo Carioca (exemplo)", 112,
@@ -616,6 +638,179 @@ for _instrumento in catalogo["instrumentos"]:
             _pasta, _arq, f"midia/instrumentos/{_instrumento['slug']}-foto.jpg")
         _instrumento["foto_credito"] = _credito
 
+
+# --- Ritmo Afro-brasileiros (v0.40) ---
+# Seis variações extraídas de reels do André Hosoi (@hosoi_music)
+# pelo processo dele (solo de cada instrumento, mesmo ciclo e
+# andamento medidos), provisórias até o Apoena gravar as dele —
+# publicação depende de autorização do autor. Instrumentos novos
+# no catálogo: rum, rumpi, lé, gã, bombo e caixa (ganzá já havia).
+_INSTRUMENTOS_AFRO = [
+    ("rum", "Rum", "O maior dos três atabaques do candomblé, o tambor grave e solista: é ele quem fala e desenha a frase sobre a base de rumpi, lé e gã."),
+    ("rumpi", "Rumpi", "Atabaque médio do candomblé: sustenta a base do toque, entre o lé agudo e o rum grave."),
+    ("le", "Lé", "O menor e mais agudo dos três atabaques do candomblé: repica sobre a base, em diálogo com o rumpi."),
+    ("ga", "Gã", "Sino de metal de uma só campana, o guia do candomblé: marca o desenho rítmico que os atabaques seguem."),
+    ("bombo", "Bombo", "Tambor grave de corpo largo da ciranda e de outras rodas do Nordeste: marca o pulso fundo sobre o qual caixa e ganzá desenham."),
+    ("caixa", "Caixa", "Tambor raso com esteira, tocado com baquetas: na ciranda, desenha o contratempo sobre o bombo e a ganzá."),
+]
+_slugs_instrumentos = {i["slug"] for i in catalogo["instrumentos"]}
+_ordem_instrumento = max(i.get("ordem", 0) for i in catalogo["instrumentos"])
+for _slug, _nome, _descricao in _INSTRUMENTOS_AFRO:
+    if _slug in _slugs_instrumentos:
+        continue
+    _ordem_instrumento += 1
+    catalogo["instrumentos"].append({
+        "slug": _slug, "nome": _nome, "descricao": _descricao,
+        "detalhes": "", "imagem": f"midia/instrumentos/{_slug}.jpg",
+        "link_aprender": "", "link_comprar": "",
+        "ordem": _ordem_instrumento, "profissionais": [], "lojas": [],
+    })
+    embutir_imagem(ILUSTRACOES / f"instrumento-{_slug}.jpg",
+                   f"midia/instrumentos/{_slug}.jpg", 480, 78)
+
+if not any(r["slug"] == "afro-brasileiros" for r in catalogo["ritmos"]):
+    catalogo["ritmos"].append({
+        "slug": "afro-brasileiros", "nome": "Afro-brasileiros",
+        "descricao": "Toques de matriz africana que vivem no Brasil — do candomblé às rodas populares: Congo de Ouro, Nagô, Batá, Ciranda, Barravento e Aguerê, com rum, rumpi, lé e gã desenhando o ciclo.",
+        "historia": "Reúne toques de raiz africana cultivados no Brasil: os do candomblé, com os três atabaques (rum, rumpi e lé) guiados pelo gã, e os das rodas populares, como a ciranda de Pernambuco. Cada variação aqui traz o ciclo medido do material de referência, com o crédito do autor — provisório até as gravações próprias entrarem.",
+        "imagem_capa": "midia/ritmos/afro-brasileiros.jpg",
+        "matriz": "afro", "ordem": 5, "patrimonio": "",
+        "territorio": "Brasil — terreiros e rodas populares",
+        "subgenero": "", "aprender": [], "fonte": "", "fonte_url": "",
+    })
+embutir_imagem(ILUSTRACOES / "ritmo-afro-brasileiros.jpg",
+               "midia/ritmos/afro-brasileiros.jpg", 720, 78)
+
+# (slug, nome, bpm, pasta, stems[(instrumento, arquivo)], descrição, reel)
+_VARIACOES_AFRO = [
+    ("congo-de-ouro", "Congo de Ouro", 110, "afro-congo-de-ouro",
+     [("ga", "ga.mp3"), ("le", "le.mp3"), ("rumpi", "rumpi.mp3"), ("rum", "rum.mp3")],
+     "Toque de raiz banto, do candomblé de Angola: o gã desenha a “estrela” de cinco toques que guia lé, rumpi e rum. Ciclo de uma volta (4 tempos) a 110 BPM.",
+     "Dg8OxSDzDYv"),
+    ("nago", "Nagô", 100, "afro-nago",
+     [("rum", "rum.mp3"), ("ga", "ga.mp3")],
+     "Ciclo longo de 16 tempos a 100 BPM: o rum fala e o gã marca a hora. No material de referência só rum e gã têm trecho solo — rumpi e lé entram quando houver gravação própria.",
+     "Dg07iKcNqZE"),
+    ("bata", "Batá", 82, "afro-bata",
+     [("rum", "rum.mp3"), ("rumpi", "rumpi.mp3"), ("le", "le.mp3"), ("agogo", "agogo.mp3")],
+     "Quem manda é o rum: seu ciclo de 4 compassos define o desenho de rumpi, lé e agogô, com o microtempo de cada toque. Ciclo de 11,7 s a 82 BPM.",
+     "DgoXyMatAOE"),
+    ("ciranda", "Ciranda", 103, "afro-ciranda",
+     [("bombo", "bombo.mp3"), ("caixa", "caixa.mp3"), ("ganza", "ganza.mp3")],
+     "Roda de Pernambuco: bombo, caixa e ganzá, com o grave mudando de um compasso para o outro. O desenho completo se repete a cada 8 compassos, a 103 BPM.",
+     "DgpIFOVP0be"),
+    ("barravento", "Barravento", 108, "afro-barravento",
+     [("rum", "rum.mp3"), ("rumpi", "rumpi.mp3"), ("le", "le.mp3"), ("ga", "ga.mp3")],
+     "Os outros tambores repetem a cada volta; o rum, não: sua frase leva 10 voltas para se repetir, sobre a base de gã, lé e rumpi. Ciclo de 22,2 s.",
+     "DgkhaM9xfMC"),
+    ("aguere", "Aguerê", 82, "afro-aguere",
+     [("rum", "rum.mp3"), ("rumpi", "rumpi.mp3"), ("le", "le.mp3"), ("ga", "ga.mp3")],
+     "Gã, lé e rumpi fecham o desenho em um compasso, mas o rum solista leva 4 compassos — 64 semicolcheias — para dizer a frase inteira, a 82 BPM.",
+     "DgVYB8EvS-0"),
+]
+for _ordem, (_slug, _nome, _bpm, _pasta, _stems, _descricao, _reel) in enumerate(_VARIACOES_AFRO, 1):
+    if not any(v["slug"] == _slug for v in catalogo["variacoes"]):
+        catalogo["variacoes"].append({
+            "slug": _slug, "ritmo": "afro-brasileiros", "nome": _nome,
+            "descricao": _descricao + " Crédito: André Hosoi (@hosoi_music).",
+            "historia": "", "exemplo": False, "ordem": _ordem,
+            "imagem": "",
+            "creditos": f"André Hosoi (@hosoi_music) — stems extraídos do reel {_nome} ({_reel}), uso provisório aprovado para teste; publicação depende de autorização do autor.",
+        })
+    _loop_slug = f"afro-{_slug}"
+    _stems_loop = []
+    for _inst, _arq in _stems:
+        _dados = (FRONT / f"assets/{_pasta}/{_arq}").read_bytes()
+        _caminho = f"midia/loops/stems/{_loop_slug}-{_inst}.mp3"
+        midias[_caminho] = base64.b64encode(_dados).decode()
+        _stems_loop.append((_inst, _caminho))
+    _loop_variacao(
+        _loop_slug, "afro-brasileiros", _slug,
+        f"Afro-brasileiros — {_nome} (provisório)", _bpm, _stems_loop,
+        creditos=f"André Hosoi (@hosoi_music) — stems extraídos do reel {_nome} ({_reel}), uso provisório aprovado para teste; publicação depende de autorização do autor.")
+
+# --- Foto do Apoena no Sobre (v0.40) ---
+# Foto de perfil dele (JPEG conferido), embutida como mídia; o
+# Instagram @apoenamachado vai no texto do Sobre (telas.js).
+_FOTO_APOENA = Path.home() / "workspace/profile-images/user-profile-reference.jpg"
+if _FOTO_APOENA.exists():
+    embutir_imagem(_FOTO_APOENA, "midia/sobre/apoena.jpg", 320, 85)
+
+
+# Autor do loop (v0.40): campo próprio para o card "Sobre este
+# loop" (Autor/Tempo) — estrutura pronta para mais campos de
+# crédito. Sem autor cadastrado, o app mostra o crédito que
+# constar ou "Crédito a cadastrar"/exemplo, sem inventar.
+_AUTORES_LOOP = {
+    "capoeira-regional": "André Hosoi (@hosoi_music)",
+    "capoeira-angola-loop": "André Hosoi (@hosoi_music)",
+}
+for _loop in catalogo["loops"]:
+    if _loop["slug"] in _AUTORES_LOOP:
+        _loop["autor"] = _AUTORES_LOOP[_loop["slug"]]
+    if _loop["slug"].startswith("afro-"):
+        _loop.setdefault("autor", "André Hosoi (@hosoi_music)")
+
+
+# --- Limpeza de exemplos (v0.41, pedido dele) ---
+# Exclui do app todos os ritmos e variações de exemplo (selo
+# Exemplo): ficam só os reais/provisórios — Jongo do Tamandaré;
+# Capoeira Regional e Angola; Afro-brasileiros (Congo de Ouro,
+# Nagô, Batá, Ciranda, Barravento e Aguerê). Ritmo que fica sem
+# variação real sai junto (samba de roda e coco), com seus loops,
+# stems, capas e fichas ligadas só a ele. Profissionais/lojas de
+# exemplo NÃO saem: o pedido foi só ritmos e variações.
+catalogo["variacoes"] = [v for v in catalogo["variacoes"] if not v.get("exemplo")]
+_variacoes_reais = {v["slug"] for v in catalogo["variacoes"]}
+catalogo["loops"] = [l for l in catalogo["loops"]
+                     if l.get("variacao") in _variacoes_reais]
+_loops_reais = {l["slug"] for l in catalogo["loops"]}
+catalogo["stems"] = [s for s in catalogo["stems"] if s["loop"] in _loops_reais]
+_ritmos_reais = {v["ritmo"] for v in catalogo["variacoes"]}
+catalogo["ritmos"] = [r for r in catalogo["ritmos"] if r["slug"] in _ritmos_reais]
+for _colecao in ("pessoas", "grupos", "professores", "espacos"):
+    _fichas = []
+    for _ficha in catalogo.get(_colecao, []):
+        _ligados = [r for r in _ficha.get("ritmos", []) if r in _ritmos_reais]
+        if _ficha.get("ritmos") and not _ligados:
+            continue
+        _ficha["ritmos"] = _ligados
+        _fichas.append(_ficha)
+    catalogo[_colecao] = _fichas
+# Mídias dos exemplos fora do pacote (capas, stems de teste e a
+# foto de mestra do ritmo excluído): o app não carrega o que não
+# existe mais no catálogo.
+for _caminho in list(midias):
+    if _caminho.startswith(("midia/ritmos/samba-de-roda", "midia/ritmos/coco",
+                            "midia/variacoes/jongo-carioca",
+                            "midia/variacoes/jongo-paulista",
+                            "midia/mestres/dona-edith-do-prato")):
+        midias.pop(_caminho, None)
+    elif _caminho.startswith("midia/loops/stems/") and _caminho.endswith(".wav"):
+        midias.pop(_caminho, None)
+
+# Ícones flat dos instrumentos (v0.42, aprovados por ele:
+# "Perfeito"): substituem a ilustração antiga de cada instrumento
+# no card, no mixer e no detalhe. Layout atual mantido.
+for _instrumento in catalogo["instrumentos"]:
+    _flat = ILUSTRACOES / f"icones-flat/{_instrumento['slug']}.jpg"
+    if _flat.exists():
+        embutir_imagem(_flat, f"midia/instrumentos/{_instrumento['slug']}.jpg",
+                       480, 85)
+        _instrumento["imagem"] = f"midia/instrumentos/{_instrumento['slug']}.jpg"
+# Resíduo da identidade cancelada fora do pacote.
+for _caminho in ("midia/marca/logo-povaria.jpg", "midia/marca/pov-selo.jpg"):
+    midias.pop(_caminho, None)
+
+# Logo original aprovada (v0.43): PNG com transparência embutido
+# como está, sem redesenhar nem engrossar.
+for _nome in ("logo-branco.png", "logo-preto.png",
+              "logo-letreiro-branco.png", "logo-letreiro-preto.png"):
+    _origem = FRONT / f"assets/marca/{_nome}"
+    if _origem.exists():
+        midias[f"midia/marca/{_nome}"] = base64.b64encode(
+            _origem.read_bytes()).decode()
+
 # --- Manifesto recalculado ---
 lista_midias = []
 for caminho in sorted(midias):
@@ -685,6 +880,15 @@ window.fetch = async (entrada, opcoes) => {
 """
 
 html = (FRONT / "index.html").read_text(encoding="utf-8")
+# Logo do cabeçalho já com src embutido no HTML gerado (v0.44):
+# ela aparece na primeira pintura, sem depender da resolução de
+# mídias em tempo de execução — foi o que ele viu faltando.
+for _nome in ("logo-letreiro-preto.png", "logo-letreiro-branco.png"):
+    if f"midia/marca/{_nome}" in midias:
+        html = html.replace(
+            f'data-midia="midia/marca/{_nome}"',
+            f'data-midia="midia/marca/{_nome}" '
+            f'src="data:image/png;base64,{midias[f"midia/marca/{_nome}"]}"')
 css = (FRONT / "src/shared/styles.css").read_text(encoding="utf-8")
 html = html.replace('<link rel="stylesheet" href="src/shared/styles.css">',
                     f"<style>\n{css}\n</style>")

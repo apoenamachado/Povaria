@@ -36,42 +36,6 @@
     }
   },
   {
-    "model": "ritmos.ritmo",
-    "pk": 3,
-    "fields": {
-      "nome": "Samba de Roda",
-      "slug": "samba-de-roda",
-      "descricao": "Samba do Recôncavo Baiano, com viola, pandeiro, prato-e-faca e palmas na roda.",
-      "historia": "",
-      "territorio": "Recôncavo Baiano",
-      "matriz": "afro",
-      "patrimonio": "Patrimônio imaterial do Brasil (IPHAN, 2004)",
-      "imagem_capa": "",
-      "ordem": 3,
-      "ativo": true,
-      "criado_em": "2026-12-15T12:00:00-03:00",
-      "atualizado_em": "2026-12-15T12:00:00-03:00"
-    }
-  },
-  {
-    "model": "ritmos.ritmo",
-    "pk": 4,
-    "fields": {
-      "nome": "Coco",
-      "slug": "coco",
-      "descricao": "Ritmo nordestino de canto responsorial e dança, com zabumba, pandeiro, ganzá e triângulo.",
-      "historia": "",
-      "territorio": "Nordeste (litoral e sertão)",
-      "matriz": "afro-indigena",
-      "patrimonio": "",
-      "imagem_capa": "",
-      "ordem": 4,
-      "ativo": true,
-      "criado_em": "2026-12-15T12:00:00-03:00",
-      "atualizado_em": "2026-12-15T12:00:00-03:00"
-    }
-  },
-  {
     "model": "ritmos.variacao",
     "pk": 1,
     "fields": {
@@ -79,126 +43,6 @@
       "nome": "Jongo do Tamandaré",
       "slug": "jongo-do-tamandare",
       "descricao": "Toque com os tambores reais gravados: candongueiro, caxambu e tambu.",
-      "historia": "",
-      "ordem": 1,
-      "ativo": true,
-      "criado_em": "2026-12-18T03:49:00-03:00",
-      "atualizado_em": "2026-12-18T03:49:00-03:00"
-    }
-  },
-  {
-    "model": "ritmos.variacao",
-    "pk": 2,
-    "fields": {
-      "ritmo": 1,
-      "nome": "Jongo Carioca",
-      "slug": "jongo-carioca",
-      "descricao": "Variação de exemplo: áudio de teste reaproveitado até a gravação própria.",
-      "historia": "",
-      "ordem": 2,
-      "ativo": true,
-      "criado_em": "2026-12-18T03:49:00-03:00",
-      "atualizado_em": "2026-12-18T03:49:00-03:00"
-    }
-  },
-  {
-    "model": "ritmos.variacao",
-    "pk": 3,
-    "fields": {
-      "ritmo": 1,
-      "nome": "Jongo Paulista",
-      "slug": "jongo-paulista",
-      "descricao": "Variação de exemplo: áudio de teste reaproveitado até a gravação própria.",
-      "historia": "",
-      "ordem": 3,
-      "ativo": true,
-      "criado_em": "2026-12-18T03:49:00-03:00",
-      "atualizado_em": "2026-12-18T03:49:00-03:00"
-    }
-  },
-  {
-    "model": "ritmos.variacao",
-    "pk": 4,
-    "fields": {
-      "ritmo": 2,
-      "nome": "Toque Angola",
-      "slug": "toque-angola",
-      "descricao": "O toque da capoeira angola: berimbau, atabaque, pandeiro, agogô e reco-reco.",
-      "historia": "",
-      "ordem": 2,
-      "ativo": true,
-      "criado_em": "2026-12-18T03:49:00-03:00",
-      "atualizado_em": "2026-12-18T03:49:00-03:00"
-    }
-  },
-  {
-    "model": "ritmos.variacao",
-    "pk": 5,
-    "fields": {
-      "ritmo": 2,
-      "nome": "Toque Cavalaria",
-      "slug": "toque-cavalaria",
-      "descricao": "Variação de exemplo: loop de teste sintetizado até a gravação própria.",
-      "historia": "",
-      "ordem": 3,
-      "ativo": true,
-      "criado_em": "2026-12-18T03:49:00-03:00",
-      "atualizado_em": "2026-12-18T03:49:00-03:00"
-    }
-  },
-  {
-    "model": "ritmos.variacao",
-    "pk": 6,
-    "fields": {
-      "ritmo": 2,
-      "nome": "Toque Iúna",
-      "slug": "toque-iuna",
-      "descricao": "Variação de exemplo: loop de teste sintetizado até a gravação própria.",
-      "historia": "",
-      "ordem": 4,
-      "ativo": true,
-      "criado_em": "2026-12-18T03:49:00-03:00",
-      "atualizado_em": "2026-12-18T03:49:00-03:00"
-    }
-  },
-  {
-    "model": "ritmos.variacao",
-    "pk": 7,
-    "fields": {
-      "ritmo": 2,
-      "nome": "Toque São Bento",
-      "slug": "toque-sao-bento",
-      "descricao": "Variação de exemplo: loop de teste sintetizado até a gravação própria.",
-      "historia": "",
-      "ordem": 5,
-      "ativo": true,
-      "criado_em": "2026-12-18T03:49:00-03:00",
-      "atualizado_em": "2026-12-18T03:49:00-03:00"
-    }
-  },
-  {
-    "model": "ritmos.variacao",
-    "pk": 8,
-    "fields": {
-      "ritmo": 3,
-      "nome": "Toque de referência",
-      "slug": "samba-de-roda-referencia",
-      "descricao": "Viola machete, pandeiro, prato-e-faca, atabaque e chocalho.",
-      "historia": "",
-      "ordem": 1,
-      "ativo": true,
-      "criado_em": "2026-12-18T03:49:00-03:00",
-      "atualizado_em": "2026-12-18T03:49:00-03:00"
-    }
-  },
-  {
-    "model": "ritmos.variacao",
-    "pk": 9,
-    "fields": {
-      "ritmo": 4,
-      "nome": "Toque de referência",
-      "slug": "coco-referencia",
-      "descricao": "Zabumba, pandeiro, ganzá e triângulo.",
       "historia": "",
       "ordem": 1,
       "ativo": true,
@@ -462,142 +306,6 @@
     }
   },
   {
-    "model": "loops.loop",
-    "pk": 2,
-    "fields": {
-      "ritmo": 2,
-      "titulo": "Capoeira — toque de referência (gravar)",
-      "andamento_bpm": 96,
-      "compasso": "4/4",
-      "variacao": 4,
-      "audio_referencia": "",
-      "creditos": "",
-      "ordem": 1,
-      "ativo": true,
-      "criado_em": "2026-12-15T12:00:00-03:00",
-      "atualizado_em": "2026-12-15T12:00:00-03:00"
-    }
-  },
-  {
-    "model": "loops.loop",
-    "pk": 3,
-    "fields": {
-      "ritmo": 3,
-      "titulo": "Samba de Roda — toque de referência (gravar)",
-      "andamento_bpm": 96,
-      "compasso": "4/4",
-      "variacao": 8,
-      "audio_referencia": "",
-      "creditos": "",
-      "ordem": 1,
-      "ativo": true,
-      "criado_em": "2026-12-15T12:00:00-03:00",
-      "atualizado_em": "2026-12-15T12:00:00-03:00"
-    }
-  },
-  {
-    "model": "loops.loop",
-    "pk": 4,
-    "fields": {
-      "ritmo": 4,
-      "titulo": "Coco — toque de referência (gravar)",
-      "andamento_bpm": 96,
-      "compasso": "4/4",
-      "variacao": 9,
-      "audio_referencia": "",
-      "creditos": "",
-      "ordem": 1,
-      "ativo": true,
-      "criado_em": "2026-12-15T12:00:00-03:00",
-      "atualizado_em": "2026-12-15T12:00:00-03:00"
-    }
-  },
-  {
-    "model": "loops.loop",
-    "pk": 5,
-    "fields": {
-      "ritmo": 2,
-      "titulo": "Capoeira — Toque Cavalaria (exemplo, gravar)",
-      "andamento_bpm": 120,
-      "compasso": "4/4",
-      "variacao": 5,
-      "audio_referencia": "",
-      "creditos": "",
-      "ordem": 1,
-      "ativo": true,
-      "criado_em": "2026-12-18T03:49:00-03:00",
-      "atualizado_em": "2026-12-18T03:49:00-03:00"
-    }
-  },
-  {
-    "model": "loops.loop",
-    "pk": 6,
-    "fields": {
-      "ritmo": 2,
-      "titulo": "Capoeira — Toque Iúna (exemplo, gravar)",
-      "andamento_bpm": 84,
-      "compasso": "4/4",
-      "variacao": 6,
-      "audio_referencia": "",
-      "creditos": "",
-      "ordem": 1,
-      "ativo": true,
-      "criado_em": "2026-12-18T03:49:00-03:00",
-      "atualizado_em": "2026-12-18T03:49:00-03:00"
-    }
-  },
-  {
-    "model": "loops.loop",
-    "pk": 7,
-    "fields": {
-      "ritmo": 2,
-      "titulo": "Capoeira — Toque São Bento (exemplo, gravar)",
-      "andamento_bpm": 108,
-      "compasso": "4/4",
-      "variacao": 7,
-      "audio_referencia": "",
-      "creditos": "",
-      "ordem": 1,
-      "ativo": true,
-      "criado_em": "2026-12-18T03:49:00-03:00",
-      "atualizado_em": "2026-12-18T03:49:00-03:00"
-    }
-  },
-  {
-    "model": "loops.loop",
-    "pk": 8,
-    "fields": {
-      "ritmo": 1,
-      "titulo": "Jongo Carioca (exemplo, gravar)",
-      "andamento_bpm": 112,
-      "compasso": "4/4",
-      "variacao": 2,
-      "audio_referencia": "",
-      "creditos": "",
-      "ordem": 1,
-      "ativo": true,
-      "criado_em": "2026-12-18T03:49:00-03:00",
-      "atualizado_em": "2026-12-18T03:49:00-03:00"
-    }
-  },
-  {
-    "model": "loops.loop",
-    "pk": 9,
-    "fields": {
-      "ritmo": 1,
-      "titulo": "Jongo Paulista (exemplo, gravar)",
-      "andamento_bpm": 104,
-      "compasso": "4/4",
-      "variacao": 3,
-      "audio_referencia": "",
-      "creditos": "",
-      "ordem": 1,
-      "ativo": true,
-      "criado_em": "2026-12-18T03:49:00-03:00",
-      "atualizado_em": "2026-12-18T03:49:00-03:00"
-    }
-  },
-  {
     "model": "loops.instrumentodoloop",
     "pk": 1,
     "fields": {
@@ -650,412 +358,6 @@
       "volume_padrao": 0.8,
       "pan_padrao": 0,
       "ordem": 4,
-      "ativo": true
-    }
-  },
-  {
-    "model": "loops.instrumentodoloop",
-    "pk": 5,
-    "fields": {
-      "loop": 2,
-      "instrumento": 5,
-      "funcao": "",
-      "audio_stem": "",
-      "volume_padrao": 0.8,
-      "pan_padrao": 0,
-      "ordem": 1,
-      "ativo": true
-    }
-  },
-  {
-    "model": "loops.instrumentodoloop",
-    "pk": 6,
-    "fields": {
-      "loop": 2,
-      "instrumento": 6,
-      "funcao": "",
-      "audio_stem": "",
-      "volume_padrao": 0.8,
-      "pan_padrao": 0,
-      "ordem": 2,
-      "ativo": true
-    }
-  },
-  {
-    "model": "loops.instrumentodoloop",
-    "pk": 7,
-    "fields": {
-      "loop": 2,
-      "instrumento": 7,
-      "funcao": "",
-      "audio_stem": "",
-      "volume_padrao": 0.8,
-      "pan_padrao": 0,
-      "ordem": 3,
-      "ativo": true
-    }
-  },
-  {
-    "model": "loops.instrumentodoloop",
-    "pk": 8,
-    "fields": {
-      "loop": 2,
-      "instrumento": 8,
-      "funcao": "",
-      "audio_stem": "",
-      "volume_padrao": 0.8,
-      "pan_padrao": 0,
-      "ordem": 4,
-      "ativo": true
-    }
-  },
-  {
-    "model": "loops.instrumentodoloop",
-    "pk": 9,
-    "fields": {
-      "loop": 2,
-      "instrumento": 9,
-      "funcao": "",
-      "audio_stem": "",
-      "volume_padrao": 0.8,
-      "pan_padrao": 0,
-      "ordem": 5,
-      "ativo": true
-    }
-  },
-  {
-    "model": "loops.instrumentodoloop",
-    "pk": 10,
-    "fields": {
-      "loop": 3,
-      "instrumento": 10,
-      "funcao": "",
-      "audio_stem": "",
-      "volume_padrao": 0.8,
-      "pan_padrao": 0,
-      "ordem": 1,
-      "ativo": true
-    }
-  },
-  {
-    "model": "loops.instrumentodoloop",
-    "pk": 11,
-    "fields": {
-      "loop": 3,
-      "instrumento": 7,
-      "funcao": "",
-      "audio_stem": "",
-      "volume_padrao": 0.8,
-      "pan_padrao": 0,
-      "ordem": 2,
-      "ativo": true
-    }
-  },
-  {
-    "model": "loops.instrumentodoloop",
-    "pk": 12,
-    "fields": {
-      "loop": 3,
-      "instrumento": 11,
-      "funcao": "",
-      "audio_stem": "",
-      "volume_padrao": 0.8,
-      "pan_padrao": 0,
-      "ordem": 3,
-      "ativo": true
-    }
-  },
-  {
-    "model": "loops.instrumentodoloop",
-    "pk": 13,
-    "fields": {
-      "loop": 3,
-      "instrumento": 6,
-      "funcao": "",
-      "audio_stem": "",
-      "volume_padrao": 0.8,
-      "pan_padrao": 0,
-      "ordem": 4,
-      "ativo": true
-    }
-  },
-  {
-    "model": "loops.instrumentodoloop",
-    "pk": 14,
-    "fields": {
-      "loop": 3,
-      "instrumento": 4,
-      "funcao": "",
-      "audio_stem": "",
-      "volume_padrao": 0.8,
-      "pan_padrao": 0,
-      "ordem": 5,
-      "ativo": true
-    }
-  },
-  {
-    "model": "loops.instrumentodoloop",
-    "pk": 15,
-    "fields": {
-      "loop": 4,
-      "instrumento": 12,
-      "funcao": "",
-      "audio_stem": "",
-      "volume_padrao": 0.8,
-      "pan_padrao": 0,
-      "ordem": 1,
-      "ativo": true
-    }
-  },
-  {
-    "model": "loops.instrumentodoloop",
-    "pk": 16,
-    "fields": {
-      "loop": 4,
-      "instrumento": 7,
-      "funcao": "",
-      "audio_stem": "",
-      "volume_padrao": 0.8,
-      "pan_padrao": 0,
-      "ordem": 2,
-      "ativo": true
-    }
-  },
-  {
-    "model": "loops.instrumentodoloop",
-    "pk": 17,
-    "fields": {
-      "loop": 4,
-      "instrumento": 13,
-      "funcao": "",
-      "audio_stem": "",
-      "volume_padrao": 0.8,
-      "pan_padrao": 0,
-      "ordem": 3,
-      "ativo": true
-    }
-  },
-  {
-    "model": "loops.instrumentodoloop",
-    "pk": 18,
-    "fields": {
-      "loop": 4,
-      "instrumento": 14,
-      "funcao": "",
-      "audio_stem": "",
-      "volume_padrao": 0.8,
-      "pan_padrao": 0,
-      "ordem": 4,
-      "ativo": true
-    }
-  },
-  {
-    "model": "loops.instrumentodoloop",
-    "pk": 19,
-    "fields": {
-      "loop": 5,
-      "instrumento": 5,
-      "funcao": "",
-      "audio_stem": "",
-      "volume_padrao": 0.8,
-      "pan_padrao": 0,
-      "ordem": 1,
-      "ativo": true
-    }
-  },
-  {
-    "model": "loops.instrumentodoloop",
-    "pk": 20,
-    "fields": {
-      "loop": 5,
-      "instrumento": 6,
-      "funcao": "",
-      "audio_stem": "",
-      "volume_padrao": 0.8,
-      "pan_padrao": 0,
-      "ordem": 2,
-      "ativo": true
-    }
-  },
-  {
-    "model": "loops.instrumentodoloop",
-    "pk": 21,
-    "fields": {
-      "loop": 5,
-      "instrumento": 7,
-      "funcao": "",
-      "audio_stem": "",
-      "volume_padrao": 0.8,
-      "pan_padrao": 0,
-      "ordem": 3,
-      "ativo": true
-    }
-  },
-  {
-    "model": "loops.instrumentodoloop",
-    "pk": 22,
-    "fields": {
-      "loop": 6,
-      "instrumento": 5,
-      "funcao": "",
-      "audio_stem": "",
-      "volume_padrao": 0.8,
-      "pan_padrao": 0,
-      "ordem": 1,
-      "ativo": true
-    }
-  },
-  {
-    "model": "loops.instrumentodoloop",
-    "pk": 23,
-    "fields": {
-      "loop": 6,
-      "instrumento": 7,
-      "funcao": "",
-      "audio_stem": "",
-      "volume_padrao": 0.8,
-      "pan_padrao": 0,
-      "ordem": 2,
-      "ativo": true
-    }
-  },
-  {
-    "model": "loops.instrumentodoloop",
-    "pk": 24,
-    "fields": {
-      "loop": 6,
-      "instrumento": 9,
-      "funcao": "",
-      "audio_stem": "",
-      "volume_padrao": 0.8,
-      "pan_padrao": 0,
-      "ordem": 3,
-      "ativo": true
-    }
-  },
-  {
-    "model": "loops.instrumentodoloop",
-    "pk": 25,
-    "fields": {
-      "loop": 7,
-      "instrumento": 5,
-      "funcao": "",
-      "audio_stem": "",
-      "volume_padrao": 0.8,
-      "pan_padrao": 0,
-      "ordem": 1,
-      "ativo": true
-    }
-  },
-  {
-    "model": "loops.instrumentodoloop",
-    "pk": 26,
-    "fields": {
-      "loop": 7,
-      "instrumento": 6,
-      "funcao": "",
-      "audio_stem": "",
-      "volume_padrao": 0.8,
-      "pan_padrao": 0,
-      "ordem": 2,
-      "ativo": true
-    }
-  },
-  {
-    "model": "loops.instrumentodoloop",
-    "pk": 27,
-    "fields": {
-      "loop": 7,
-      "instrumento": 7,
-      "funcao": "",
-      "audio_stem": "",
-      "volume_padrao": 0.8,
-      "pan_padrao": 0,
-      "ordem": 3,
-      "ativo": true
-    }
-  },
-  {
-    "model": "loops.instrumentodoloop",
-    "pk": 28,
-    "fields": {
-      "loop": 7,
-      "instrumento": 8,
-      "funcao": "",
-      "audio_stem": "",
-      "volume_padrao": 0.8,
-      "pan_padrao": 0,
-      "ordem": 4,
-      "ativo": true
-    }
-  },
-  {
-    "model": "loops.instrumentodoloop",
-    "pk": 29,
-    "fields": {
-      "loop": 8,
-      "instrumento": 2,
-      "funcao": "",
-      "audio_stem": "",
-      "volume_padrao": 0.8,
-      "pan_padrao": 0,
-      "ordem": 1,
-      "ativo": true
-    }
-  },
-  {
-    "model": "loops.instrumentodoloop",
-    "pk": 30,
-    "fields": {
-      "loop": 8,
-      "instrumento": 1,
-      "funcao": "",
-      "audio_stem": "",
-      "volume_padrao": 0.8,
-      "pan_padrao": 0,
-      "ordem": 2,
-      "ativo": true
-    }
-  },
-  {
-    "model": "loops.instrumentodoloop",
-    "pk": 31,
-    "fields": {
-      "loop": 8,
-      "instrumento": 3,
-      "funcao": "",
-      "audio_stem": "",
-      "volume_padrao": 0.8,
-      "pan_padrao": 0,
-      "ordem": 3,
-      "ativo": true
-    }
-  },
-  {
-    "model": "loops.instrumentodoloop",
-    "pk": 32,
-    "fields": {
-      "loop": 9,
-      "instrumento": 1,
-      "funcao": "",
-      "audio_stem": "",
-      "volume_padrao": 0.8,
-      "pan_padrao": 0,
-      "ordem": 1,
-      "ativo": true
-    }
-  },
-  {
-    "model": "loops.instrumentodoloop",
-    "pk": 33,
-    "fields": {
-      "loop": 9,
-      "instrumento": 3,
-      "funcao": "",
-      "audio_stem": "",
-      "volume_padrao": 0.8,
-      "pan_padrao": 0,
-      "ordem": 2,
       "ativo": true
     }
   },
@@ -1139,6 +441,700 @@
     "fields": {
       "loop": 10,
       "instrumento": 8,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 4,
+      "ativo": true
+    }
+  },
+  {
+    "model": "ritmos.variacao",
+    "pk": 11,
+    "fields": {
+      "ritmo": 2,
+      "nome": "Angola",
+      "slug": "angola",
+      "descricao": "Capoeira Angola lenta, a 68 BPM, com berimbau, atabaque, pandeiro e agogô reais, extraídos de reel de André Hosoi (@hosoi_music) — provisório, até a gravação própria. O ciclo tem 2 voltas, para a frase inteira do berimbau. Crédito: André Hosoi (@hosoi_music).",
+      "historia": "",
+      "ordem": 2,
+      "ativo": true,
+      "criado_em": "2026-12-20T16:32:00-03:00",
+      "atualizado_em": "2026-12-20T16:32:00-03:00"
+    }
+  },
+  {
+    "model": "loops.loop",
+    "pk": 11,
+    "fields": {
+      "ritmo": 2,
+      "titulo": "Capoeira — Angola (provisório)",
+      "andamento_bpm": 68,
+      "compasso": "4/4",
+      "variacao": 11,
+      "audio_referencia": "",
+      "creditos": "André Hosoi (@hosoi_music) — stems extraídos do reel de Capoeira Angola a 68 BPM (DhIXCEztlax), uso provisório aprovado para teste; publicação depende de autorização do autor.",
+      "ordem": 1,
+      "ativo": true,
+      "criado_em": "2026-12-20T16:32:00-03:00",
+      "atualizado_em": "2026-12-20T16:32:00-03:00"
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 38,
+    "fields": {
+      "loop": 11,
+      "instrumento": 5,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 1,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 39,
+    "fields": {
+      "loop": 11,
+      "instrumento": 6,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 2,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 40,
+    "fields": {
+      "loop": 11,
+      "instrumento": 7,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 3,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 41,
+    "fields": {
+      "loop": 11,
+      "instrumento": 8,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 4,
+      "ativo": true
+    }
+  },
+  {
+    "model": "ritmos.ritmo",
+    "pk": 5,
+    "fields": {
+      "nome": "Afro-brasileiros",
+      "slug": "afro-brasileiros",
+      "descricao": "Toques de matriz africana que vivem no Brasil — do candomblé às rodas populares: Congo de Ouro, Nagô, Batá, Ciranda, Barravento e Aguerê, com rum, rumpi, lé e gã desenhando o ciclo.",
+      "historia": "",
+      "territorio": "Brasil — terreiros e rodas populares",
+      "matriz": "afro",
+      "patrimonio": "",
+      "imagem_capa": "",
+      "ordem": 5,
+      "ativo": true,
+      "criado_em": "2026-12-20T17:33:00-03:00",
+      "atualizado_em": "2026-12-20T17:33:00-03:00"
+    }
+  },
+  {
+    "model": "instrumentos.instrumento",
+    "pk": 15,
+    "fields": {
+      "nome": "Rum",
+      "slug": "rum",
+      "descricao": "O maior dos três atabaques do candomblé, o tambor grave e solista.",
+      "detalhes": "",
+      "imagem": "",
+      "link_aprender": "",
+      "link_comprar": "",
+      "ordem": 15,
+      "ativo": true,
+      "criado_em": "2026-12-20T17:33:00-03:00",
+      "atualizado_em": "2026-12-20T17:33:00-03:00"
+    }
+  },
+  {
+    "model": "instrumentos.instrumento",
+    "pk": 16,
+    "fields": {
+      "nome": "Rumpi",
+      "slug": "rumpi",
+      "descricao": "Atabaque médio do candomblé: sustenta a base do toque.",
+      "detalhes": "",
+      "imagem": "",
+      "link_aprender": "",
+      "link_comprar": "",
+      "ordem": 16,
+      "ativo": true,
+      "criado_em": "2026-12-20T17:33:00-03:00",
+      "atualizado_em": "2026-12-20T17:33:00-03:00"
+    }
+  },
+  {
+    "model": "instrumentos.instrumento",
+    "pk": 17,
+    "fields": {
+      "nome": "Lé",
+      "slug": "le",
+      "descricao": "O menor e mais agudo dos três atabaques do candomblé.",
+      "detalhes": "",
+      "imagem": "",
+      "link_aprender": "",
+      "link_comprar": "",
+      "ordem": 17,
+      "ativo": true,
+      "criado_em": "2026-12-20T17:33:00-03:00",
+      "atualizado_em": "2026-12-20T17:33:00-03:00"
+    }
+  },
+  {
+    "model": "instrumentos.instrumento",
+    "pk": 18,
+    "fields": {
+      "nome": "Gã",
+      "slug": "ga",
+      "descricao": "Sino de metal de uma só campana, o guia do candomblé.",
+      "detalhes": "",
+      "imagem": "",
+      "link_aprender": "",
+      "link_comprar": "",
+      "ordem": 18,
+      "ativo": true,
+      "criado_em": "2026-12-20T17:33:00-03:00",
+      "atualizado_em": "2026-12-20T17:33:00-03:00"
+    }
+  },
+  {
+    "model": "instrumentos.instrumento",
+    "pk": 19,
+    "fields": {
+      "nome": "Bombo",
+      "slug": "bombo",
+      "descricao": "Tambor grave de corpo largo da ciranda e de outras rodas do Nordeste.",
+      "detalhes": "",
+      "imagem": "",
+      "link_aprender": "",
+      "link_comprar": "",
+      "ordem": 19,
+      "ativo": true,
+      "criado_em": "2026-12-20T17:33:00-03:00",
+      "atualizado_em": "2026-12-20T17:33:00-03:00"
+    }
+  },
+  {
+    "model": "instrumentos.instrumento",
+    "pk": 20,
+    "fields": {
+      "nome": "Caixa",
+      "slug": "caixa",
+      "descricao": "Tambor raso com esteira, tocado com baquetas.",
+      "detalhes": "",
+      "imagem": "",
+      "link_aprender": "",
+      "link_comprar": "",
+      "ordem": 20,
+      "ativo": true,
+      "criado_em": "2026-12-20T17:33:00-03:00",
+      "atualizado_em": "2026-12-20T17:33:00-03:00"
+    }
+  },
+  {
+    "model": "ritmos.variacao",
+    "pk": 12,
+    "fields": {
+      "ritmo": 5,
+      "nome": "Congo de Ouro",
+      "slug": "congo-de-ouro",
+      "descricao": "Congo de Ouro com áudio real extraído de reel de André Hosoi (@hosoi_music) — provisório, até a gravação própria. Crédito: André Hosoi (@hosoi_music).",
+      "historia": "",
+      "ordem": 1,
+      "ativo": true,
+      "criado_em": "2026-12-20T17:33:00-03:00",
+      "atualizado_em": "2026-12-20T17:33:00-03:00"
+    }
+  },
+  {
+    "model": "loops.loop",
+    "pk": 12,
+    "fields": {
+      "ritmo": 5,
+      "titulo": "Afro-brasileiros — Congo de Ouro (provisório)",
+      "andamento_bpm": 110,
+      "compasso": "4/4",
+      "variacao": 12,
+      "audio_referencia": "",
+      "creditos": "André Hosoi (@hosoi_music) — stems extraídos do reel Congo de Ouro (Dg8OxSDzDYv), uso provisório aprovado para teste; publicação depende de autorização do autor.",
+      "ordem": 1,
+      "ativo": true,
+      "criado_em": "2026-12-20T17:33:00-03:00",
+      "atualizado_em": "2026-12-20T17:33:00-03:00"
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 42,
+    "fields": {
+      "loop": 12,
+      "instrumento": 18,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 1,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 43,
+    "fields": {
+      "loop": 12,
+      "instrumento": 17,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 2,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 44,
+    "fields": {
+      "loop": 12,
+      "instrumento": 16,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 3,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 45,
+    "fields": {
+      "loop": 12,
+      "instrumento": 15,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 4,
+      "ativo": true
+    }
+  },
+  {
+    "model": "ritmos.variacao",
+    "pk": 13,
+    "fields": {
+      "ritmo": 5,
+      "nome": "Nagô",
+      "slug": "nago",
+      "descricao": "Nagô com áudio real extraído de reel de André Hosoi (@hosoi_music) — provisório, até a gravação própria. Crédito: André Hosoi (@hosoi_music).",
+      "historia": "",
+      "ordem": 2,
+      "ativo": true,
+      "criado_em": "2026-12-20T17:33:00-03:00",
+      "atualizado_em": "2026-12-20T17:33:00-03:00"
+    }
+  },
+  {
+    "model": "loops.loop",
+    "pk": 13,
+    "fields": {
+      "ritmo": 5,
+      "titulo": "Afro-brasileiros — Nagô (provisório)",
+      "andamento_bpm": 100,
+      "compasso": "4/4",
+      "variacao": 13,
+      "audio_referencia": "",
+      "creditos": "André Hosoi (@hosoi_music) — stems extraídos do reel Nagô (Dg07iKcNqZE), uso provisório aprovado para teste; publicação depende de autorização do autor.",
+      "ordem": 1,
+      "ativo": true,
+      "criado_em": "2026-12-20T17:33:00-03:00",
+      "atualizado_em": "2026-12-20T17:33:00-03:00"
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 46,
+    "fields": {
+      "loop": 13,
+      "instrumento": 15,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 1,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 47,
+    "fields": {
+      "loop": 13,
+      "instrumento": 18,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 2,
+      "ativo": true
+    }
+  },
+  {
+    "model": "ritmos.variacao",
+    "pk": 14,
+    "fields": {
+      "ritmo": 5,
+      "nome": "Batá",
+      "slug": "bata",
+      "descricao": "Batá com áudio real extraído de reel de André Hosoi (@hosoi_music) — provisório, até a gravação própria. Crédito: André Hosoi (@hosoi_music).",
+      "historia": "",
+      "ordem": 3,
+      "ativo": true,
+      "criado_em": "2026-12-20T17:33:00-03:00",
+      "atualizado_em": "2026-12-20T17:33:00-03:00"
+    }
+  },
+  {
+    "model": "loops.loop",
+    "pk": 14,
+    "fields": {
+      "ritmo": 5,
+      "titulo": "Afro-brasileiros — Batá (provisório)",
+      "andamento_bpm": 82,
+      "compasso": "4/4",
+      "variacao": 14,
+      "audio_referencia": "",
+      "creditos": "André Hosoi (@hosoi_music) — stems extraídos do reel Batá (DgoXyMatAOE), uso provisório aprovado para teste; publicação depende de autorização do autor.",
+      "ordem": 1,
+      "ativo": true,
+      "criado_em": "2026-12-20T17:33:00-03:00",
+      "atualizado_em": "2026-12-20T17:33:00-03:00"
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 48,
+    "fields": {
+      "loop": 14,
+      "instrumento": 15,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 1,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 49,
+    "fields": {
+      "loop": 14,
+      "instrumento": 16,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 2,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 50,
+    "fields": {
+      "loop": 14,
+      "instrumento": 17,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 3,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 51,
+    "fields": {
+      "loop": 14,
+      "instrumento": 8,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 4,
+      "ativo": true
+    }
+  },
+  {
+    "model": "ritmos.variacao",
+    "pk": 15,
+    "fields": {
+      "ritmo": 5,
+      "nome": "Ciranda",
+      "slug": "ciranda",
+      "descricao": "Ciranda com áudio real extraído de reel de André Hosoi (@hosoi_music) — provisório, até a gravação própria. Crédito: André Hosoi (@hosoi_music).",
+      "historia": "",
+      "ordem": 4,
+      "ativo": true,
+      "criado_em": "2026-12-20T17:33:00-03:00",
+      "atualizado_em": "2026-12-20T17:33:00-03:00"
+    }
+  },
+  {
+    "model": "loops.loop",
+    "pk": 15,
+    "fields": {
+      "ritmo": 5,
+      "titulo": "Afro-brasileiros — Ciranda (provisório)",
+      "andamento_bpm": 103,
+      "compasso": "4/4",
+      "variacao": 15,
+      "audio_referencia": "",
+      "creditos": "André Hosoi (@hosoi_music) — stems extraídos do reel Ciranda (DgpIFOVP0be), uso provisório aprovado para teste; publicação depende de autorização do autor.",
+      "ordem": 1,
+      "ativo": true,
+      "criado_em": "2026-12-20T17:33:00-03:00",
+      "atualizado_em": "2026-12-20T17:33:00-03:00"
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 52,
+    "fields": {
+      "loop": 15,
+      "instrumento": 19,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 1,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 53,
+    "fields": {
+      "loop": 15,
+      "instrumento": 20,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 2,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 54,
+    "fields": {
+      "loop": 15,
+      "instrumento": 13,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 3,
+      "ativo": true
+    }
+  },
+  {
+    "model": "ritmos.variacao",
+    "pk": 16,
+    "fields": {
+      "ritmo": 5,
+      "nome": "Barravento",
+      "slug": "barravento",
+      "descricao": "Barravento com áudio real extraído de reel de André Hosoi (@hosoi_music) — provisório, até a gravação própria. Crédito: André Hosoi (@hosoi_music).",
+      "historia": "",
+      "ordem": 5,
+      "ativo": true,
+      "criado_em": "2026-12-20T17:33:00-03:00",
+      "atualizado_em": "2026-12-20T17:33:00-03:00"
+    }
+  },
+  {
+    "model": "loops.loop",
+    "pk": 16,
+    "fields": {
+      "ritmo": 5,
+      "titulo": "Afro-brasileiros — Barravento (provisório)",
+      "andamento_bpm": 108,
+      "compasso": "4/4",
+      "variacao": 16,
+      "audio_referencia": "",
+      "creditos": "André Hosoi (@hosoi_music) — stems extraídos do reel Barravento (DgkhaM9xfMC), uso provisório aprovado para teste; publicação depende de autorização do autor.",
+      "ordem": 1,
+      "ativo": true,
+      "criado_em": "2026-12-20T17:33:00-03:00",
+      "atualizado_em": "2026-12-20T17:33:00-03:00"
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 55,
+    "fields": {
+      "loop": 16,
+      "instrumento": 15,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 1,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 56,
+    "fields": {
+      "loop": 16,
+      "instrumento": 16,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 2,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 57,
+    "fields": {
+      "loop": 16,
+      "instrumento": 17,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 3,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 58,
+    "fields": {
+      "loop": 16,
+      "instrumento": 18,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 4,
+      "ativo": true
+    }
+  },
+  {
+    "model": "ritmos.variacao",
+    "pk": 17,
+    "fields": {
+      "ritmo": 5,
+      "nome": "Aguerê",
+      "slug": "aguere",
+      "descricao": "Aguerê com áudio real extraído de reel de André Hosoi (@hosoi_music) — provisório, até a gravação própria. Crédito: André Hosoi (@hosoi_music).",
+      "historia": "",
+      "ordem": 6,
+      "ativo": true,
+      "criado_em": "2026-12-20T17:33:00-03:00",
+      "atualizado_em": "2026-12-20T17:33:00-03:00"
+    }
+  },
+  {
+    "model": "loops.loop",
+    "pk": 17,
+    "fields": {
+      "ritmo": 5,
+      "titulo": "Afro-brasileiros — Aguerê (provisório)",
+      "andamento_bpm": 82,
+      "compasso": "4/4",
+      "variacao": 17,
+      "audio_referencia": "",
+      "creditos": "André Hosoi (@hosoi_music) — stems extraídos do reel Aguerê (DgVYB8EvS-0), uso provisório aprovado para teste; publicação depende de autorização do autor.",
+      "ordem": 1,
+      "ativo": true,
+      "criado_em": "2026-12-20T17:33:00-03:00",
+      "atualizado_em": "2026-12-20T17:33:00-03:00"
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 59,
+    "fields": {
+      "loop": 17,
+      "instrumento": 15,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 1,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 60,
+    "fields": {
+      "loop": 17,
+      "instrumento": 16,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 2,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 61,
+    "fields": {
+      "loop": 17,
+      "instrumento": 17,
+      "funcao": "",
+      "audio_stem": "",
+      "volume_padrao": 0.8,
+      "pan_padrao": 0,
+      "ordem": 3,
+      "ativo": true
+    }
+  },
+  {
+    "model": "loops.instrumentodoloop",
+    "pk": 62,
+    "fields": {
+      "loop": 17,
+      "instrumento": 18,
       "funcao": "",
       "audio_stem": "",
       "volume_padrao": 0.8,

@@ -19,6 +19,13 @@ Ritmo/Variação. onShowFileChooser cobre o input comum também.
 compartilharArquivo abre a folha de compartilhamento — é o que faz
 Exportar/Compartilhar (vídeo e MP3) funcionar dentro do WebView,
 onde download por link/blob não tem destino.
+Ponte PovariaReproducao (v0.48): reprodução NATIVA do loop para
+BPM sem alterar o tom — os stems são mixados amostra a amostra
+numa thread Java (um relógio só, alinhamento por construção) e
+tocados num único AudioTrack MODE_STREAM com
+PlaybackParams(speed=taxa, pitch=1.0), o time-stretch do próprio
+Android sobre a mixagem inteira. Substitui o WSOLA da v0.47, que
+desalinhou os ataques no aparelho dele.
 Ponte PovariaGravacao (v0.18): gravação de áudio NATIVA da nova
 faixa via AudioRecord (PCM 16 bits, 48 kHz, fonte UNPROCESSED com
 reserva MIC, escolha de microfone nativo/conectado quando o
@@ -54,7 +61,7 @@ MANIFEST = f"""<?xml version="1.0" encoding="utf-8"?>
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
-    <application android:label="Povaria" android:icon="@mipmap/ic_launcher"
+    <application android:label="POV Ritmos" android:icon="@mipmap/ic_launcher"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:usesCleartextTraffic="false">
         <activity android:name=".MainActivity" android:exported="true"
@@ -91,11 +98,14 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.media.AudioAttributes;
 import android.media.AudioDeviceInfo;
 import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioRecord;
+import android.media.AudioTrack;
 import android.media.MediaRecorder;
+import android.media.PlaybackParams;
 
 public class MainActivity extends Activity {
     private WebView webView;
@@ -105,6 +115,7 @@ public class MainActivity extends Activity {
     private static final int PEDIDO_ARQUIVO = 3;
     private static final int PEDIDO_ARQUIVO_WEBVIEW = 4;
     private PonteGravacao ponteGravacao;
+    private PonteReproducao ponteReproducao;
     private String tipoArquivoPedido = "povaria-ritmo";
     private ValueCallback<Uri[]> retornoArquivoWebView;
 
@@ -483,6 +494,411 @@ public class MainActivity extends Activity {
         }
     }
 
+    // Ponte de reprodução nativa (v0.48): BPM sem alterar o tom
+    // pelo caminho do próprio Android. O JS decodifica os stems
+    // (como sempre) e manda o PCM16 estéreo de cada canal; aqui
+    // uma thread mistura todos os canais amostra a amostra a
+    // partir de UMA posição global no ciclo — nenhum stem tem
+    // relógio próprio, então o alinhamento entre instrumentos é
+    // por construção e não deriva. A mixagem sai num único
+    // AudioTrack MODE_STREAM com PlaybackParams(speed=taxa do
+    // BPM, pitch=1.0): quem estica o tempo é o Android, sobre a
+    // mixagem inteira, sem recortar stem por stem (o WSOLA da
+    // v0.47 fazia isso no JS e desalinhou os ataques no aparelho).
+    // Ganho/mudo entram na mixagem com rampa por bloco (sem
+    // clique); canal novo/trocado entra na posição global atual,
+    // já alinhado. A thread escreve com uma folga alvo curta
+    // (~100 ms) para ganho/mudo responderem sem o atraso de um
+    // buffer cheio; o buffer configurado é grande (4x o mínimo)
+    // porque o Android exige buffer > velocidade x mínimo para
+    // aceitar PlaybackParams com speed > 1 em streaming.
+    public class PonteReproducao {
+        private class Canal {
+            short[] pcm; // intercalado estéreo
+            int quadros;
+            volatile float ganhoAlvo = 1f;
+            float ganhoAtual = 1f;
+            volatile boolean repetir = true;
+        }
+
+        private final java.util.Map<Integer, Canal> canais =
+                new java.util.HashMap<>();
+        private final Object trava = new Object();
+        private AudioTrack trilha;
+        private Thread fioEscrita;
+        private volatile boolean tocando;
+        private volatile float velocidade = 1f;
+        private volatile long posicaoQuadros;
+        private volatile long quadrosEscritos;
+        private volatile String ultimoErro = "";
+        private int taxaAmostragem = 48000;
+        private int bufferQuadros;
+        // Âncora do ritmo de escrita: quadros consumidos estimados
+        // num instante, para manter a folga alvo sem encher o buffer.
+        private long ancoraConsumidos;
+        private long ancoraTempoNs;
+
+        @JavascriptInterface
+        public boolean disponivel() {
+            return Build.VERSION.SDK_INT >= 23;
+        }
+
+        @JavascriptInterface
+        public void limparCanais() {
+            synchronized (trava) { canais.clear(); }
+        }
+
+        // PCM16 estéreo intercalado em base64, já aparado para a
+        // duração do canal (ciclo ou duração própria da faixa).
+        @JavascriptInterface
+        public String definirCanal(int id, String base64, float ganho,
+                                   boolean repetir) {
+            try {
+                byte[] dados = Base64.decode(base64, Base64.DEFAULT);
+                int quadros = dados.length / 4;
+                short[] pcm = new short[quadros * 2];
+                java.nio.ByteBuffer.wrap(dados)
+                        .order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                        .asShortBuffer().get(pcm);
+                Canal canal = new Canal();
+                canal.pcm = pcm;
+                canal.quadros = quadros;
+                canal.ganhoAlvo = ganho;
+                canal.ganhoAtual = ganho;
+                canal.repetir = repetir;
+                synchronized (trava) { canais.put(id, canal); }
+                return "ok:" + quadros;
+            } catch (Exception erro) {
+                ultimoErro = "canal:" + erro.getMessage();
+                return "erro:" + ultimoErro;
+            }
+        }
+
+        @JavascriptInterface
+        public void removerCanal(int id) {
+            synchronized (trava) { canais.remove(id); }
+        }
+
+        @JavascriptInterface
+        public void definirGanho(int id, float ganho) {
+            synchronized (trava) {
+                Canal canal = canais.get(id);
+                if (canal != null) canal.ganhoAlvo = ganho;
+            }
+        }
+
+        @JavascriptInterface
+        public void definirRepetir(int id, boolean repetir) {
+            synchronized (trava) {
+                Canal canal = canais.get(id);
+                if (canal != null) canal.repetir = repetir;
+            }
+        }
+
+        private PlaybackParams parametros(float velocidadePedida) {
+            return new PlaybackParams()
+                    .setSpeed(velocidadePedida)
+                    .setPitch(1.0f)
+                    .setAudioFallbackMode(
+                            PlaybackParams.AUDIO_FALLBACK_MODE_FAIL);
+        }
+
+        // Troca a velocidade ao vivo, sem reiniciar a trilha: a
+        // posição no ciclo continua de onde estava. Devolve
+        // "ok" ou "erro:<motivo>" (velocidade fora do que o
+        // aparelho aceita mantém a anterior).
+        @JavascriptInterface
+        public String definirVelocidade(float novaVelocidade) {
+            if (!(novaVelocidade > 0f) || novaVelocidade > 8f) {
+                ultimoErro = "velocidade-fora-da-faixa";
+                return "erro:" + ultimoErro;
+            }
+            AudioTrack alvo = trilha;
+            if (alvo != null && tocando) {
+                try {
+                    alvo.setPlaybackParams(parametros(novaVelocidade));
+                } catch (Exception erro) {
+                    ultimoErro = "playback-params:"
+                            + erro.getMessage();
+                    return "erro:" + ultimoErro;
+                }
+                // Reancora o ritmo de escrita na velocidade nova.
+                ancoraConsumidos = consumidosEstimados();
+                ancoraTempoNs = System.nanoTime();
+            }
+            velocidade = novaVelocidade;
+            return "ok";
+        }
+
+        private long consumidosEstimados() {
+            long decorridoNs = System.nanoTime() - ancoraTempoNs;
+            double consumidos = ancoraConsumidos
+                    + (decorridoNs / 1.0e9) * taxaAmostragem * velocidade;
+            return Math.min(quadrosEscritos, Math.max(0L,
+                    Math.round(consumidos)));
+        }
+
+        // Buffers reaproveitados entre blocos (v0.49): alocar
+        // float[]+short[] a cada bloco (~47x/s) gerava GC e
+        // engasgo no aparelho. A lista de canais é copiada sob a
+        // trava e a mistura roda fora dela, para definirCanal/
+        // ganho não esperarem a mistura inteira.
+        private float[] misturaReuso;
+        private short[] saidaReuso;
+
+        // Mistura um bloco a partir da posição global. Todos os
+        // canais leem da MESMA posição: é o alinhamento. Sem
+        // módulo nem divisão por amostra: o índice inicial sai de
+        // um módulo por canal/bloco e anda com volta simples; a
+        // escala ganho/32768 entra uma vez por canal.
+        private short[] misturarBloco(int quadrosBloco) {
+            if (misturaReuso == null
+                    || misturaReuso.length < quadrosBloco * 2) {
+                misturaReuso = new float[quadrosBloco * 2];
+                saidaReuso = new short[quadrosBloco * 2];
+            }
+            float[] mistura = misturaReuso;
+            java.util.Arrays.fill(mistura, 0, quadrosBloco * 2, 0f);
+            Canal[] lista;
+            synchronized (trava) {
+                lista = canais.values().toArray(new Canal[0]);
+            }
+            for (Canal canal : lista) {
+                if (canal.quadros <= 0) continue;
+                float ganhoInicio = canal.ganhoAtual;
+                float ganhoFim = canal.ganhoAlvo;
+                if (ganhoInicio == 0f && ganhoFim == 0f) {
+                    canal.ganhoAtual = 0f;
+                    continue;
+                }
+                int indice;
+                int limite;
+                if (canal.repetir) {
+                    indice = (int) (posicaoQuadros % canal.quadros);
+                    limite = quadrosBloco;
+                } else {
+                    if (posicaoQuadros >= canal.quadros) {
+                        canal.ganhoAtual = ganhoFim;
+                        continue;
+                    }
+                    indice = (int) posicaoQuadros;
+                    limite = (int) Math.min(quadrosBloco,
+                            canal.quadros - posicaoQuadros);
+                }
+                float escalaInicio = ganhoInicio / 32768f;
+                float passoEscala = (ganhoFim - ganhoInicio)
+                        / 32768f / quadrosBloco;
+                float escala = escalaInicio;
+                short[] pcm = canal.pcm;
+                int quadrosCanal = canal.quadros;
+                for (int i = 0; i < limite; i++) {
+                    escala += passoEscala;
+                    mistura[i * 2] += pcm[indice * 2] * escala;
+                    mistura[i * 2 + 1] += pcm[indice * 2 + 1] * escala;
+                    indice++;
+                    if (indice >= quadrosCanal) indice = 0;
+                }
+                canal.ganhoAtual = ganhoFim;
+            }
+            short[] saida = saidaReuso;
+            for (int i = 0; i < quadrosBloco * 2; i++) {
+                float valor = mistura[i];
+                if (valor > 1f) valor = 1f;
+                if (valor < -1f) valor = -1f;
+                saida[i] = (short) (valor * 32767f);
+            }
+            posicaoQuadros += quadrosBloco;
+            return saida;
+        }
+
+        // Inicia a reprodução do começo do ciclo, após atrasoMs
+        // (a gravação de faixa agenda o play para o fim da
+        // contagem). Devolve "ok:<taxa>:<bufferQuadros>" ou erro.
+        @JavascriptInterface
+        public synchronized String iniciar(int taxaPedida,
+                                           float velocidadePedida,
+                                           int atrasoMs) {
+            pararInterno();
+            if (!disponivel()) {
+                ultimoErro = "android-sem-playback-params";
+                return "erro:" + ultimoErro;
+            }
+            taxaAmostragem = taxaPedida > 0 ? taxaPedida : 48000;
+            int minimo = AudioTrack.getMinBufferSize(
+                    taxaAmostragem, AudioFormat.CHANNEL_OUT_STEREO,
+                    AudioFormat.ENCODING_PCM_16BIT);
+            if (minimo <= 0) {
+                ultimoErro = "min-buffer";
+                return "erro:" + ultimoErro;
+            }
+            // Buffer grande para o PlaybackParams aceitar speed
+            // alto em streaming (exige > velocidade x mínimo); a
+            // folga de escrita continua curta pelo ritmo da thread.
+            int bufferBytes = minimo * 4;
+            bufferQuadros = bufferBytes / 4;
+            AudioTrack nova;
+            try {
+                nova = new AudioTrack.Builder()
+                        .setAudioAttributes(new AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_MEDIA)
+                                .setContentType(
+                                        AudioAttributes.CONTENT_TYPE_MUSIC)
+                                .build())
+                        .setAudioFormat(new AudioFormat.Builder()
+                                .setEncoding(
+                                        AudioFormat.ENCODING_PCM_16BIT)
+                                .setSampleRate(taxaAmostragem)
+                                .setChannelMask(
+                                        AudioFormat.CHANNEL_OUT_STEREO)
+                                .build())
+                        .setBufferSizeInBytes(bufferBytes)
+                        .setTransferMode(AudioTrack.MODE_STREAM)
+                        .build();
+            } catch (Exception erro) {
+                ultimoErro = "audio-track:" + erro.getMessage();
+                return "erro:" + ultimoErro;
+            }
+            if (nova.getState() != AudioTrack.STATE_INITIALIZED) {
+                nova.release();
+                ultimoErro = "audio-track-nao-inicializou";
+                return "erro:" + ultimoErro;
+            }
+            try {
+                nova.setPlaybackParams(parametros(velocidadePedida));
+            } catch (Exception erro) {
+                nova.release();
+                ultimoErro = "playback-params:" + erro.getMessage();
+                return "erro:" + ultimoErro;
+            }
+            trilha = nova;
+            velocidade = velocidadePedida;
+            posicaoQuadros = 0;
+            quadrosEscritos = 0;
+            ultimoErro = "";
+            tocando = true;
+            final AudioTrack alvo = nova;
+            final long comecarEmNs = System.nanoTime()
+                    + Math.max(0, atrasoMs) * 1000000L;
+            fioEscrita = new Thread(new Runnable() {
+                @Override public void run() {
+                    // Prioridade de áudio: a escrita não compete
+                    // com a interface (v0.49, lentidão relatada).
+                    try {
+                        android.os.Process.setThreadPriority(
+                                android.os.Process
+                                        .THREAD_PRIORITY_URGENT_AUDIO);
+                    } catch (Exception ignorado) { }
+                    // Bloco de 2048 quadros (~43 ms a 48 kHz): metade
+                    // das escritas/acordadas da v0.48, ainda curto
+                    // para ganho/mudo responderem.
+                    final int bloco = 2048;
+                    // Pré-enchimento: os primeiros blocos já ficam
+                    // prontos para o play sair sem engasgo.
+                    for (int i = 0; i < 2 && tocando && trilha == alvo;
+                            i++) {
+                        short[] dados = misturarBloco(bloco);
+                        int escritos = alvo.write(dados, 0, dados.length);
+                        if (escritos > 0) quadrosEscritos += escritos / 2;
+                    }
+                    long esperarNs = comecarEmNs - System.nanoTime();
+                    if (esperarNs > 0) {
+                        try {
+                            Thread.sleep(esperarNs / 1000000L,
+                                    (int) (esperarNs % 1000000L));
+                        } catch (InterruptedException ignorado) { }
+                    }
+                    if (!tocando || trilha != alvo) return;
+                    ancoraConsumidos = 0;
+                    ancoraTempoNs = System.nanoTime();
+                    try {
+                        alvo.play();
+                    } catch (Exception erro) {
+                        ultimoErro = "play:" + erro.getMessage();
+                        return;
+                    }
+                    // Folga alvo de 50 ms (v0.49; eram 100 ms):
+                    // menos áudio enfileirado à frente = loop mais
+                    // perto do instante marcado e ganho/mudo/BPM
+                    // respondendo antes, sem esvaziar o buffer.
+                    final long folgaAlvo =
+                            Math.round(taxaAmostragem * 0.05);
+                    while (tocando && trilha == alvo) {
+                        short[] dados = misturarBloco(bloco);
+                        int escritos = alvo.write(
+                                dados, 0, dados.length);
+                        if (escritos < 0) {
+                            if (tocando) {
+                                ultimoErro = "write:" + escritos;
+                            }
+                            break;
+                        }
+                        quadrosEscritos += escritos / 2;
+                        // Ritmo de escrita: mantém ~50 ms de folga
+                        // à frente do consumo estimado, sem encher
+                        // o buffer (ganho/mudo respondem rápido).
+                        long folga = quadrosEscritos
+                                - consumidosEstimados();
+                        if (folga > folgaAlvo) {
+                            double esperaSeg = (folga - folgaAlvo)
+                                    / (taxaAmostragem * velocidade);
+                            long esperaMs = Math.min(50L,
+                                    Math.max(1L, Math.round(
+                                            esperaSeg * 1000)));
+                            try {
+                                Thread.sleep(esperaMs);
+                            } catch (InterruptedException ignorado) { }
+                        }
+                    }
+                }
+            }, "povaria-reproducao");
+            fioEscrita.start();
+            return "ok:" + taxaAmostragem + ":" + bufferQuadros;
+        }
+
+        private synchronized void pararInterno() {
+            tocando = false;
+            AudioTrack alvo = trilha;
+            trilha = null;
+            if (alvo != null) {
+                try { alvo.pause(); } catch (Exception ignorado) { }
+                try { alvo.flush(); } catch (Exception ignorado) { }
+            }
+            Thread fio = fioEscrita;
+            fioEscrita = null;
+            if (fio != null && fio != Thread.currentThread()) {
+                fio.interrupt();
+                // Espera curta: quem chama é a ponte JS, síncrona —
+                // segurar aqui trava o toque (v0.49).
+                try { fio.join(250); } catch (Exception ignorado) { }
+            }
+            if (alvo != null) {
+                try { alvo.stop(); } catch (Exception ignorado) { }
+                try { alvo.release(); } catch (Exception ignorado) { }
+            }
+            posicaoQuadros = 0;
+            quadrosEscritos = 0;
+        }
+
+        @JavascriptInterface
+        public synchronized void parar() {
+            pararInterno();
+        }
+
+        @JavascriptInterface
+        public boolean tocando() {
+            return tocando;
+        }
+
+        // Diagnóstico para a tela/teste: posição global, quadros
+        // escritos, velocidade e último erro, separados por ":".
+        @JavascriptInterface
+        public String diagnostico() {
+            return posicaoQuadros + ":" + quadrosEscritos + ":"
+                    + velocidade + ":" + ultimoErro;
+        }
+    }
+
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -496,6 +912,8 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new PonteArquivos(), "PovariaNativo");
         ponteGravacao = new PonteGravacao();
         webView.addJavascriptInterface(ponteGravacao, "PovariaGravacao");
+        ponteReproducao = new PonteReproducao();
+        webView.addJavascriptInterface(ponteReproducao, "PovariaReproducao");
         webView.setWebViewClient(new WebViewClient());
         // Gravação (getUserMedia): faixa pede microfone; vídeo pede
         // câmera + microfone. O conteúdo pede, o Android confirma
@@ -707,6 +1125,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         if (ponteGravacao != null) ponteGravacao.cancelar();
+        if (ponteReproducao != null) ponteReproducao.parar();
         super.onDestroy();
     }
 
@@ -736,14 +1155,13 @@ with tempfile.TemporaryDirectory() as tmp:
     fonte.mkdir(parents=True)
     (fonte / "MainActivity.java").write_text(MAIN_ACTIVITY, encoding="utf-8")
 
-    # Ícone do instalador (v0.36): opção 3 "Branco quente" escolhida
-    # por Apoena em 2026-12-19. Tamanhos Android a partir da arte,
-    # com respiro de máscara segura: a arte entra a 82% sobre a cor
-    # de fundo amostrada do canto, para a máscara circular/
-    # arredondada dos launchers não cortar o tambor.
+    # Ícone do aparelho (v0.45, pedido dele): o 4 "Com
+    # Instrumentos" da Roda do Loop, nome POV Ritmos. A arte
+    # entra a 82% sobre o fundo preto para a máscara
+    # circular/arredondada dos launchers não cortar a roda.
     from PIL import Image
     arte = Image.open(
-        RAIZ / "frontend/assets/ilustracoes/icone-paulista/icone-paulista-3-branco.jpg"
+        RAIZ / "frontend/assets/marca/icone-aparelho-512.png"
     ).convert("RGB")
     lado = min(arte.size)
     arte = arte.crop(((arte.width - lado) // 2, (arte.height - lado) // 2,

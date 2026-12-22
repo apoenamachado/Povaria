@@ -3,7 +3,7 @@
 // A descrição completa, como um mini site (história, locais,
 // aprender, mestres, grupos), fica na página de detalhes do ritmo.
 
-import { icone, iconeInstrumento } from "../../shared/icones.js";
+import { capaGrafica, icone, iconeInstrumento } from "../../shared/icones.js";
 import {
   esc,
   lista,
@@ -117,6 +117,8 @@ function renderAberturaPaginaVariacao(ritmo, variacoes, atual) {
             <h3 class="variacao-nome" data-variacao-nome>${esc(atual.nome)}${atual.exemplo ? ` <span class="selo-exemplo">Exemplo</span>` : ""}</h3>
             ${pontos}
           </div>` : ""}`;
+  // (v0.45) o indicador de variações fica ABAIXO do nome da
+  // variação (CSS .variacao-cabeca em coluna), sem quebrar o título.
 }
 
 function fecharPaginaVariacao() {
@@ -154,6 +156,12 @@ export function ligarRitmo(raiz, catalogo = null) {
   // (flick rápido sai rápido; seta/ponto sai em tempo padrão) e só
   // então navega — a página nova entra do lado oposto.
   const irPara = (indice, velocidade = 0) => {
+    // Gravando áudio/vídeo, mudança de tela/variação fica bloqueada
+    // (v0.50): seta, ponto e gesto esperam terminar/cancelar.
+    if (globalThis.__POVARIA_BLOQUEIO_GRAVACAO__?.ativo) {
+      voltarAoLugar();
+      return;
+    }
     if (navegando || indice < 0 || indice >= slugs.length || indice === indiceAtual) {
       voltarAoLugar();
       return;
@@ -237,6 +245,7 @@ export function ligarRitmo(raiz, catalogo = null) {
     // Uma família por gesto: o Android dispara ponteiro E toque para
     // o mesmo dedo; quem começou manda, a outra é ignorada.
     if (navegando || inicio) return;
+    if (globalThis.__POVARIA_BLOQUEIO_GRAVACAO__?.ativo) return;
     if (evento.isPrimary === false) return;
     if (evento.target?.closest?.("input, button, a, select, textarea, [data-video-menu], .video-popup")) return;
     const ponto = pontoDoEvento(evento);
@@ -415,31 +424,32 @@ export function renderRitmo(catalogo, slug, variacaoSlug = null) {
   const loops = loop ? [loop] : loopsDoRitmo(catalogo, ritmo);
   const listaInstrumentos = instrumentosDoRitmo(catalogo, loops);
 
+  const capa = ritmo.imagem_capa || ritmo.imagem;
+  // Hero (v0.47, pedido dele): foto, nome e descrição do ritmo
+  // ocupando toda a largura, sem margem; o ícone do Detalhe do
+  // Ritmo e o menu oculto do desenvolvedor moram dentro do Hero.
+  // O voltar saiu daqui: fica na barra de topo, antes do nome da
+  // tela (pintarTopo, em main.js).
+  const descricaoHero = ritmo.descricao ||
+    [ritmo.territorio, ritmo.matriz].filter(Boolean).join(" · ");
   return `
     <article class="ritmo">
-      <div class="ritmo-topo">
-        <a class="voltar" href="#/ritmos" aria-label="Voltar para ritmos">‹</a>
-        <strong class="ritmo-topo-nome">${esc(ritmo.nome)}</strong>
-        <a class="botao-detalhes" href="#/ritmo-detalhes/${encodeURIComponent(ritmo.slug)}"
-           aria-label="Detalhes do ritmo ${esc(ritmo.nome)}" title="Detalhes do ritmo">${icone("info")}</a>
-        ${renderMenuDesenvolvedorRitmo(ritmo, variacao)}
+      <div class="ritmo-capa hero ritmo-hero" data-ritmo-hero>
+        ${capa
+          ? `<img data-midia="${esc(capa)}" alt=""><span data-midia-aviso hidden></span>`
+          : capaGrafica(ritmo, "ritmo-capa-grafica capa-grafica")}
+        <div class="ritmo-hero-acoes">
+          <a class="botao-detalhes" href="#/ritmo-detalhes/${encodeURIComponent(ritmo.slug)}"
+             aria-label="Detalhes do ritmo ${esc(ritmo.nome)}" title="Detalhes do ritmo">${icone("info")}</a>
+          ${renderMenuDesenvolvedorRitmo(ritmo, variacao)}
+        </div>
+        <div class="ritmo-capa-texto">
+          <h2 class="ritmo-hero-nome">${esc(ritmo.nome)}</h2>
+          ${descricaoHero ? `<p class="hero-descricao">${esc(descricaoHero)}</p>` : ""}
+        </div>
       </div>
       ${renderAberturaPaginaVariacao(ritmo, variacoes, variacao)}
       ${loops.map((l) => renderPlayer(catalogo, l, variacao)).join("")}
-      ${
-        listaInstrumentos.length
-          ? `<h3 class="secao-titulo">Instrumentos</h3>
-             <ul class="chips-instrumentos">${listaInstrumentos
-               .map(
-                 (instrumento) => `
-                 <li><a href="#/instrumento/${encodeURIComponent(instrumento.slug)}">
-                   ${instrumento.imagem ? `<img data-midia="${esc(instrumento.imagem)}" alt="" loading="lazy"><span data-midia-aviso hidden></span>` : iconeInstrumento(instrumento.slug, instrumento.nome)}
-                   <span>${esc(instrumento.nome)}</span>
-                 </a></li>`,
-               )
-               .join("")}</ul>`
-          : ""
-      }
       ${fecharPaginaVariacao()}
     </article>`;
 }
@@ -453,6 +463,13 @@ export function renderRitmoDetalhes(catalogo, slug) {
 
   const loops = loopsDoRitmo(catalogo, ritmo);
   const listaInstrumentos = instrumentosDoRitmo(catalogo, loops);
+  // Links para a Tela de Ritmo já com a variação padrão (v0.52):
+  // sem isso, #/ritmo/<slug> e #/ritmo/<slug>/<variação> eram
+  // duas entradas da mesma tela na pilha.
+  const primeiraVariacao = variacoesDoRitmo(catalogo, ritmo.slug)[0];
+  const hrefRitmo = primeiraVariacao
+    ? `#/ritmo/${encodeURIComponent(ritmo.slug)}/${encodeURIComponent(primeiraVariacao.slug)}`
+    : `#/ritmo/${encodeURIComponent(ritmo.slug)}`;
   const mestres = fichasDoRitmo(catalogo, "pessoas", ritmo);
   const grupos = fichasDoRitmo(catalogo, "grupos", ritmo);
   const professores = fichasDoRitmo(catalogo, "professores", ritmo);
@@ -462,7 +479,7 @@ export function renderRitmoDetalhes(catalogo, slug) {
 
   return `
     <article class="ritmo ritmo-detalhes">
-      <p><a class="voltar" href="#/ritmo/${encodeURIComponent(ritmo.slug)}">‹ ${esc(ritmo.nome)}</a></p>
+      <p><a class="voltar" href="${hrefRitmo}">‹ ${esc(ritmo.nome)}</a></p>
       <h3 class="secao-titulo">Sobre o ritmo</h3>
       ${ritmo.descricao_completa || ritmo.descricao ? `<p>${esc(ritmo.descricao_completa || ritmo.descricao)}</p>` : vazio("Descrição em breve.")}
       ${ritmo.historia ? `<h3 class="secao-titulo">História</h3><p>${esc(ritmo.historia)}</p>` : ""}
@@ -503,7 +520,7 @@ export function renderRitmoDetalhes(catalogo, slug) {
       }
       ${ritmo.fonte ? `<p class="meta">Fonte das informações: <a href="${esc(ritmo.fonte_url || "#")}" target="_blank" rel="noopener noreferrer">${esc(ritmo.fonte)}</a></p>` : ""}
       <p class="acoes-ritmo">
-        <a class="botao-principal" href="#/ritmo/${encodeURIComponent(ritmo.slug)}">Tocar o loop</a>
+        <a class="botao-principal" href="${hrefRitmo}">Tocar o loop</a>
       </p>
     </article>`;
 }

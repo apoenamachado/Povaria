@@ -35,33 +35,58 @@ export function iconeInstrumento(slug, nome, classe = "icone-instrumento") {
   return `<svg class="${classe}" viewBox="0 0 24 24" ${TRACO} aria-hidden="true" focusable="false">${desenho}</svg>`;
 }
 
+// Set de ícones da interface (v0.43): traço riscado da logo
+// original (giz/xilogravura), monocromático com acento terracota
+// (classe icone-acento), conforme o documento de design visual
+// aprovado por ele. Os ícones flat dos instrumentos não mudam.
 export function icone(tipo, classe = "icone") {
+  const a = 'class="icone-acento"';
+  const cheio = 'class="icone-acento-cheio"';
   const desenhos = {
-    casa: `<path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 9.5V20h11V9.5"/><path d="M10 20v-5h4v5"/>`,
-    ritmo: DESENHOS.tambor,
-    instrumento: DESENHOS.pandeiro,
-    menu: `<circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/>`,
-    perfil: `<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.4-3.4 4.2-5 7.5-5s6.1 1.6 7.5 5"/>`,
-    engrenagem: `<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>`,
-    info: `<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".6"/>`,
-    tocar: `<path d="M8 5v14l11-7Z"/>`,
-    pausar: `<path d="M7.5 5v14M16.5 5v14"/>`,
-    som: `<path d="M4 9.5v5h3.5L13 19V5L7.5 9.5Z"/><path d="M16 9.5c1.2 1.6 1.2 3.4 0 5M18.5 7c2 2.8 2 7.2 0 10"/>`,
-    mudo: `<path d="M4 9.5v5h3.5L13 19V5L7.5 9.5Z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/>`,
-    voltar: `<path d="M14.5 5 8 12l6.5 7"/>`,
-    lista: `<path d="M8.5 6h12M8.5 12h12M8.5 18h12"/><circle cx="4" cy="6" r="1.1"/><circle cx="4" cy="12" r="1.1"/><circle cx="4" cy="18" r="1.1"/>`,
-    grade: `<rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1.6"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="1.6"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="1.6"/><rect x="13" y="13" width="7.5" height="7.5" rx="1.6"/>`,
-    slide: `<rect x="7" y="5" width="13" height="14" rx="2"/><path d="M4 8v8"/>`,
-    sino: `<path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 3h-15Z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/>`,
-    video: `<rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/>`,
-    baixar: `<path d="M12 4v11"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4.5 20h15"/>`,
-    lapis: `<path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1Z"/><path d="m14.5 6.5 3 3"/>`,
-    compartilhar: `<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="5" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.6M8.2 13.2l7.6 4.6"/>`,
-    lixeira: `<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>`,
-    ajuda: `<circle cx="12" cy="12" r="9"/><path d="M9.5 9.3A2.6 2.6 0 1 1 12 12v1.6"/><circle cx="12" cy="17" r=".6"/>`,
-    documento: `<path d="M7 3h7l4 4v14H7Z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>`,
-    historico: `<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>`,
+    casa: `<path d="M3.8 11.2 12 3.8l8.2 7.4"/><path d="M6.2 9.6V20h11.6V9.6"/><path ${a} d="M10 20v-4.6h4V20"/>`,
+    coracao: `<path d="M12 20.4C7.1 16.4 3.7 13.1 3.7 9.6 3.7 7 5.6 5.1 8 5.1c1.7 0 3.2.9 4 2.1.8-1.2 2.3-2.1 4-2.1 2.4 0 4.3 1.9 4.3 4.5 0 3.5-3.4 6.8-8.3 10.8Z"/><circle ${cheio} cx="12" cy="12.6" r="1.15"/>`,
+    favoritos: null,
+    loja: `<path d="M4.5 9.2h15l-1.4 10.6H5.9Z"/><path ${a} d="M8.6 9.2a3.4 3.4 0 0 1 6.8 0"/>`,
+    perfil: `<circle cx="12" cy="7.6" r="3.7"/><circle ${cheio} cx="12" cy="7.6" r="1.05"/><path d="M4.6 20.2c1.3-3.5 4.1-5.2 7.4-5.2s6.1 1.7 7.4 5.2"/>`,
+    arquivos: `<path d="M3.2 7.6A1.6 1.6 0 0 1 4.8 6h3.9l2.1 2.5h8.4a1.6 1.6 0 0 1 1.6 1.6v7.8a1.6 1.6 0 0 1-1.6 1.6H4.8a1.6 1.6 0 0 1-1.6-1.6Z"/><path ${a} d="M3.2 11h17.6"/>`,
+    ritmo: `<path d="M5.2 5h13.6l-1.6 14.2H6.8Z"/><path ${a} d="M5.2 5h13.6"/><path d="M7 12.4l5 6.4 5-6.4M7 12.4h10"/>`,
+    instrumento: `<path d="M14.6 3.4C10.6 5.4 8.2 9.4 8.4 13.6c.1 2.6 1.6 4.6 3.7 5.2"/><path ${a} d="M12.6 3.6v13.2"/><circle cx="12.4" cy="17.6" r="3"/><path d="m16.4 7.4 4.4 3.6"/>`,
+    menu: `<path d="M4 6.8h16"/><path ${a} d="M4 12h16"/><path d="M4 17.2h16"/>`,
+    busca: `<circle cx="10.8" cy="10.8" r="6.6"/><path ${a} d="m15.8 15.8 4.8 4.8"/>`,
+    sino: `<path d="M6.2 15.8v-4.9a5.8 5.8 0 1 1 11.6 0v4.9l1.4 2.8H4.8Z"/><circle ${cheio} cx="12" cy="20.9" r="1.15"/>`,
+    notificacoes: `<path d="M6.2 15.8v-4.9a5.8 5.8 0 1 1 11.6 0v4.9l1.4 2.8H4.8Z"/><circle cx="12" cy="20.9" r=".7"/><circle ${cheio} cx="18.6" cy="5.2" r="2.1"/>`,
+    // Play/pausa preenchidos (v0.45): o triângulo só no acento
+    // terracota sumia sobre o botão terracota — ele relatou o
+    // botão do mixer sem aparecer. Cheio em currentColor.
+    tocar: `<path class="icone-cheio" d="M8.2 4.8v14.4L19.4 12Z"/>`,
+    pausar: `<rect class="icone-cheio" x="6.6" y="5" width="3.6" height="14" rx="1"/><rect class="icone-cheio" x="13.8" y="5" width="3.6" height="14" rx="1"/>`,
+    parar: `<rect ${a} x="6" y="6" width="12" height="12"/>`,
+    gravar: `<circle cx="12" cy="12" r="8.6"/><circle ${cheio} cx="12" cy="12" r="3.6"/>`,
+    compartilhar: `<circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="5" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path ${a} d="m8.3 10.7 7.4-4.4M8.3 13.3l7.4 4.4"/>`,
+    baixar: `<path ${a} d="M12 3.8v10.6M7.2 9.8 12 14.6l4.8-4.8"/><path d="M4.6 15.4v4.8h14.8v-4.8"/>`,
+    exportar: null,
+    engrenagem: `<circle ${a} cx="12" cy="12" r="3.4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>`,
+    ajuda: `<path d="M9.4 9.2A2.8 2.8 0 1 1 12.2 12l-.2 1.8"/><circle ${cheio} cx="12" cy="17.2" r="1.15"/>`,
+    info: `<circle cx="12" cy="12" r="8.8"/><path d="M12 11.2v5.4"/><circle ${cheio} cx="12" cy="7.8" r="1.1"/>`,
+    documento: `<path d="M7 3.2h6.8L18 7.4v13.4H7Z"/><path d="M13.8 3.2v4.2H18M9.8 11.4h4.6"/><path ${a} d="M9.8 15h4.6"/><path d="M9.8 18.2h3"/>`,
+    voltar: `<path d="M14.6 4.8 7.4 12l7.2 7.2"/><path ${a} d="M7.6 12h12.6"/>`,
+    fechar: `<path d="m6 6 12 12"/><path ${a} d="M18 6 6 18"/>`,
+    lapis: `<path d="M4.2 19.8l1.1-4.2L16.4 4.5a2.1 2.1 0 0 1 3 3L8.4 18.6l-4.2 1.2Z"/><path ${a} d="m14.6 6.3 2.9 2.9"/><path d="M3.6 21h16.8"/>`,
+    renomear: `<path d="M4.6 19.2 15.8 5.4a1.9 1.9 0 0 1 2.7 2.6L8 19.4l-3.8.6Z"/><path ${a} d="M3.8 21h13.4"/>`,
+    lixeira: `<path ${a} d="M3.8 6.8h16.4"/><path d="M9.4 6.8V4.4h5.2v2.4M6 6.8l1.1 13.4h9.8L18 6.8M10.2 10.6v6M13.8 10.6v6"/>`,
+    som: `<path d="M4 9.6v4.8h3.4L13 18.8V5.2L7.4 9.6Z"/><path ${a} d="M16 9.6c1.1 1.5 1.1 3.3 0 4.8"/><path d="M18.4 7.2c2 2.7 2 6.9 0 9.6"/>`,
+    mudo: `<path d="M4 9.6v4.8h3.4L13 18.8V5.2L7.4 9.6Z"/><path ${a} d="m16 9.6 4.8 4.8M20.8 9.6 16 14.4"/>`,
+    video: `<rect x="3" y="6.6" width="13.4" height="11.6" rx="1.8"/><circle ${a} cx="9.7" cy="12.4" r="3.2"/><path d="m16.4 10.6 4.8-2.8v8.4l-4.8-2.8"/>`,
+    camera: null,
+    microfone: `<rect x="9.2" y="3.2" width="5.6" height="10.4" rx="2.4"/><path d="M5.8 11.4a6.2 6.2 0 0 0 12.4 0"/><path ${a} d="M12 17.6v3M8.6 20.8h6.8"/>`,
+    lista: `<path d="M8.6 6h11.8M8.6 12h11.8M8.6 18h11.8"/><circle cx="4.4" cy="6" r="1.05"/><circle ${cheio} cx="4.4" cy="12" r="1.05"/><circle cx="4.4" cy="18" r="1.05"/>`,
+    grade: `<rect x="3.6" y="3.6" width="7.4" height="7.4" rx="1.4"/><rect ${a} x="13" y="3.6" width="7.4" height="7.4" rx="1.4"/><rect x="3.6" y="13" width="7.4" height="7.4" rx="1.4"/><rect x="13" y="13" width="7.4" height="7.4" rx="1.4"/>`,
+    slide: `<rect x="7" y="5" width="13" height="14" rx="1.8"/><path ${a} d="M4 8.4v7.2"/>`,
+    historico: `<circle cx="12" cy="12" r="8.6"/><path ${a} d="M12 7.4V12l3.2 2"/>`,
   };
+  desenhos.favoritos = desenhos.coracao;
+  desenhos.exportar = desenhos.baixar;
+  desenhos.camera = desenhos.video;
   return `<svg class="${classe}" viewBox="0 0 24 24" ${TRACO} aria-hidden="true" focusable="false">${desenhos[tipo] || desenhos.info}</svg>`;
 }
 

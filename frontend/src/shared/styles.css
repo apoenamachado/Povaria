@@ -208,20 +208,7 @@ h2, h3 { line-height: 1.2; }
   grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
   gap: 0.8rem;
 }
-.cartao a {
-  display: grid;
-  border-radius: 1rem;
-  background: var(--cartao);
-  color: inherit;
-  text-decoration: none;
-  overflow: hidden;
-  box-shadow: var(--sombra);
-}
-.cartao-capa { display: block; aspect-ratio: 3 / 2; }
-.cartao-capa img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .capa-grafica svg { width: 100%; height: 100%; display: block; }
-.cartao-texto { display: grid; gap: 0.1rem; padding: 0.7rem 0.85rem 0.85rem; }
-.cartao-texto strong { font-size: 1.08rem; }
 
 /* Página do ritmo */
 .ritmo-capa {
@@ -300,8 +287,6 @@ h2, h3 { line-height: 1.2; }
 }
 .botao-tocar svg { width: 1.35rem; height: 1.35rem; }
 .botao-tocar.tocando { background: var(--amarelo); color: var(--marrom); }
-.player-titulo { flex: 1; min-width: 0; }
-.player-titulo h3 { margin: 0; font-size: 1.02rem; }
 .bpm {
   flex: none;
   display: flex;
@@ -393,19 +378,6 @@ h2, h3 { line-height: 1.2; }
 .linha-texto { flex: 1; display: grid; min-width: 0; }
 .linha-texto .meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .linha-seta { color: var(--meta); font-size: 1.4rem; }
-.instrumento-cabeca { display: flex; align-items: center; gap: 0.9rem; margin: 0.4rem 0 0.8rem; }
-.instrumento-cabeca .titulo-tela { margin: 0; }
-.instrumento-icone-grande {
-  display: grid;
-  place-items: center;
-  width: 4rem;
-  height: 4rem;
-  border-radius: 1.1rem;
-  background: var(--laranja);
-  color: #fbfaf7;
-  box-shadow: var(--sombra);
-}
-.instrumento-icone-grande svg { width: 2.5rem; height: 2.5rem; }
 .acoes-instrumento { display: flex; gap: 0.75rem; flex-wrap: wrap; margin: 1rem 0 0.5rem; }
 
 /* Fichas e listas */
@@ -552,7 +524,6 @@ h2, h3 { line-height: 1.2; }
 }
 .visualizacao button.ativo { background: var(--destaque); color: var(--destaque-texto); }
 
-.cartao { position: relative; }
 .botao-favorito {
   position: absolute; top: 0.45rem; right: 0.45rem; z-index: 2;
   width: 1.2rem; height: 1.2rem; border: 0; border-radius: 50%;
@@ -565,43 +536,20 @@ h2, h3 { line-height: 1.2; }
 }
 .botao-favorito.ativo { background: var(--amarelo); }
 .botao-favorito.ativo img { opacity: 1; filter: none; }
-.cartao-descricao {
-  color: var(--meta); font-size: 0.88rem; line-height: 1.35;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-}
 
 /* Lista: um por linha, foto à esquerda, título/descrição à direita */
-.cartoes-lista { grid-template-columns: 1fr; gap: 0.6rem; }
-.cartoes-lista .cartao a { grid-template-columns: 6.2rem 1fr; align-items: stretch; }
-.cartoes-lista .cartao-capa { aspect-ratio: auto; height: 100%; min-height: 4.6rem; }
-.cartoes-lista .cartao-texto { padding-right: 2.6rem; align-content: center; }
 
 /* Grid: dois por linha */
-.cartoes-grid { grid-template-columns: repeat(2, 1fr); }
 
-/* Slide: cards grandes escuros, passa com o dedo (snap) */
-.cartoes-slide {
   display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch; scrollbar-width: none;
   margin-left: -1rem; margin-right: -1rem; padding: 0.2rem 1rem 0.8rem;
 }
-.cartoes-slide::-webkit-scrollbar { display: none; }
-.cartoes-slide .cartao { flex: 0 0 82%; max-width: 24rem; scroll-snap-align: start; }
-.cartoes-slide .cartao a { background: var(--roxo); color: #ffffff; }
-.cartoes-slide .cartao-capa { aspect-ratio: 16 / 9; }
-.cartoes-slide .cartao-texto strong { font-size: 1.3rem; }
-.cartoes-slide .cartao-descricao, .cartoes-slide .meta { color: #fbfaf7; }
 
 /* Hero do ritmo e do instrumento */
 .hero { aspect-ratio: 16 / 10; }
 .hero-descricao { margin: 0.25rem 0 0; font-size: 0.95rem; opacity: 0.95; }
 .acoes-ritmo { margin: 0.8rem 0 0; }
-.instrumento-hero-icone {
-  display: inline-grid; place-items: center; width: 2.4rem; height: 2.4rem;
-  border-radius: 0.7rem; background: rgba(43, 33, 28, 0.2); color: #fbfaf7;
-  margin-bottom: 0.4rem;
-}
-.instrumento-hero-icone svg { width: 1.5rem; height: 1.5rem; }
 .painel-instrumento { margin-top: 0.4rem; }
 .estado-vazio {
   border: 1px dashed var(--borda); border-radius: 0.9rem;
@@ -612,7 +560,6 @@ h2, h3 { line-height: 1.2; }
 /* Player menor; mixer alinhado com sigla de 3 letras */
 .player { padding: 0.65rem 0.8rem; }
 .botao-tocar { width: 2.5rem; height: 2.5rem; }
-.player-titulo h3 { font-size: 0.95rem; }
 .bpm { padding: 0.14rem 0.28rem; }
 .bpm-botao { width: 1.6rem; height: 1.6rem; font-size: 1rem; }
 .bpm-valor { min-width: 2.2rem; }
@@ -656,22 +603,7 @@ h2, h3 { line-height: 1.2; }
 .painel-visualizacao .visualizacao { margin-top: 0.5rem; }
 
 /* Lista: cards bem menores na altura (cerca de 1/3 da anterior) */
-.cartoes-lista { gap: 0.45rem; }
-.cartoes-lista .cartao a { grid-template-columns: 3.4rem 1fr; }
-.cartoes-lista .cartao-capa { min-height: 0; height: 3.4rem; }
-.cartoes-lista .cartao-texto { padding: 0.35rem 2.4rem 0.35rem 0.7rem; gap: 0; }
-.cartoes-lista .cartao-texto strong { font-size: 1rem; }
-.cartoes-lista .cartao-descricao {
-  font-size: 0.8rem; -webkit-line-clamp: 1; line-clamp: 1;
-}
-.cartoes-lista .cartao .meta { display: none; }
-.cartoes-lista .botao-favorito { width: 1rem; height: 1rem; font-size: 0.5rem; top: 0.7rem; }
 
-/* Grid: cards quadrados, título e descrição sobre a imagem */
-.cartoes-grid .cartao a { position: relative; aspect-ratio: 1 / 1; }
-.cartoes-grid .cartao-capa { position: absolute; inset: 0; aspect-ratio: auto; }
-.cartoes-grid .cartao-capa img, .cartoes-grid .capa-grafica svg { width: 100%; height: 100%; }
-.cartoes-grid .cartao-texto {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 1;
   padding: 0.45rem 0.8rem 0.55rem; color: #ffffff;
   background: rgba(43, 33, 28, 0.88);
@@ -838,11 +770,6 @@ h2, h3 { line-height: 1.2; }
 }
 
 /* Flat: cards e painéis chapados, borda no lugar da sombra */
-.cartao a, .player, .linha-instrumento, .painel-offline,
-.perfil-cartao, .sobre-cartao, .estado-vazio {
-  border: 2px solid var(--borda);
-}
-.cartoes-slide .cartao a { border: 0; }
 .chips-instrumentos a { border: 2px solid var(--borda); }
 .botao-detalhes { border: 2px solid var(--borda); }
 .visualizacao { border: 2px solid var(--borda); }
@@ -853,7 +780,6 @@ h2, h3 { line-height: 1.2; }
 .canal-icone { background: var(--rosa); color: var(--marrom); }
 .sobre-icone { background: var(--rosa); color: var(--marrom); }
 .perfil-avatar { background: var(--azul); color: #ffffff; }
-.instrumento-icone-grande { background: var(--amarelo); color: var(--marrom); }
 .abas a.ativa { color: var(--destaque); }
 .secao-cabeca h3, .secao-titulo { color: var(--texto); }
 
@@ -868,8 +794,6 @@ h2, h3 { line-height: 1.2; }
 .chips-instrumentos img {
   width: 1.15rem; height: 1.15rem; border-radius: 50%; object-fit: cover; display: block;
 }
-.instrumento-hero-icone { overflow: hidden; padding: 0; }
-.instrumento-hero-icone img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
 /* --- v0.8: gravação de nova faixa pelo microfone --- */
 .gravacao { margin-top: 0.8rem; }
@@ -1142,17 +1066,6 @@ body { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
    painéis (home lista/grid/slide, notícias, instrumentos, vídeos,
    painéis, tour, menus) passam a cantos de 0.35rem; botões-pílula
    e ícones redondos continuam como são. */
-.cartao a, .ritmo-capa, .player, .linha-instrumento, .painel-offline,
-.perfil-cartao, .sobre-cartao, .estado-vazio, .noticia, .painel-noticias,
-.notificacao, .video-item, .gravacao-painel, .canal-info,
-.painel-sobre-instrumento, .tour, .menu, .video-menu, .foto img,
-.video-previa, .video-player, .notificacao-capa,
-.notificacoes-vazias img, .instrumento-icone-grande, .sobre-icone,
-.linha-icone, .canal-icone, .instrumento-hero-icone, .video-miniatura,
-.botao-adicionar-faixa, .botao-gravar-video, .botao-exportar-audio,
-.ajuda-topico, .video-popup-caixa {
-  border-radius: var(--raio-card);
-}
 .tour-acoes .tour-avancar { color: #2b211c; }
 .notificacao-estado { color: #fbfaf7; }
 .notificacao.nao-vista .notificacao-estado { color: #ffffff; }
@@ -1512,13 +1425,6 @@ body { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
 }
 .botao-menu:active, .botao-notificacoes:active { background: var(--rosa); }
 .selo-notificacoes { background: var(--destaque); color: #ffffff; }
-.cartao a, .player, .linha-instrumento, .painel-offline, .perfil-cartao,
-.sobre-cartao, .estado-vazio, .chips-instrumentos a, .botao-detalhes,
-.visualizacao, .busca input, .bpm, .bloco-loop, .bloco-acoes,
-.variacao-card, .produto-card, .notificacao, .menu, .video-menu,
-.painel-sobre-instrumento, .tour, .gravacao-painel, .aviso-central {
-  border-width: 1px;
-}
 .selo-exemplo { background: var(--amarelo); color: var(--destaque); }
 .botao-favorito.ativo { background: var(--amarelo); }
 .noticia-tipo { background: var(--destaque); }
@@ -1544,7 +1450,6 @@ body { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
 .video-salvando-progresso::-webkit-progress-value { background: var(--destaque); }
 .video-salvando-progresso::-moz-progress-bar { background: var(--destaque); }
 .linha-icone, .canal-icone, .sobre-icone { background: var(--rosa); color: var(--destaque); }
-.instrumento-icone-grande { background: var(--amarelo); color: var(--destaque); }
 .perfil-avatar { background: var(--destaque); color: #ffffff; }
 
 /* Slide da página inteira abaixo do nome do ritmo: janela que
@@ -2184,44 +2089,12 @@ body { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
   box-shadow: none; background: var(--cartao);
 }
 .variacoes-lista .botao-favorito-variacao.ativo { background: var(--destaque); }
-.variacoes-grid .botao-favorito-variacao,
-.favoritos-variacoes .botao-favorito-variacao {
+.variacoes-grid .botao-favorito-variacao {
   top: 0.3rem; right: 0.3rem;
   width: 1.5rem; height: 1.5rem;
   min-width: 1.5rem; min-height: 1.5rem;
   max-width: 1.5rem; max-height: 1.5rem;
 }
-
-/* Favoritos: slide de variações com cards menores, 3 por vez. */
-.favoritos-variacoes {
-  list-style: none; margin: 0 0 0.6rem; padding: 0 0 0.3rem;
-  display: flex; gap: 0.6rem; overflow-x: auto;
-  scroll-snap-type: x mandatory; scrollbar-width: none;
-}
-.favoritos-variacoes::-webkit-scrollbar { display: none; }
-.favorito-variacao-item {
-  position: relative; flex: 0 0 calc((100% - 1.2rem) / 3);
-  scroll-snap-align: start; min-width: 0;
-}
-.favorito-variacao-card {
-  display: block; overflow: hidden; text-decoration: none;
-  color: var(--texto); background: var(--cartao);
-  border: 1px solid var(--borda); border-radius: var(--raio-card);
-  box-shadow: 0 3px 10px rgba(43, 33, 28, 0.14);
-}
-.favorito-variacao-capa {
-  display: block; aspect-ratio: 4 / 3; overflow: hidden;
-}
-.favorito-variacao-capa img, .favorito-variacao-capa svg {
-  width: 100%; height: 100%; object-fit: cover; display: block;
-}
-.favorito-variacao-texto {
-  display: grid; gap: 0.05rem; padding: 0.45rem 0.55rem 0.55rem;
-}
-.favorito-variacao-texto strong {
-  font-size: 0.88rem; line-height: 1.2; overflow-wrap: anywhere;
-}
-.favorito-variacao-texto .meta { font-size: 0.76rem; }
 
 /* Menu do desenvolvedor na Tela de Ritmo + importar nas
    Configurações. */
@@ -2394,16 +2267,6 @@ html, body { overflow-x: clip; }
 .grupo-ritmo { min-width: 0; max-width: 100%; }
 .variacoes-grid,
 .variacoes-slide,
-.favoritos-variacoes {
-  max-width: 100%;
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-x: contain;
-  /* Gesto horizontal desliza a fileira; gesto vertical continua
-     rolando a página — o navegador trava a direção no início. */
-  touch-action: pan-x pan-y;
-  -webkit-overflow-scrolling: touch;
-}
 /* Grid idêntico aos Favoritos: cards menores, 3 por página. */
 .variacoes-grid .variacao-item {
   flex: 0 0 calc((100% - 1.2rem) / 3);
@@ -2592,3 +2455,770 @@ html, body { overflow-x: clip; }
 .galeria-loja .galeria-foto { display: block; padding: 0; overflow: hidden; }
 .galeria-loja .produto-foto { display: block; aspect-ratio: 1; }
 .galeria-loja .produto-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* --- v0.40: card do loop, faixa inativa clara, lupa no topo,
+   Meus Arquivos compacto, foto no Sobre --- */
+.card-loop {
+  margin-top: 0.55rem; padding: 0.55rem 0.7rem;
+  border: 1px solid var(--borda); border-radius: 0.6rem;
+  background: var(--cartao);
+}
+.card-loop-titulo { font-size: 0.85rem; }
+.card-loop-campos { margin: 0.3rem 0 0; display: grid; gap: 0.15rem; }
+.card-loop-linha { display: flex; gap: 0.45rem; align-items: baseline; }
+.card-loop-linha dt { font-weight: 800; flex: none; }
+.card-loop-linha dd { margin: 0; }
+.card-loop-creditos { margin: 0.4rem 0 0; font-size: 0.8rem; }
+
+/* Faixa desativada/mutada em cor mais clara (v0.40): identidade e
+   slider apagam; o botão de mudo continua legível para reativar. */
+.canal-inativo .canal-identidade,
+.canal-inativo .canal-slider {
+  opacity: 0.35; filter: grayscale(0.7);
+}
+.canal-inativo .canal-slider { accent-color: var(--meta); }
+
+/* Lupa no topo (v0.40): mesmo tamanho do sino e do menu. */
+.botao-busca {
+  flex: none; width: 2.6rem; height: 2.6rem; padding: 0;
+  display: grid; place-items: center;
+  border: 0; border-radius: 50%; background: transparent;
+  color: var(--barra-texto); cursor: pointer;
+}
+.botao-busca:active { background: rgba(43, 33, 28, 0.15); }
+.botao-busca svg { width: 1.5rem; height: 1.5rem; }
+.botao-busca[aria-expanded="true"] { background: var(--rosa); color: var(--destaque); }
+
+/* Meus Arquivos compacto (v0.40): título menor, abas enxutas,
+   linhas baixas com miniatura pequena e metas numa linha só. */
+.meus-arquivos .titulo-tela { font-size: 1.3rem; margin: 0 0 0.5rem; }
+.meus-arquivos .arquivos-abas { gap: 0.35rem; margin-bottom: 0.45rem; }
+.meus-arquivos .arquivos-abas button {
+  padding: 0.32rem 0.8rem; font-size: 0.9rem; min-height: 2.2rem;
+}
+.meus-arquivos .arquivos-busca { margin: 0 0 0.5rem; }
+.meus-arquivos .arquivos-busca input { padding: 0.5rem 0.8rem; }
+.meus-arquivos .video-item { padding: 0.35rem 0; }
+.meus-arquivos .video-linha { gap: 0.55rem; }
+.meus-arquivos .video-miniatura { width: 2.7rem; height: 2.05rem; border-radius: 0.45rem; }
+.meus-arquivos .video-texto { gap: 0.02rem; }
+.meus-arquivos .video-texto strong { font-size: 0.94rem; line-height: 1.25; }
+.meus-arquivos .video-texto .meta { font-size: 0.78rem; line-height: 1.3; }
+.meus-arquivos .video-opcoes { width: 2.2rem; height: 2.2rem; font-size: 1.15rem; }
+
+/* Foto e Instagram no Sobre (v0.40). */
+.sobre-foto {
+  width: 5.2rem; height: 5.2rem; border-radius: 50%;
+  object-fit: cover; display: block; margin-bottom: 0.5rem;
+  border: 2px solid var(--borda);
+}
+.sobre-instagram { margin: 0.15rem 0 0.4rem; font-weight: 700; }
+.sobre-instagram a { text-decoration: none; }
+
+/* =====================================================================
+   v0.41 (pedido dele): textos menores no geral — mantendo o tamanho
+   apenas na faixa de loop do mixer —, Configurações mais clara e
+   separada (espírito do Instagram) com Permissões, botão de
+   gravador, alto-falante na faixa adicionada, listas de áudios
+   exportados compactas sem imagem, Instrumentos em cards só com
+   nome, Sobre/Perfil apresentáveis, Notificações compactas e
+   splash screen.
+   ===================================================================== */
+body { font-size: 0.9rem; }
+.titulo-tela { font-size: 1.05rem; margin: 0.35rem 0 0.6rem; }
+.secao-titulo { font-size: 0.95rem; margin: 0.9rem 0 0.45rem; }
+.meta { font-size: 0.76rem; }
+.aviso { font-size: 0.82rem; }
+.botao-principal, .botao-secundario { font-size: 0.85rem; padding: 0.5rem 0.85rem; }
+.grupo-ritmo-cabeca strong { font-size: 0.95rem; }
+.grupo-ritmo-meta { font-size: 0.72rem; }
+.variacao-linha-nome { font-size: 0.86rem; }
+.variacao-slide-nome { font-size: 0.95rem; }
+.variacao-slide-ritmo { font-size: 0.72rem; }
+.slide-hero-nome { font-size: 1.1rem; }
+.slide-hero-desc { font-size: 0.78rem; }
+.noticia-titulo { font-size: 0.92rem; }
+.noticia-texto { font-size: 0.78rem; }
+.loja-produto-nome { font-size: 0.78rem; }
+.loja-produto-contexto { font-size: 0.68rem; }
+.loja-produto-preco { font-size: 0.8rem; }
+.ficha-nome { font-size: 1rem; }
+.menu a { font-size: 0.86rem; padding: 0.45rem 0.7rem; }
+.ajuda-topico summary, .versao-resumo { font-size: 0.88rem; }
+.ajuda-topico p, .versao-itens li { font-size: 0.82rem; }
+.termos p, .sobre p { font-size: 0.86rem; line-height: 1.5; }
+input[type="search"], input[type="text"], input[type="number"], select {
+  font-size: 0.86rem;
+}
+/* Faixa de loop do mixer: tamanho MANTIDO (pedido dele). */
+.mixer .canal-sigla { font-size: 0.78rem; }
+.mixer .canal-info strong { font-size: 0.95rem; }
+.mixer .canal-info p { font-size: 0.85rem; }
+.player .bpm-valor { font-size: 1.05rem; }
+
+/* Configurações: grupos separados em cartões claros, itens
+   menores, linhas com divisor — leitura rápida, como no
+   Instagram. */
+#tela-configuracoes .titulo-tela { margin-bottom: 0.5rem; }
+.config-grupo {
+  background: var(--cartao);
+  border: 1px solid var(--borda);
+  border-radius: 0.7rem;
+  margin: 0 0 0.6rem;
+  overflow: hidden;
+}
+.config-grupo-titulo, .config-grupo-botao {
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.55rem 0.8rem;
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: none;
+  border: 0;
+  color: var(--texto);
+  cursor: pointer;
+}
+.config-grupo-corpo { padding: 0 0.8rem 0.65rem; }
+.config-grupo .painel-offline {
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--borda);
+  border-radius: 0;
+  padding: 0.55rem 0;
+  margin: 0;
+  box-shadow: none;
+}
+.config-titulo { font-size: 0.86rem; margin: 0 0 0.25rem; }
+#tela-configuracoes .meta { font-size: 0.74rem; }
+#tela-configuracoes button { font-size: 0.8rem; }
+#tela-configuracoes .visualizacao button { padding: 0.35rem 0.6rem; }
+#tela-configuracoes label { font-size: 0.82rem; }
+
+/* Permissões */
+.lista-permissoes { list-style: none; margin: 0.4rem 0; padding: 0; }
+.permissao-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--borda);
+}
+.permissao-item:first-child { border-top: 0; }
+.permissao-icone {
+  flex: 0 0 auto;
+  width: 2rem; height: 2rem;
+  display: grid; place-items: center;
+  border: 1px solid var(--borda);
+  border-radius: 50%;
+  color: var(--destaque);
+}
+.permissao-icone svg { width: 1.05rem; height: 1.05rem; }
+.permissao-texto { flex: 1 1 auto; display: flex; flex-direction: column; gap: 0.1rem; }
+.permissao-texto strong { font-size: 0.86rem; }
+.permissao-texto small { font-size: 0.74rem; color: var(--meta); line-height: 1.4; }
+.permissao-estado {
+  flex: 0 0 auto;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--destaque);
+  text-align: right;
+  max-width: 7.5rem;
+}
+
+/* Botão de gravador: círculo vermelho universal de gravação;
+   gravando, vira quadrado de parar e pulsa. */
+.botao-gravador {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  border-radius: 999px;
+  padding: 0.55rem 1.1rem 0.55rem 0.7rem;
+  font-weight: 700;
+}
+.gravador-icone {
+  flex: 0 0 auto;
+  width: 1.35rem; height: 1.35rem;
+  border-radius: 50%;
+  background: #d92b1f;
+  border: 2px solid currentColor;
+  box-shadow: inset 0 0 0 3px var(--cartao);
+}
+.gravador-icone.gravador-parar {
+  border-radius: 0.25rem;
+  width: 1.1rem; height: 1.1rem;
+  animation: gravador-pulso 1.1s ease-in-out infinite;
+}
+@keyframes gravador-pulso {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+.canal-icone-altofalante {
+  display: grid; place-items: center;
+  color: var(--destaque);
+}
+.canal-icone-altofalante svg { width: 1.5rem; height: 1.5rem; }
+
+/* Áudios exportados: lista compacta, sem imagem. */
+.audio-linha { padding: 0.4rem 0.55rem; gap: 0.55rem; align-items: center; }
+.audio-icone {
+  flex: 0 0 auto;
+  width: 1.9rem; height: 1.9rem;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--borda);
+  color: var(--destaque);
+}
+.audio-icone svg { width: 1rem; height: 1rem; }
+.audio-linha .video-nome { font-size: 0.85rem; }
+.audio-linha .video-meta { font-size: 0.72rem; }
+
+/* Instrumentos: grade de cards compactos, só o nome. */
+.instrumentos-grade {
+  list-style: none;
+  margin: 0; padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+.instrumento-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.65rem 0.4rem 0.55rem;
+  background: var(--cartao);
+  border: 1px solid var(--borda);
+  border-radius: 0.6rem;
+  color: var(--texto);
+  text-decoration: none;
+  text-align: center;
+}
+.instrumento-card-icone {
+  width: 3rem; height: 3rem;
+  display: grid; place-items: center;
+  overflow: hidden;
+  border-radius: 0.5rem;
+}
+.instrumento-card-icone img { width: 100%; height: 100%; object-fit: cover; }
+.instrumento-card-icone svg { width: 2rem; height: 2rem; }
+.instrumento-card strong { font-size: 0.8rem; line-height: 1.25; }
+
+/* Ajuda com campo de pergunta */
+.ajuda-ia h3 { font-size: 0.92rem; margin: 0 0 0.3rem; }
+.ajuda-ia-form { display: flex; gap: 0.45rem; margin-top: 0.5rem; }
+.ajuda-ia-form input { flex: 1 1 auto; min-width: 0; }
+.ajuda-ia-resposta {
+  margin-top: 0.6rem;
+  border-top: 1px solid var(--borda);
+  padding-top: 0.55rem;
+}
+.ajuda-ia-resposta strong { font-size: 0.86rem; }
+.ajuda-ia-resposta p { font-size: 0.83rem; line-height: 1.5; margin: 0.25rem 0 0; }
+
+/* Sobre apresentável + autor */
+.sobre-autor { text-align: center; padding: 1rem 0.9rem; }
+.sobre-autor-rotulo {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--destaque);
+  margin: 0 0 0.6rem;
+}
+.sobre-autor .sobre-foto {
+  width: 6.5rem; height: 6.5rem;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid var(--destaque);
+}
+.sobre-autor h3 { font-size: 1.05rem; margin: 0.55rem 0 0.3rem; }
+.sobre-autor p { text-align: left; }
+.sobre-slogan {
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--destaque);
+}
+
+/* Perfil no desenho do Instagram */
+.perfil-instagram { padding-top: 0.2rem; }
+.perfil-topo {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 0.7rem;
+}
+.perfil-usuario { font-size: 1rem; font-weight: 800; }
+.perfil-selo-autor {
+  font-size: 0.68rem; font-weight: 700;
+  color: var(--destaque);
+  border: 1px solid var(--destaque);
+  border-radius: 999px;
+  padding: 0.18rem 0.55rem;
+}
+.perfil-cabeca { display: flex; align-items: center; gap: 1rem; }
+.perfil-foto-anel {
+  flex: 0 0 auto;
+  width: 5.2rem; height: 5.2rem;
+  border-radius: 50%;
+  padding: 3px;
+  background: conic-gradient(var(--destaque), #e8a13a, var(--destaque));
+  display: grid; place-items: center;
+}
+.perfil-foto {
+  width: 100%; height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--fundo);
+}
+.perfil-bio { margin-top: 0.7rem; }
+.perfil-bio strong { font-size: 0.92rem; display: block; }
+.perfil-categoria { font-size: 0.76rem; color: var(--meta); display: block; }
+.perfil-bio p { font-size: 0.85rem; line-height: 1.45; margin: 0.35rem 0 0; }
+.perfil-local { color: var(--meta); font-size: 0.78rem; }
+.perfil-acoes { display: flex; gap: 0.5rem; margin: 0.8rem 0; }
+.perfil-acoes a { flex: 1 1 0; text-align: center; text-decoration: none; }
+.perfil-form { border-top: 1px solid var(--borda); padding-top: 0.7rem; }
+
+/* Notificações compactas */
+.notificacoes-topo { margin-bottom: 0.35rem; }
+.notificacoes-topo .titulo-tela { margin: 0; }
+.notificacao-conteudo { padding: 0.4rem 0.55rem; gap: 0.55rem; }
+.notificacao-capa { width: 2.1rem; height: 2.1rem; }
+.notificacao-titulo { font-size: 0.84rem; }
+.notificacao-resumo {
+  font-size: 0.75rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.notificacoes-dica { margin: 0.3rem 0; }
+
+/* Splash screen */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: var(--fundo);
+  display: flex;
+  flex-direction: column;
+  transition: opacity 0.25s ease;
+}
+.splash-saindo { opacity: 0; pointer-events: none; }
+.splash-montagem {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  min-height: 0;
+}
+.splash-montagem img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.splash-centro {
+  flex: 0 0 auto;
+  text-align: center;
+  padding: 1.1rem 1rem calc(1.4rem + env(safe-area-inset-bottom));
+  background: var(--fundo);
+}
+.splash-logo { width: 3.4rem; height: 3.4rem; color: var(--destaque); }
+.splash-nome { display: block; font-size: 1.7rem; letter-spacing: 0.02em; }
+.splash-slogan { margin: 0.3rem 0 0; font-size: 0.92rem; color: var(--meta); }
+
+/* =====================================================================
+   v0.42 (pedidos dele, 2026-12-20): layout atual mantido, só
+   ícones flat dos instrumentos + modificações estruturais.
+   ===================================================================== */
+/* Menu superior: botão-link para a tela de menus. */
+a.botao-menu {
+  display: inline-flex; align-items: center; justify-content: center;
+  color: inherit; text-decoration: none; flex: none;
+}
+/* Listas de opções (Menu, Configurações, Ajuda, Termos). */
+.lista-opcoes { margin-top: 0.7rem; }
+.lista-opcoes .linha-instrumento { width: 100%; box-sizing: border-box; }
+/* Instrumentos: imagem ocupando todo o espaço de imagem do
+   card, sem margem (v0.42). */
+.instrumento-card { padding: 0 0 0.55rem; overflow: hidden; gap: 0.45rem; }
+.instrumento-card-icone {
+  width: 100%; height: auto; aspect-ratio: 4 / 3;
+  border-radius: 0; display: block;
+}
+.instrumento-card-icone img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.instrumento-card strong { padding: 0 0.4rem; }
+/* Favoritos: mesma lista de variações, sem agrupar por ritmo. */
+.favoritos-lista { margin-top: 0.4rem; }
+
+/* =====================================================================
+   v0.43 (pedido dele): logo original aprovada + set de ícones no
+   traço dela; nome POV Ritmos. Layout da v0.42 mantido.
+   ===================================================================== */
+.icone-acento { stroke: var(--destaque); }
+.icone-acento-cheio { fill: var(--destaque); stroke: none; }
+.appbar-logo { width: auto; height: 1.55rem; max-width: 6.2rem; object-fit: contain; display: block; }
+.appbar-logo.logo-escura { display: none; }
+:root[data-tema="escuro"] .appbar-logo.logo-clara { display: none; }
+:root[data-tema="escuro"] .appbar-logo.logo-escura { display: block; }
+.splash-marca { display: block; background: #14100d; border-radius: 0.35rem;
+  padding: 0.9rem 1rem; margin: 0 auto 0.7rem; max-width: 19rem; }
+.splash-logo { width: 100%; height: auto; max-height: 7.5rem; object-fit: contain; display: block; }
+.sobre-marca { display: block; background: #14100d; border-radius: 0.35rem;
+  padding: 1rem 1.1rem; margin-bottom: 0.8rem; }
+.sobre-marca img { width: 100%; height: auto; max-height: 8.5rem; object-fit: contain; display: block; }
+.botao-favorito svg { width: 1.35rem; height: 1.35rem; display: block; }
+.botao-favorito.ativo svg { color: var(--destaque); }
+
+/* =====================================================================
+   v0.44 (pedido dele): cabeçalho só com a logo na Home, mesmo
+   tamanho; nas outras telas o topo traz o nome da tela atual.
+   Listas de opções compactas, sem espaço entre os cards.
+   ===================================================================== */
+.appbar-marca[hidden], .appbar-titulo[hidden] { display: none; }
+.appbar-titulo {
+  flex: 1 1 auto; min-width: 0; margin-right: auto;
+  font-size: 1.12rem; font-weight: 800; letter-spacing: 0.01em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.lista-opcoes { gap: 0; }
+.lista-opcoes > li { margin: 0; }
+.lista-opcoes .linha-instrumento {
+  border-radius: 0; box-shadow: none;
+  border-bottom: 1px solid var(--borda);
+}
+.lista-opcoes > li:first-child .linha-instrumento {
+  border-radius: 0.95rem 0.95rem 0 0;
+}
+.lista-opcoes > li:last-child .linha-instrumento {
+  border-radius: 0 0 0.95rem 0.95rem; border-bottom: 0;
+}
+.lista-opcoes > li:only-child .linha-instrumento { border-radius: 0.95rem; }
+
+/* =====================================================================
+   v0.45 (correções dele, 2026-12-21): Tela de Ritmo refeita,
+   Favoritos, listas, logo sem fundo, favorito, instrumento, loja.
+   ===================================================================== */
+/* Sem espaço extra entre o topo e o primeiro elemento. */
+.conteudo { padding-top: 0.45rem; }
+.secao-cabeca:first-child, .favoritos-cabeca { margin-top: 0; }
+.ajuda-intro, .termos-intro { margin-top: 0; }
+.titulo-item { margin: 0.15rem 0 0.6rem; font-size: 1.25rem; }
+
+/* Tela de Ritmo: Hero com foto + nome do ritmo. */
+.ritmo-topo { margin-bottom: 0.45rem; }
+.ritmo-topo-espaco { flex: 1; }
+.ritmo-hero { margin-bottom: 0.55rem; }
+.ritmo-hero-nome { margin: 0; font-size: 1.55rem; line-height: 1.1; }
+/* Indicador de variações abaixo do nome, sem quebrar o título. */
+.variacao-cabeca {
+  flex-direction: column; align-items: center; justify-content: flex-start;
+  gap: 0.3rem; text-align: center;
+}
+.variacao-cabeca .ritmo-pontos { justify-content: center; }
+/* Play do mixer bem visível: botão maior, triângulo cheio branco. */
+.botao-tocar {
+  width: 3.2rem; height: 3.2rem; min-width: 3.2rem; min-height: 3.2rem;
+  flex: none; visibility: visible; opacity: 1;
+  background: var(--destaque); color: #ffffff;
+  box-shadow: 0 3px 10px rgba(43, 33, 28, 0.3);
+}
+.botao-tocar svg { width: 1.55rem; height: 1.55rem; display: block; }
+.icone-cheio { fill: currentColor; stroke: none; }
+.botao-tocar.tocando { background: var(--amarelo); color: var(--texto); }
+
+/* Favoritos Grid: card do Slide, metade da largura, só o nome. */
+.favoritos-lista.variacoes-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem; overflow: visible;
+}
+.favoritos-lista.variacoes-grid .variacao-item { min-width: 0; }
+.favoritos-lista.variacoes-grid .variacao-card {
+  display: block; position: relative; overflow: hidden; border: 0;
+  aspect-ratio: 16 / 10; height: auto; min-height: 0; padding: 0;
+  color: #ffffff; box-shadow: 0 4px 14px rgba(43, 33, 28, 0.22);
+}
+.favoritos-lista.variacoes-grid .variacao-capa {
+  position: absolute; inset: 0; display: block; overflow: hidden;
+}
+.favoritos-lista.variacoes-grid .variacao-hero-texto {
+  position: absolute; left: 0; right: 0; bottom: 0; display: grid;
+  padding: 1.2rem 0.7rem 0.55rem; color: #ffffff;
+  background: linear-gradient(transparent, rgba(20, 14, 10, 0.88) 55%);
+}
+.favoritos-lista.variacoes-grid .variacao-nome {
+  font-size: 0.98rem; font-weight: 800; line-height: 1.15;
+}
+.favoritos-lista.variacoes-grid .variacao-descricao-slide { display: none; }
+
+/* Listas: sem espaço, borda só embaixo, padding menor. */
+.lista-opcoes { gap: 0; margin-top: 0.35rem; }
+.lista-opcoes .linha-instrumento {
+  border: 0; border-bottom: 1px solid var(--borda);
+  border-radius: 0; box-shadow: none; background: transparent;
+  padding: 0.42rem 0.55rem;
+}
+.lista-opcoes > li:first-child .linha-instrumento,
+.lista-opcoes > li:last-child .linha-instrumento,
+.lista-opcoes > li:only-child .linha-instrumento { border-radius: 0; }
+.lista-opcoes > li:last-child .linha-instrumento { border-bottom: 0; }
+
+/* Logo sem fundo (peixe frito): Splash e Sobre. Na v0.46 ele
+   pediu fonte preta, sem sombra, fundo transparente. */
+.splash-marca, .sobre-marca {
+  background: transparent; border-radius: 0; padding: 0;
+}
+.splash-logo, .sobre-marca img { filter: none; }
+
+/* Favorito ativo bem diferente do inativo. */
+.botao-favorito svg { color: var(--meta); }
+.botao-favorito svg path:first-child { fill: none; }
+.botao-favorito-variacao.ativo {
+  background: #c21807; border-color: #c21807;
+}
+.botao-favorito.ativo svg { color: #ffffff; }
+.botao-favorito.ativo svg path:first-child { fill: #ffffff; stroke: #ffffff; }
+.botao-favorito.ativo svg .icone-acento-cheio { fill: #c21807; }
+.variacoes-lista .botao-favorito-variacao.ativo { background: transparent; }
+.variacoes-lista .botao-favorito.ativo svg { color: #c21807; }
+.variacoes-lista .botao-favorito.ativo svg path:first-child {
+  fill: #c21807; stroke: #c21807;
+}
+.variacoes-lista .botao-favorito.ativo svg .icone-acento-cheio { fill: #ffffff; }
+
+/* Instrumento: ícone no bloco Sobre, alinhado ao texto. */
+.sobre-instrumento-corpo {
+  display: flex; align-items: flex-start; gap: 0.85rem;
+}
+.sobre-instrumento-icone {
+  flex: none; width: 4.2rem; height: 4.2rem; display: block;
+  border-radius: var(--raio-card); overflow: hidden;
+  background: var(--rosa); color: var(--destaque);
+}
+.sobre-instrumento-icone img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.sobre-instrumento-icone svg {
+  width: 100%; height: 100%; padding: 0.7rem; box-sizing: border-box;
+}
+.sobre-instrumento-texto { flex: 1; min-width: 0; }
+.sobre-instrumento-texto p:first-child { margin-top: 0; }
+
+/* =====================================================================
+   v0.46 (pedido dele): logo preta sem sombra; Lista sem bordas/
+   padding só com borda bottom; coração ajustado; Grid da Home
+   igual ao de Favoritos; busca dentro de Favoritos.
+   ===================================================================== */
+/* Logo: fonte preta, sem sombra, fundo transparente. */
+.splash-marca, .sobre-marca { background: transparent; }
+.splash-logo, .sobre-marca img { filter: none; }
+
+/* Lista (Home e Favoritos): sem bordas nem padding no card,
+   somente a borda de baixo de cada variação. */
+.variacoes-lista { display: grid; gap: 0; }
+.variacoes-lista .variacao-card {
+  display: flex; align-items: center; gap: 0.7rem;
+  border: 0; border-bottom: 1px solid var(--borda);
+  border-radius: 0; background: transparent; box-shadow: none;
+  padding: 0 3.3rem 0 0.1rem; min-height: 2.9rem;
+}
+.variacoes-lista .variacao-item:last-child .variacao-card {
+  border-bottom: 0;
+}
+
+/* Coração ajustado para não quebrar o design: pequeno, alinhado
+   à linha na Lista (antes da seta, sem círculo nem sombra) e
+   discreto sobre a capa no Grid/Slide. Ativo continua bem
+   diferente do inativo. */
+.variacoes-lista .botao-favorito-variacao {
+  top: 50%; transform: translateY(-50%); right: 1.55rem;
+  width: 1.7rem; height: 1.7rem;
+  min-width: 1.7rem; min-height: 1.7rem;
+  max-width: 1.7rem; max-height: 1.7rem;
+  border: 0; box-shadow: none; background: transparent;
+}
+.variacoes-lista .botao-favorito svg { width: 1.2rem; height: 1.2rem; }
+.variacoes-slide .botao-favorito-variacao,
+.variacoes-grid .botao-favorito-variacao {
+  top: 0.45rem; right: 0.45rem;
+  width: 1.85rem; height: 1.85rem;
+  min-width: 1.85rem; min-height: 1.85rem;
+  max-width: 1.85rem; max-height: 1.85rem;
+  border: 0; border-radius: 50%;
+  background: rgba(20, 14, 10, 0.38);
+  box-shadow: none;
+}
+.variacoes-slide .botao-favorito svg,
+.variacoes-grid .botao-favorito svg {
+  width: 1.15rem; height: 1.15rem; color: #ffffff;
+}
+.variacoes-slide .botao-favorito-variacao.ativo,
+.variacoes-grid .botao-favorito-variacao.ativo {
+  background: #c21807; border-color: #c21807;
+}
+
+/* Grid da Home igual ao de Favoritos: card do Slide, metade da
+   largura (2 por linha), capa inteira, só o nome. */
+.variacoes-grid, .favoritos-lista.variacoes-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem; overflow: visible; padding-bottom: 0;
+}
+.variacoes-grid .variacao-item,
+.favoritos-lista.variacoes-grid .variacao-item { min-width: 0; }
+.variacoes-grid .variacao-card,
+.favoritos-lista.variacoes-grid .variacao-card {
+  display: block; position: relative; overflow: hidden; border: 0;
+  aspect-ratio: 16 / 10; height: auto; min-height: 0; padding: 0;
+  color: #ffffff; box-shadow: 0 4px 14px rgba(43, 33, 28, 0.22);
+}
+.variacoes-grid .variacao-capa,
+.favoritos-lista.variacoes-grid .variacao-capa {
+  position: absolute; inset: 0; display: block; overflow: hidden;
+}
+.variacoes-grid .variacao-hero-texto,
+.favoritos-lista.variacoes-grid .variacao-hero-texto {
+  position: absolute; left: 0; right: 0; bottom: 0; display: grid;
+  padding: 1.2rem 0.7rem 0.55rem; color: #ffffff;
+  background: linear-gradient(transparent, rgba(20, 14, 10, 0.88) 55%);
+}
+.variacoes-grid .variacao-nome,
+.favoritos-lista.variacoes-grid .variacao-nome {
+  font-size: 0.98rem; font-weight: 800; line-height: 1.15;
+}
+.variacoes-grid .variacao-descricao-slide { display: none; }
+
+/* Busca de Favoritos, na própria tela. */
+.favoritos-busca { display: block; margin: 0.2rem 0 0.6rem; }
+
+/* =====================================================================
+   v0.47 (pedido dele): voltar na barra de topo antes do nome da
+   tela; Hero do Ritmo em largura total, sem margem, com os ícones
+   de detalhe/desenvolvedor dentro dele.
+   ===================================================================== */
+.appbar-voltar {
+  display: grid; place-items: center; flex: none;
+  width: 2.4rem; height: 2.4rem; margin-left: -0.55rem;
+  border-radius: 50%; color: var(--barra-texto); text-decoration: none;
+}
+.appbar-voltar[hidden] { display: none; }
+.appbar-voltar:active { background: rgba(43, 33, 28, 0.18); }
+.appbar-voltar svg { width: 1.45rem; height: 1.45rem; display: block; }
+
+/* Hero ocupando toda a largura da tela, sem margem horizontal
+   (100vw a partir do centro do conteúdo, que tem largura máxima). */
+.ritmo-hero {
+  width: 100vw; max-width: 100vw;
+  margin: -0.45rem calc(50% - 50vw) 0.55rem;
+  border-radius: 0; box-shadow: none; overflow: visible;
+}
+.ritmo-hero > img, .ritmo-hero .ritmo-capa-grafica {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; display: block;
+}
+.ritmo-hero .ritmo-capa-texto {
+  padding: 1.6rem 1rem 0.75rem;
+  background: linear-gradient(transparent, rgba(20, 14, 10, 0.88) 58%);
+}
+.ritmo-hero-nome { font-size: 1.3rem; }
+.ritmo-hero .hero-descricao {
+  margin: 0.25rem 0 0; font-size: 0.86rem; line-height: 1.35;
+  display: -webkit-box; -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical; overflow: hidden;
+}
+/* Ícones dentro do Hero (detalhe e desenvolvedor), sobre a foto. */
+.ritmo-hero-acoes {
+  position: absolute; top: 0.55rem; right: 0.7rem; z-index: 3;
+  display: flex; align-items: center; gap: 0.45rem;
+}
+.ritmo-hero-acoes .botao-detalhes {
+  display: grid; place-items: center;
+  width: 2.35rem; height: 2.35rem; border-radius: 50%;
+  border: 0; background: rgba(20, 14, 10, 0.45); color: #ffffff;
+  text-decoration: none; cursor: pointer;
+}
+.ritmo-hero-acoes .botao-detalhes svg {
+  width: 1.3rem; height: 1.3rem; display: block;
+}
+.ritmo-hero-acoes .menu-dev {
+  position: absolute; right: 0; top: calc(100% + 0.4rem); z-index: 5;
+}
+
+/* =====================================================================
+   v0.48 (correções dele): Hero do Ritmo com metade da altura,
+   nome do ritmo menor e botão Ajustar Áudio oculto.
+   ===================================================================== */
+/* Altura pela metade: o Hero era 16/10 (.hero); 16/5 mantém a
+   largura total sem margem com metade da altura vertical. */
+.ritmo-hero { aspect-ratio: 16 / 5; }
+.ritmo-hero .ritmo-capa-texto { padding: 0.85rem 1rem 0.5rem; }
+.ritmo-hero-nome { font-size: 1.05rem; }
+.ritmo-hero .hero-descricao { font-size: 0.8rem; line-height: 1.3; }
+/* Ajustar Áudio oculto nesta versão: a lógica continua no código,
+   sem acesso visível na interface. */
+[data-ajuste-audio] { display: none; }
+
+/* =====================================================================
+   v0.49 (correção do teste dele): estado do tom em linha própria.
+   Na v0.48 o texto ficava dentro da linha do transporte (Play,
+   luzes, Ciclos, seletor de BPM) sem CSS, espremido na vertical
+   estourando a tela. Agora é uma linha abaixo, largura total,
+   quebra normal, e some quando não há o que dizer.
+   ===================================================================== */
+.bpm-tom-estado {
+  margin: 0.35rem 0 0;
+  font-size: 0.72rem;
+  line-height: 1.3;
+  color: var(--meta);
+  text-align: right;
+  overflow-wrap: break-word;
+}
+.bpm-tom-estado[hidden] { display: none; }
+/* Transporte nunca estoura em largura estreita: os blocos podem
+   encolher e o seletor de BPM não empurra nada para fora. */
+.player-topo { flex-wrap: wrap; min-width: 0; }
+.player-topo > * { min-width: 0; }
+
+/* =====================================================================
+   v0.50 (pedidos dele): metrônomo + barra do ciclo, bloqueio de
+   gravação. O marcador de ciclos virou metrônomo de 4 tempos (um
+   aceso por vez, primeiro acentuado) e o texto "Ciclos: 0" virou
+   uma barra bem pequena com o andamento do ciclo do loop.
+   ===================================================================== */
+.metronomo-caixa { gap: 0.3rem; min-width: 4.6rem; }
+.metronomo .luz-metronomo {
+  width: 0.72rem; height: 0.72rem;
+  transition: background-color 60ms linear, transform 60ms linear;
+}
+.metronomo .luz-metronomo.acento { width: 0.86rem; height: 0.86rem; }
+.metronomo .luz-metronomo.acesa {
+  background: #2e9e4f; border-color: #237a3c; transform: scale(1.18);
+}
+.metronomo .luz-metronomo.acento.acesa {
+  background: var(--destaque); border-color: var(--destaque);
+}
+.progresso-ciclo {
+  width: 4.6rem; height: 0.28rem; border-radius: 999px;
+  background: var(--rosa); border: 1px solid var(--borda);
+  overflow: hidden;
+}
+.progresso-ciclo-preenchimento {
+  display: block; height: 100%; width: 0%;
+  background: #2e9e4f; border-radius: inherit;
+}
+/* Durante a gravação, Play/Stop, BPM e navegação ficam visivelmente
+   bloqueados; Parar/Cancelar da gravação continuam livres. */
+.bloqueado-gravacao { opacity: 0.45; pointer-events: none; }
+body.gravacao-bloqueada .abas a,
+body.gravacao-bloqueada .appbar a { pointer-events: none; }
+
+/* v0.51: bolinhas do metrônomo são botão (abre as configurações
+   básicas) e o desligado fica apagado, sem mudar o transporte. */
+.metronomo-botao {
+  background: none; border: 0; padding: 0.35rem 0.2rem;
+  cursor: pointer; font: inherit;
+}
+.metronomo-botao.metronomo-desligado { opacity: 0.45; }

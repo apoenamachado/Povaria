@@ -13,6 +13,7 @@ import {
   ligarSobre,
   renderAjuda,
   renderAjudaRitmos,
+  renderMenu,
   renderPerfil,
   renderSobre,
   renderTermos,
@@ -27,6 +28,7 @@ import {
   notificacoesNaoVistas,
   notificacoesVisiveis,
   renderCatalogo,
+  renderFavoritos,
   renderHome,
   renderInstrumentos,
   renderNotificacoes,
@@ -100,6 +102,20 @@ import {
   loopAtivoNovasFaixas,
   definirExibirAjusteFino,
   exibirAjusteFino,
+  definirManterTomAoAlterarBpm,
+  manterTomAoAlterarBpm,
+  definirMetronomoAtivo,
+  metronomoAtivo,
+  definirVolumeMetronomo,
+  volumeMetronomo,
+  definirSomMetronomo,
+  somMetronomo,
+  definirQualidadeExportarAudio,
+  qualidadeExportarAudio,
+  definirFadeInExportarAudio,
+  fadeInExportarAudio,
+  definirFadeOutExportarAudio,
+  fadeOutExportarAudio,
   passoAjusteFinoAudioMs,
   passoAjusteFinoVideoMs,
   valorPadraoAjusteAudioMs,
@@ -117,7 +133,7 @@ import {
   PALETAS_TEMA,
   paletaAtual,
 } from "./modules/desenvolvedor/desenvolvedor.js";
-import { esc, formatarBytes, formatarData, lista } from "./shared/util.js";
+import { esc, formatarBytes, formatarData, instrumentosVisiveis, lista } from "./shared/util.js";
 
 const $ = (seletor) => document.querySelector(seletor);
 const conteudo = $("#conteudo");
@@ -207,10 +223,205 @@ async function recarregarCatalogo({ baixarSeOnline = false } = {}) {
 // Telas (roteador por hash, sempre dos dados locais)
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Pilha de navegação (v0.52, correção do empilhamento de telas)
+// ---------------------------------------------------------------------------
+// Antes, cada "voltar" era um link fixo para a tela-mãe e EMPILHAVA
+// uma entrada nova no histórico: Ritmo -> voltar -> Ritmos ->
+// voltar do aparelho -> Ritmo de novo, em loop, e o caminho no
+// topo nem sempre era a tela anterior real. Agora há uma pilha
+// própria e coerente, espelhada em snapshots no history.state:
+//   - avançar empilha uma vez; abrir a mesma tela de novo não
+//     duplica nem re-renderiza;
+//   - voltar (topo ou aparelho) retorna à anterior REAL e
+//     desempilha, sem criar entrada nova;
+//   - link para uma tela que já está na pilha volta até ela,
+//     truncando o caminho (sem duplicar nem loop);
+//   - aba inferior reseta a pilha para a raiz da aba, e o voltar
+//     do aparelho na raiz não ressuscita a pilha anterior;
+//   - link direto (deep link) sem anterior usa o voltar fixo da
+//     tela como reserva, uma vez, e a pilha nasce dali.
+const ROTAS_RAIZ_ABA = new Set([
+  "#/", "#/favoritos", "#/meus-arquivos", "#/meus-videos",
+  "#/instrumentos", "#/loja",
+]);
+function normalizarHashNavegacao(hash) {
+  const bruto = String(hash || "");
+  if (!bruto || bruto === "#" || bruto === "#/") return "#/";
+  return bruto.startsWith("#/") ? bruto : `#/${bruto.replace(/^#/, "")}`;
+}
+let pilhaNavegacao = [normalizarHashNavegacao(location.hash)];
+let indiceHistoricoNavegacao = 0;
+let entradasAcimaNavegacao = 0;
+let barreiraRaizAba = ROTAS_RAIZ_ABA.has(pilhaNavegacao[0]);
+let ignorarProximoHashchange = false;
+function snapshotNavegacao() {
+  return {
+    povariaPilha: [...pilhaNavegacao],
+    povariaIndice: indiceHistoricoNavegacao,
+  };
+}
+function gravarSnapshotNavegacao(empurrar) {
+  try {
+    if (empurrar) {
+      indiceHistoricoNavegacao += 1;
+      entradasAcimaNavegacao += 1;
+      history.pushState(snapshotNavegacao(), "", pilhaNavegacao[pilhaNavegacao.length - 1]);
+    } else {
+      history.replaceState(snapshotNavegacao(), "", pilhaNavegacao[pilhaNavegacao.length - 1]);
+    }
+  } catch { /* histórico indisponível: a pilha em memória manda */ }
+}
+globalThis.__POVARIA_NAVEGACAO__ = {
+  pilha: () => [...pilhaNavegacao],
+  anterior: () => pilhaNavegacao[pilhaNavegacao.length - 2] || null,
+  atual: () => pilhaNavegacao[pilhaNavegacao.length - 1],
+};
+// Sincroniza a pilha com uma troca de hash que não passou pelo
+// clique interceptado (voltar do aparelho, location.hash no
+// código, gesto de variação, tour).
+function sincronizarPilhaComHash() {
+  const destino = normalizarHashNavegacao(location.hash);
+  const atual = pilhaNavegacao[pilhaNavegacao.length - 1];
+  if (destino === atual) {
+    if (history.state?.povariaIndice == null) gravarSnapshotNavegacao(false);
+    return;
+  }
+  const estado = history.state;
+  if (Array.isArray(estado?.povariaPilha) &&
+      estado.povariaPilha[estado.povariaPilha.length - 1] === destino) {
+    // Entrada nossa (voltar/avançar do aparelho): adota o snapshot.
+    pilhaNavegacao = [...estado.povariaPilha];
+    barreiraRaizAba = pilhaNavegacao.length === 1 &&
+      ROTAS_RAIZ_ABA.has(pilhaNavegacao[0]);
+    return;
+  }
+  // Entrada nova criada fora da interceptação.
+  indiceHistoricoNavegacao += 1;
+  entradasAcimaNavegacao += 1;
+  const indiceNaPilha = pilhaNavegacao.indexOf(destino);
+  if (ROTAS_RAIZ_ABA.has(destino)) {
+    pilhaNavegacao = [destino];
+    barreiraRaizAba = true;
+  } else if (indiceNaPilha >= 0) {
+    pilhaNavegacao = pilhaNavegacao.slice(0, indiceNaPilha + 1);
+  } else {
+    pilhaNavegacao.push(destino);
+  }
+  gravarSnapshotNavegacao(false);
+}
+function navegarInterno(destinoBruto, tipo, hrefReserva = null) {
+  const destino = normalizarHashNavegacao(destinoBruto);
+  const atual = pilhaNavegacao[pilhaNavegacao.length - 1];
+  if (tipo === "voltar") {
+    if (pilhaNavegacao.length > 1) {
+      if (entradasAcimaNavegacao > 0) {
+        history.back(); // popstate/hashchange desempilham e renderizam
+      } else {
+        pilhaNavegacao.pop();
+        gravarSnapshotNavegacao(false);
+        renderizar();
+      }
+      return;
+    }
+    if (!hrefReserva || normalizarHashNavegacao(hrefReserva) === atual) return;
+    pilhaNavegacao = [normalizarHashNavegacao(hrefReserva)];
+    barreiraRaizAba = ROTAS_RAIZ_ABA.has(pilhaNavegacao[0]);
+    gravarSnapshotNavegacao(true);
+    renderizar();
+    return;
+  }
+  if (tipo === "aba") {
+    if (destino === atual && pilhaNavegacao.length === 1) return;
+    pilhaNavegacao = [destino];
+    barreiraRaizAba = true;
+    gravarSnapshotNavegacao(true);
+    renderizar();
+    return;
+  }
+  if (destino === atual && pilhaNavegacao.length === 1) return;
+  if (ROTAS_RAIZ_ABA.has(destino)) {
+    // Link para a raiz de uma aba (logo/Home, Loja etc.) reseta
+    // a pilha igual ao toque na aba.
+    if (destino === atual) return;
+    pilhaNavegacao = [destino];
+    barreiraRaizAba = true;
+    gravarSnapshotNavegacao(true);
+    renderizar();
+    return;
+  }
+  if (destino === atual) return; // mesma tela: sem duplicar
+  const indiceNaPilha = pilhaNavegacao.indexOf(destino);
+  if (indiceNaPilha >= 0) {
+    const passos = pilhaNavegacao.length - 1 - indiceNaPilha;
+    if (entradasAcimaNavegacao >= passos) {
+      history.go(-passos);
+    } else {
+      pilhaNavegacao = pilhaNavegacao.slice(0, indiceNaPilha + 1);
+      gravarSnapshotNavegacao(false);
+      renderizar();
+    }
+    return;
+  }
+  pilhaNavegacao.push(destino);
+  gravarSnapshotNavegacao(true);
+  renderizar();
+}
+// Intercepta links internos na fase de bolha (depois dos
+// handlers da própria tela e do bloqueio de gravação, que é em
+// captura e para a propagação): o destino entra na pilha uma
+// vez só, em vez de o navegador empilhar hash sobre hash.
+document.addEventListener("click", (evento) => {
+  if (evento.defaultPrevented) return;
+  if (globalThis.__POVARIA_BLOQUEIO_GRAVACAO__?.ativo) return;
+  const link = evento.target?.closest?.('a[href^="#"]');
+  if (!link || link.hasAttribute("download")) return;
+  const href = link.getAttribute("href");
+  if (!href || href === "#") return;
+  evento.preventDefault();
+  const tipo = link.hasAttribute("data-aba")
+    ? "aba"
+    : link.hasAttribute("data-appbar-voltar") || link.classList.contains("voltar")
+      ? "voltar"
+      : "link";
+  navegarInterno(href, tipo, href);
+});
+window.addEventListener("popstate", (evento) => {
+  if (globalThis.__POVARIA_BLOQUEIO_GRAVACAO__?.ativo) return;
+  const estado = evento.state;
+  const destino = normalizarHashNavegacao(location.hash);
+  if (barreiraRaizAba && pilhaNavegacao.length === 1 &&
+      destino !== pilhaNavegacao[0] &&
+      estado?.povariaIndice != null &&
+      estado.povariaIndice < indiceHistoricoNavegacao) {
+    // Voltar do aparelho na raiz de uma aba: não ressuscita a
+    // pilha de antes do reset; fica na raiz.
+    gravarSnapshotNavegacao(true);
+    ignorarProximoHashchange = true;
+    return;
+  }
+  if (estado?.povariaIndice != null) {
+    entradasAcimaNavegacao = Math.max(
+      0, entradasAcimaNavegacao + (estado.povariaIndice - indiceHistoricoNavegacao));
+    indiceHistoricoNavegacao = estado.povariaIndice;
+  }
+  if (Array.isArray(estado?.povariaPilha)) {
+    pilhaNavegacao = [...estado.povariaPilha];
+    barreiraRaizAba = pilhaNavegacao.length === 1 &&
+      ROTAS_RAIZ_ABA.has(pilhaNavegacao[0]);
+  }
+  // A renderização vem do hashchange que acompanha o popstate;
+  // sem troca de hash, renderiza aqui.
+  if (destino === pilhaNavegacao[pilhaNavegacao.length - 1] &&
+      !document.querySelector("#conteudo")?.childNodes.length) {
+    renderizar();
+  }
+});
+
 function pintarAbas(secao) {
   const aba =
-    secao === "ritmos" || secao === "ritmo" || secao === "ritmo-detalhes" || secao === "ficha"
-      ? "ritmos"
+    secao === "favoritos"
+      ? "favoritos"
       : secao === "meus-arquivos" || secao === "meus-videos"
         ? "meus-arquivos"
         : secao === "loja" || secao === "loja-real" || secao === "profissional" || secao === "produto"
@@ -228,7 +439,164 @@ function pintarAbas(secao) {
   }
 }
 
+
+// Topo (v0.44/v0.45, pedido dele): o cabeçalho com a logo só
+// aparece na Home. Nas outras telas o topo mostra o nome da tela
+// atual, que sai do corpo (o .titulo-tela é movido para cá, sem
+// duplicar) — exceto Ajuda, Configurações e Termos de Uso
+// (v0.45): nelas o topo mantém o nome da tela e o corpo traz o
+// nome do item como título, com o caminho na barra de voltar.
+// Na Tela de Ritmo o topo diz "Ritmo" e o nome do ritmo vira
+// cabeçalho Hero no corpo (foto + nome).
+const TITULOS_TOPO = {
+  menu: "Menu", perfil: "Perfil", sobre: "Sobre", versao: "Versões",
+  versoes: "Versões", termos: "Termos de Uso", ajuda: "Ajuda",
+  configuracoes: "Configurações", notificacoes: "Notificações",
+  "meus-arquivos": "Arquivos", "meus-videos": "Arquivos",
+  favoritos: "Favoritos", ritmos: "Ritmos", ritmo: "Ritmo",
+  instrumentos: "Instrumentos", loja: "Loja",
+};
+function nomeDaRotaNavegacao(hash) {
+  const [secao, ...resto] = normalizarHashNavegacao(hash)
+    .replace(/^#\//, "").split("/").map((parte) => {
+      try { return decodeURIComponent(parte); } catch { return parte; }
+    });
+  if (!secao) return "Home";
+  if (secao === "ritmo" || secao === "ritmo-detalhes") {
+    const ritmo = lista(catalogo?.ritmos).find((r) => r.slug === resto[0]);
+    if (ritmo) return secao === "ritmo" ? `Ritmo ${ritmo.nome}` : ritmo.nome;
+  }
+  if (secao === "instrumento") {
+    const instrumento = lista(catalogo?.instrumentos)
+      .find((i) => i.slug === resto[0]);
+    if (instrumento) return instrumento.nome;
+  }
+  return TITULOS_TOPO[secao] || secao;
+}
+function pintarTopo(secao, resto = []) {
+  const marca = document.querySelector(".appbar-marca");
+  const tituloTopo = document.querySelector("[data-appbar-titulo]");
+  const voltarTopo = document.querySelector("[data-appbar-voltar]");
+  if (!marca || !tituloTopo) return;
+  // Voltar na barra de topo, antes do nome da tela (v0.47, pedido
+  // dele): o link "voltar" que cada tela trazia no corpo sobe para
+  // cá — mesmo destino e mesmo caminho no rótulo acessível — e sai
+  // do corpo. Tela sem navegação de volta não mostra o botão.
+  const aplicarVoltarTopo = (href, rotulo) => {
+    if (!voltarTopo) return;
+    voltarTopo.dataset.caminho = pilhaNavegacao
+      .map((hash) => nomeDaRotaNavegacao(hash)).join(" › ");
+    if (!href) {
+      voltarTopo.hidden = true;
+      delete voltarTopo.dataset.destino;
+      return;
+    }
+    voltarTopo.hidden = false;
+    voltarTopo.setAttribute("href", href);
+    voltarTopo.dataset.destino = href;
+    voltarTopo.setAttribute("aria-label", rotulo || "Voltar");
+    voltarTopo.setAttribute("title", rotulo || "Voltar");
+  };
+  const conhecidas = new Set([...Object.keys(TITULOS_TOPO),
+    "ritmo", "ritmo-detalhes", "instrumento", "ficha", "loja-real",
+    "profissional", "produto"]);
+  const ehHome = !secao || !conhecidas.has(secao);
+  marca.hidden = !ehHome;
+  tituloTopo.hidden = ehHome;
+  if (ehHome) {
+    aplicarVoltarTopo(null);
+    tituloTopo.textContent = "";
+    document.title = "POV Ritmos";
+    return;
+  }
+  {
+    const telaConfig = document.querySelector("#tela-configuracoes");
+    const voltarCorpo = secao === "configuracoes"
+      ? telaConfig?.querySelector("[data-config-voltar] a.voltar")
+      : conteudo.querySelector("a.voltar");
+    const anterior = pilhaNavegacao[pilhaNavegacao.length - 2] || null;
+    if (anterior) {
+      // Caminho no topo = anterior real da pilha (v0.52).
+      aplicarVoltarTopo(anterior, `Voltar: ${nomeDaRotaNavegacao(anterior)}`);
+      if (voltarCorpo && secao !== "configuracoes") {
+        const pai = voltarCorpo.parentElement;
+        if (pai && pai.tagName === "P" && pai.textContent.trim() ===
+            voltarCorpo.textContent.trim()) pai.remove();
+        else voltarCorpo.remove();
+      } else if (voltarCorpo && secao === "configuracoes") {
+        const pai = voltarCorpo.parentElement;
+        if (pai) pai.hidden = true;
+      }
+    } else if (secao === "ritmo") {
+      aplicarVoltarTopo("#/ritmos", "Voltar para ritmos");
+    } else if (voltarCorpo && !(secao === "configuracoes" && !resto[0])) {
+      const rotulo = (voltarCorpo.textContent || "")
+        .replace(/^\s*[‹<]\s*/, "").trim();
+      aplicarVoltarTopo(
+        voltarCorpo.getAttribute("href") || "#/",
+        rotulo ? `Voltar: ${rotulo}` : "Voltar",
+      );
+      const pai = voltarCorpo.parentElement;
+      if (secao === "configuracoes") {
+        // A tela de Configurações é fixa no HTML: só esconde o
+        // voltar do corpo, sem remover (ele volta na subtela).
+        if (pai) pai.hidden = true;
+      } else if (pai && pai.tagName === "P" && pai.textContent.trim() ===
+          voltarCorpo.textContent.trim()) pai.remove();
+      else voltarCorpo.remove();
+    } else {
+      aplicarVoltarTopo(null);
+    }
+  }
+  // Ajuda, Configurações e Termos (v0.45): topo com o nome da
+  // tela; o título do corpo é o nome do item (subtela) e fica.
+  const mantemTituloCorpo =
+    secao === "ajuda" || secao === "termos" || secao === "configuracoes";
+  let nome = TITULOS_TOPO[secao] || "";
+  if (!mantemTituloCorpo) {
+    // Nome da tela vindo do corpo (.titulo-tela), quando existe:
+    // ele sai do corpo e fica somente no topo.
+    const tituloCorpo = conteudo.querySelector(".titulo-tela");
+    if (tituloCorpo) {
+      nome = tituloCorpo.textContent.trim() || nome;
+      tituloCorpo.remove();
+    }
+  }
+  if (secao === "ritmo") {
+    nome = "Ritmo";
+  } else if (secao === "ritmo-detalhes") {
+    const ritmo = lista(catalogo?.ritmos).find((r) => r.slug === resto[0]);
+    if (ritmo) nome = ritmo.nome;
+  }
+  if (!nome) {
+    // Detalhes (instrumento, ficha, loja, produto): o nome do item.
+    nome = conteudo.querySelector("h2")?.textContent.trim() || "POV Ritmos";
+  }
+  tituloTopo.textContent = nome;
+  document.title = `${nome} — POV Ritmos`;
+}
+
 async function renderizar() {
+  if (ignorarProximoHashchange) {
+    ignorarProximoHashchange = false;
+    return;
+  }
+  // Gravação em curso bloqueia mudança de tela (v0.50): voltar do
+  // aparelho ou hash trocado na mão não desmonta a Tela de Ritmo
+  // gravando — restaura a rota da gravação e não renderiza nada.
+  const bloqueioGravacao = globalThis.__POVARIA_BLOQUEIO_GRAVACAO__;
+  if (bloqueioGravacao?.ativo) {
+    if (bloqueioGravacao.restaurando) {
+      bloqueioGravacao.restaurando = false;
+      return;
+    }
+    if (location.hash !== bloqueioGravacao.hash) {
+      bloqueioGravacao.restaurando = true;
+      location.hash = bloqueioGravacao.hash;
+      return;
+    }
+  }
+  sincronizarPilhaComHash();
   const token = ++tokenRender;
   // Trocar de tela para o loop e cancela gravações em curso: nada
   // continua tocando com a tela do ritmo desmontada (v0.11).
@@ -240,18 +608,58 @@ async function renderizar() {
   }
   for (const url of objectUrlsAtuais) URL.revokeObjectURL(url);
   objectUrlsAtuais = [];
-  fecharMenu();
 
   const rota = location.hash.replace(/^#\/?/, "");
   const [secao, ...resto] = rota.split("/").map(decodeURIComponent);
   pintarAbas(secao);
+  $("#botao-busca")?.setAttribute("aria-expanded", "false");
 
   // Configurações é a tela do painel offline (montada no index).
   const telaConfig = $("#tela-configuracoes");
   if (secao === "configuracoes") {
     conteudo.hidden = true;
     telaConfig.hidden = false;
+    // Lista de opções -> subtela só com a opção (v0.42).
+    const slug = resto[0] || null;
+    const grupos = [...telaConfig.querySelectorAll("[data-config-grupo]")];
+    const alvo = slug
+      ? grupos.find((g) => g.dataset.configSlug === slug)
+      : null;
+    const listaOpcoes = telaConfig.querySelector("[data-config-lista]");
+    const voltar = telaConfig.querySelector("[data-config-voltar]");
+    const titulo = telaConfig.querySelector("[data-config-titulo]");
+    if (listaOpcoes) listaOpcoes.hidden = Boolean(alvo);
+    if (voltar) voltar.hidden = !alvo;
+    for (const grupo of grupos) {
+      grupo.hidden = alvo
+        ? grupo !== alvo
+        : grupo.hasAttribute("data-grupo-desenvolvedor") &&
+          !modoDesenvolvedorAtivo();
+      if (alvo && grupo === alvo) {
+        const corpo = grupo.querySelector("[data-config-grupo-corpo]");
+        if (corpo) corpo.hidden = false;
+        grupo.querySelector("[data-config-grupo-botao]")
+          ?.setAttribute("aria-expanded", "true");
+        const seta = grupo.querySelector("[data-config-grupo-seta]");
+        if (seta) seta.textContent = "▾";
+      }
+    }
+    if (!alvo) {
+      for (const grupo of grupos) grupo.hidden = true;
+      pintarGrupoDesenvolvedorLista();
+    }
+    if (titulo) {
+      // Subtela: o corpo traz o nome do item como título; na
+      // lista, o nome da tela já está no topo (v0.45).
+      titulo.hidden = !alvo;
+      titulo.textContent = alvo
+        ? alvo.querySelector("[data-config-grupo-botao] span")
+            ?.textContent || "Configurações"
+        : "Configurações";
+    }
+    pintarTopo(secao, resto);
     pintarCabecalho();
+    pintarPermissoes();
     window.scrollTo(0, 0);
     return;
   }
@@ -259,6 +667,7 @@ async function renderizar() {
   conteudo.hidden = false;
 
   if (
+    secao === "menu" ||
     secao === "perfil" ||
     secao === "sobre" ||
     secao === "versao" ||
@@ -267,26 +676,36 @@ async function renderizar() {
     secao === "ajuda"
   ) {
     conteudo.innerHTML =
-      secao === "perfil"
-        ? renderPerfil()
+      secao === "menu"
+        ? renderMenu()
+        : secao === "perfil"
+          ? renderPerfil()
         : secao === "sobre"
           ? renderSobre()
           : secao === "versao" || secao === "versoes"
             ? renderVersaoTela()
-            : secao === "termos"
-              ? renderTermos()
-              : resto[0]
-                ? renderAjudaRitmos(resto[0])
-                : renderAjuda();
+              : secao === "termos"
+                ? renderTermos(resto[0] ?? null)
+                : resto[0]
+                  ? renderAjudaRitmos(resto[0], resto[1] ?? null)
+                  : renderAjuda();
+    pintarTopo(secao, resto);
     ligarPerfil(conteudo);
     ligarSobre(conteudo, () => pintarGrupoDesenvolvedor());
     ligarAjuda(conteudo, abrirTour);
     window.scrollTo(0, 0);
+    const urlsSobre = await aplicarMidias(conteudo, { offlineAtivo: offlineAtivo() });
+    if (token !== tokenRender) {
+      for (const url of urlsSobre) URL.revokeObjectURL(url);
+      return;
+    }
+    objectUrlsAtuais = urlsSobre;
     return;
   }
 
   if (secao === "notificacoes") {
     conteudo.innerHTML = renderNotificacoes(catalogo);
+    pintarTopo(secao, resto);
     ligarNotificacoes(conteudo, catalogo, () => renderizar());
     // Abrir a lista marca as exibidas como vistas (o contador zera);
     // o visual desta abertura ainda mostra quais eram novas.
@@ -307,6 +726,7 @@ async function renderizar() {
   // #/meus-videos continua funcionando.
   if (secao === "meus-arquivos" || secao === "meus-videos") {
     conteudo.innerHTML = await renderMeusArquivos();
+    pintarTopo(secao, resto);
     window.scrollTo(0, 0);
     const urlsMidia = await aplicarMidias(conteudo, { offlineAtivo: offlineAtivo() });
     const urlsVideo = await ligarMeusArquivos(conteudo, () => renderizar());
@@ -315,10 +735,12 @@ async function renderizar() {
       return;
     }
     objectUrlsAtuais = [...urlsMidia, ...urlsVideo];
+    abrirBuscaSePedido();
     return;
   }
 
   if (!catalogo) {
+    pintarTopo(secao === "ritmo" || secao === "loja" ? secao : "", resto);
     conteudo.innerHTML = `
       <p class="aviso">Ainda não há catálogo neste aparelho.</p>
       <p>Conecte-se à internet uma vez e ative o
@@ -342,6 +764,8 @@ async function renderizar() {
     html = renderLoja(catalogo, resto[0], resto[1]);
   } else if (secao === "loja") {
     html = renderPaginaLoja(catalogo);
+  } else if (secao === "favoritos") {
+    html = renderFavoritos(catalogo);
   } else if (secao === "ritmos") {
     html = renderCatalogo(catalogo);
   } else if (secao === "instrumentos") {
@@ -354,6 +778,7 @@ async function renderizar() {
     html = renderHome(catalogo);
   }
   conteudo.innerHTML = html;
+  pintarTopo(secao, resto);
   ligarBusca(conteudo, () => renderizar());
   ligarRitmo(conteudo, catalogo);
   ligarPaginaLoja(conteudo);
@@ -376,6 +801,7 @@ async function renderizar() {
   for (const secaoPlayer of conteudo.querySelectorAll("[data-player]")) {
     ligarPlayer(secaoPlayer);
   }
+  abrirBuscaSePedido();
 }
 
 // ---------------------------------------------------------------------------
@@ -649,6 +1075,36 @@ for (const grupo of document.querySelectorAll("[data-config-grupo]")) {
 }
 pintarGruposConfig();
 
+// Permissões (v0.41, pedido dele): estado do microfone e da
+// câmera quando o aparelho informa (navigator.permissions); os
+// demais itens explicam o uso sem prometer estado que o app não
+// tem como saber. Atualiza ao abrir as Configurações.
+async function pintarPermissoes() {
+  const rotulos = {
+    granted: "Permitido",
+    denied: "Negado",
+    prompt: "Pergunta ao usar",
+  };
+  for (const [nome, item] of [
+    ["microphone", "microfone"],
+    ["camera", "camera"],
+  ]) {
+    const estado = document.querySelector(
+      `[data-permissao="${item}"] [data-permissao-estado]`,
+    );
+    if (!estado) continue;
+    try {
+      const resultado = await navigator.permissions.query({ name: nome });
+      estado.textContent = rotulos[resultado.state] || "Pergunta ao usar";
+      resultado.onchange = () => {
+        estado.textContent = rotulos[resultado.state] || "Pergunta ao usar";
+      };
+    } catch {
+      estado.textContent = "Pergunta ao usar";
+    }
+  }
+}
+
 // Visualização padrão dos ritmos (Configurações)
 function pintarVisualizacaoPadrao() {
   const atual = visualizacaoPadrao();
@@ -915,9 +1371,101 @@ document.querySelector("[data-exibir-ajuste-fino]")
   ?.addEventListener("change", (e) => {
     definirExibirAjusteFino(e.target.checked);
     pintarExibirAjusteFino();
+
+// Manter tom ao alterar BPM (v0.48, alternativa nativa):
+// Configurações > Áudio, ligado de fábrica nesta versão de teste;
+// desligado volta o playbackRate (BPM e tom juntos). Vale na
+// próxima abertura da Tela de Ritmo e ao trocar o BPM nela.
+function pintarManterTomBpm() {
+  const check = document.querySelector("[data-manter-tom-bpm]");
+  if (check) check.checked = manterTomAoAlterarBpm();
+}
+document.querySelector("[data-manter-tom-bpm]")
+  ?.addEventListener("change", (e) => {
+    definirManterTomAoAlterarBpm(e.target.checked);
+    pintarManterTomBpm();
+  });
+pintarManterTomBpm();
   });
 pintarExibirAjusteFino();
 
+
+// Metrônomo (v0.51, pedido dele): item próprio nas
+// Configurações — ativo, volume e som do click das 4 bolinhas.
+function pintarMetronomoConfig() {
+  const ativo = document.querySelector("[data-metronomo-ativo]");
+  if (ativo) ativo.checked = metronomoAtivo();
+  const volume = document.querySelector("[data-metronomo-volume]");
+  if (volume) volume.value = String(volumeMetronomo());
+  const saida = document.querySelector("[data-metronomo-volume-valor]");
+  if (saida) saida.textContent = `${volumeMetronomo()}%`;
+  const som = document.querySelector("[data-metronomo-som]");
+  if (som) som.value = somMetronomo();
+}
+document.querySelector("[data-metronomo-ativo]")
+  ?.addEventListener("change", (e) => {
+    definirMetronomoAtivo(e.target.checked);
+    pintarMetronomoConfig();
+  });
+document.querySelector("[data-metronomo-volume]")
+  ?.addEventListener("input", (e) => {
+    definirVolumeMetronomo(e.target.value);
+    pintarMetronomoConfig();
+  });
+document.querySelector("[data-metronomo-som]")
+  ?.addEventListener("change", (e) => {
+    definirSomMetronomo(e.target.value);
+    pintarMetronomoConfig();
+  });
+pintarMetronomoConfig();
+
+// Exportar áudio (v0.51, pedido dele): Configurações > Áudio >
+// Exportar áudio — qualidade 64/128/192 kbps e fade in/out com
+// ativo/inativo e duração, aplicados no MP3 gerado.
+function pintarExportarAudioConfig() {
+  for (const botao of document.querySelectorAll("[data-exportar-qualidade]")) {
+    const ativo = Number(botao.dataset.exportarQualidade) === qualidadeExportarAudio();
+    botao.classList.toggle("ativo", ativo);
+    botao.setAttribute("aria-pressed", String(ativo));
+  }
+  const fadeIn = fadeInExportarAudio();
+  const fadeOut = fadeOutExportarAudio();
+  const ci = document.querySelector("[data-exportar-fade-in-ativo]");
+  const vi = document.querySelector("[data-exportar-fade-in-valor]");
+  const co = document.querySelector("[data-exportar-fade-out-ativo]");
+  const vo = document.querySelector("[data-exportar-fade-out-valor]");
+  if (ci) ci.checked = fadeIn.ativo;
+  if (vi) vi.value = String(fadeIn.segundos);
+  if (co) co.checked = fadeOut.ativo;
+  if (vo) vo.value = String(fadeOut.segundos);
+}
+for (const botao of document.querySelectorAll("[data-exportar-qualidade]")) {
+  botao.addEventListener("click", () => {
+    definirQualidadeExportarAudio(botao.dataset.exportarQualidade);
+    pintarExportarAudioConfig();
+  });
+}
+function ligarFadeExportar(ativoSel, valorSel, definir, ler) {
+  const ativo = document.querySelector(ativoSel);
+  const valor = document.querySelector(valorSel);
+  ativo?.addEventListener("change", () => {
+    definir(ativo.checked, ler().segundos);
+    pintarExportarAudioConfig();
+  });
+  valor?.addEventListener("change", () => {
+    definir(ler().ativo, valor.value);
+    pintarExportarAudioConfig();
+  });
+}
+ligarFadeExportar(
+  "[data-exportar-fade-in-ativo]", "[data-exportar-fade-in-valor]",
+  definirFadeInExportarAudio, fadeInExportarAudio,
+);
+ligarFadeExportar(
+  "[data-exportar-fade-out-ativo]", "[data-exportar-fade-out-valor]",
+  definirFadeOutExportarAudio, fadeOutExportarAudio,
+);
+pintarExportarAudioConfig();
 
 // Microfone padrão (Configurações, v0.16): "usar o que estiver
 // conectado" ou "usar sempre o do aparelho nativo", e — quando o
@@ -1039,9 +1587,12 @@ aplicarTema(temaAtual());
 // Importar Ritmo / Variação por zip, com erro mostrado na tela
 // e no aviso.
 function pintarGrupoDesenvolvedor() {
-  const grupo = document.querySelector("[data-grupo-desenvolvedor]");
-  if (grupo) grupo.hidden = !modoDesenvolvedorAtivo();
+  pintarGrupoDesenvolvedorLista();
   pintarPaleta();
+}
+function pintarGrupoDesenvolvedorLista() {
+  const opcao = document.querySelector("[data-config-opcao-dev]");
+  if (opcao) opcao.hidden = !modoDesenvolvedorAtivo();
 }
 // Thumbnail de cada tema: miniatura do app na paleta (barra,
 // fundo, linhas de texto e botão de destaque), em slide
@@ -1218,7 +1769,7 @@ const LIMPEZAS_DESENVOLVEDOR = {
     texto:
       "Apaga tudo que o app criou neste aparelho, em todo o tempo:\n" +
       "• catálogo baixado, modo offline e mídias em cache;\n" +
-      "• faixas gravadas, vídeos e áudios exportados registrados em Meus Arquivos;\n" +
+      "• faixas gravadas, vídeos e áudios exportados registrados em Arquivos;\n" +
       "• ritmos e variações importados;\n" +
       "• favoritos, perfil, notificações vistas e todas as preferências (tema, ajustes, microfone, modo desenvolvedor).\n\n" +
       "O app volta como na primeira abertura, com os ritmos de fábrica — inclusive o tour de boas-vindas na próxima abertura. " +
@@ -1233,7 +1784,7 @@ const LIMPEZAS_DESENVOLVEDOR = {
     confirmar: "Apagar mesmo",
     texto:
       "Apaga do app todos os dados de ritmo: ritmos, variações, loops e informações — incluindo os importados por zip e o pacote offline baixado. Os favoritos de variação também somem.\n\n" +
-      "Home, Ritmos, busca e Favoritos ficam vazios até você importar um zip de ritmo (traz só ele). Para voltar aos ritmos de fábrica, use Limpar Cache — que apaga também gravações registradas e preferências.\n\n" +
+      "Home, busca e Favoritos ficam vazios até você importar um zip de ritmo (traz só ele). Para voltar aos ritmos de fábrica, use Limpar Cache — que apaga também gravações registradas e preferências.\n\n" +
       "Suas faixas, vídeos, áudios exportados, preferências e arquivos em Downloads continuam. Não dá para desfazer.",
     sucesso:
       "Ritmos apagados: Home, Ritmos, busca e Favoritos estão vazios. Importe um zip de ritmo ou use Limpar Cache para voltar aos de fábrica.",
@@ -1393,6 +1944,35 @@ $("#botao-notificacoes")?.addEventListener("click", () => {
   location.hash = "#/notificacoes";
 });
 
+// Busca atrás da lupa (v0.40, pedido dele): o campo não fica
+// visível o tempo inteiro em tela nenhuma. A lupa no topo abre e
+// fecha o campo de busca da tela atual (Home,
+// Instrumentos, Loja, Arquivos); numa tela sem busca, leva
+// para a Home já com o campo aberto.
+const botaoBusca = $("#botao-busca");
+function alternarBusca(abrir = null) {
+  const caixas = [...document.querySelectorAll("#conteudo [data-busca-caixa]")];
+  if (!caixas.length) return false;
+  const mostrar = abrir ?? caixas[0].hidden;
+  for (const caixa of caixas) caixa.hidden = !mostrar;
+  botaoBusca?.setAttribute("aria-expanded", String(mostrar));
+  if (mostrar) caixas[0].querySelector("input")?.focus?.();
+  return true;
+}
+function abrirBuscaSePedido() {
+  try {
+    if (sessionStorage.getItem("povaria:abrir-busca") === "1") {
+      sessionStorage.removeItem("povaria:abrir-busca");
+      alternarBusca(true);
+    }
+  } catch { /* sem sessionStorage, a lupa abre na tela */ }
+}
+botaoBusca?.addEventListener("click", () => {
+  if (alternarBusca()) return;
+  try { sessionStorage.setItem("povaria:abrir-busca", "1"); } catch { /* idem */ }
+  location.hash = "#/";
+});
+
 window.addEventListener("hashchange", renderizar);
 // Arquivo salvo em background com Meus Arquivos aberto: recarrega
 // a tela preservando aba e busca, para o arquivo novo aparecer.
@@ -1405,6 +1985,8 @@ window.addEventListener("povaria:arquivo-salvo", async () => {
   if (aba) document.querySelector(`[data-arquivos-aba="${aba}"]`)?.click();
   const campo = document.querySelector("[data-arquivos-busca]");
   if (campo && busca) {
+    const caixa = campo.closest("[data-busca-caixa]");
+    if (caixa) caixa.hidden = false;
     campo.value = busca;
     campo.dispatchEvent(new Event("input", { bubbles: true }));
   }
@@ -1416,29 +1998,8 @@ window.addEventListener("online", () => {
 window.addEventListener("offline", pintarCabecalho);
 
 
-// ---------------------------------------------------------------------------
-// Menu do topo direito (Perfil, Configurações, Sobre)
-// ---------------------------------------------------------------------------
-
-const botaoMenu = $("#botao-menu");
-const menu = $("#menu");
-
-function fecharMenu() {
-  if (!menu) return;
-  menu.hidden = true;
-  botaoMenu?.setAttribute("aria-expanded", "false");
-}
-
-botaoMenu?.addEventListener("click", (evento) => {
-  evento.stopPropagation();
-  const abrir = menu.hidden;
-  menu.hidden = !abrir;
-  botaoMenu.setAttribute("aria-expanded", String(abrir));
-});
-document.addEventListener("click", (evento) => {
-  if (!menu.hidden && !menu.contains(evento.target)) fecharMenu();
-});
-menu?.addEventListener("click", fecharMenu);
+// Menu superior (v0.42): o botão do topo é link para a tela de
+// menus (#/menu), na lógica do Instagram — sem dropdown.
 
 // ---------------------------------------------------------------------------
 // Tour de boas-vindas (primeira abertura + botões na Ajuda)
@@ -1456,7 +2017,7 @@ async function navegarParaTour(rota) {
 
 async function abrirTour(trecho = "completo") {
   const primeiroRitmo = lista(catalogo?.ritmos)[0];
-  const primeiroInstrumento = lista(catalogo?.instrumentos)[0];
+  const primeiroInstrumento = instrumentosVisiveis(catalogo)[0];
   if (!primeiroRitmo) return;
   await iniciarTour({
     trecho,
@@ -1469,6 +2030,28 @@ async function abrirTour(trecho = "completo") {
 // ---------------------------------------------------------------------------
 // Abertura
 // ---------------------------------------------------------------------------
+
+
+// Splash screen (v0.41, pedido dele): logo, montagem com as
+// imagens dos ritmos e slogan, ao abrir o app. Sai sozinha em
+// cerca de 1,4 s ou ao tocar; o tour de boas-vindas só começa
+// depois dela.
+async function mostrarSplash() {
+  const splash = document.querySelector("[data-splash]");
+  if (!splash) return;
+  try {
+    await aplicarMidias(document.querySelector(".appbar"), { offlineAtivo: offlineAtivo() });
+    await aplicarMidias(splash, { offlineAtivo: offlineAtivo() });
+  } catch { /* sem imagem, a splash segue com logo e slogan */ }
+  await new Promise((resolve) => {
+    const sair = () => { clearTimeout(tempo); resolve(); };
+    const tempo = setTimeout(sair, 1400);
+    splash.addEventListener("click", sair, { once: true });
+  });
+  splash.classList.add("splash-saindo");
+  await new Promise((resolve) => setTimeout(resolve, 250));
+  splash.remove();
+}
 
 async function iniciar() {
   // Selo já na primeira pintura, antes do IndexedDB responder.
@@ -1495,6 +2078,7 @@ async function iniciar() {
 
   await renderizar();
   pintarCabecalho();
+  await mostrarSplash();
   verificarEOferecerAtualizacao();
   // Tour ativo só na primeira abertura: ao concluir ou pular, fica
   // inativo e só volta pelo botão Tour Ritmos da Ajuda.

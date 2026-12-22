@@ -66,7 +66,7 @@ export async function adicionarVideo(video) {
 }
 
 // Salvar/exportar em background (v0.25) pode terminar com a
-// pessoa já em Meus Arquivos: o evento faz a tela recarregar e
+// pessoa já em Arquivos: o evento faz a tela recarregar e
 // mostrar o arquivo novo sem ela precisar sair e voltar.
 function avisarArquivoSalvo() {
   try {
@@ -417,7 +417,7 @@ export async function ligarMeusVideos(conteudo, recarregar) {
 }
 
 // ---------------------------------------------------------------------------
-// Meus Arquivos (v0.22): a aba Meus Vídeos virou Meus Arquivos,
+// Arquivos (v0.22): a aba Meus Vídeos virou Arquivos,
 // com duas abas internas — Áudios (MP3 exportados do loop, daqui
 // para frente registrados no app) e Vídeos (gravados tocando
 // junto) — e busca simples nas duas listas. Exportações feitas
@@ -454,20 +454,21 @@ function textoBusca(...partes) {
 
 // Lista de áudios exportados: nome, ritmo e variação, e o menu ⋮
 // com Ouvir, Renomear, Compartilhar e Excluir (mesmo padrão dos
-// vídeos). Usada em Meus Arquivos e no painel Ações da Tela de
+// vídeos). Usada em Arquivos e no painel Ações da Tela de
 // Ritmo (áudios exportados com o loop atual).
 export function renderListaAudios(audios) {
   const itens = audios.map((audio) => {
     const meta = [audio.ritmoNome, audio.variacaoNome].filter(Boolean).join(" · ");
     const meta2 = [
       formatarDataVideo(audio.criadoEm),
+      audio.duracaoSegundos ? formatarDuracao(audio.duracaoSegundos) : null,
       audio.ciclos ? `${audio.ciclos} ${audio.ciclos === 1 ? "ciclo" : "ciclos"}` : null,
     ].filter(Boolean).join(" · ");
     return `
       <li class="video-item audio-item" data-audio-item="${esc(audio.id)}"
           data-busca="${esc(textoBusca(audio.nome, audio.ritmoNome, audio.variacaoNome))}">
-        <div class="video-linha">
-          ${capaAudioHtml(audio)}
+        <div class="video-linha audio-linha">
+          <span class="audio-icone" aria-hidden="true">${icone("som")}</span>
           <span class="video-texto">
             <strong data-audio-nome>${esc(audio.nome)}</strong>
             <span class="meta arquivo-meta">${esc(meta)}</span>
@@ -497,7 +498,7 @@ export function renderListaAudios(audios) {
           </div>
         </form>
         <div class="video-confirmar" data-audio-confirmar hidden>
-          <p>Excluir “${esc(audio.nome)}” de Meus Arquivos? O arquivo já exportado para Downloads não é apagado.</p>
+          <p>Excluir “${esc(audio.nome)}” de Arquivos? O arquivo já exportado para Downloads não é apagado.</p>
           <div class="video-acoes">
             <button type="button" data-audio-excluir-confirmar>Excluir mesmo</button>
             <button type="button" data-audio-excluir-cancelar>Manter</button>
@@ -615,7 +616,7 @@ export async function ligarListaAudios(conteudo, recarregar) {
       ?.addEventListener("click", async () => {
         const todos = await lerAudios();
         await guardarAudios(todos.filter((a) => a.id !== audio.id));
-        avisar(`Áudio “${audio.nome}” excluído de Meus Arquivos.`, "sucesso");
+        avisar(`Áudio “${audio.nome}” excluído de Arquivos.`, "sucesso");
         recarregar();
       });
   }
@@ -638,12 +639,11 @@ export async function renderMeusArquivos() {
        Os vídeos ficam salvos neste aparelho.</p>`;
   return `
     <article class="meus-videos meus-arquivos">
-      <h2 class="titulo-tela">Meus Arquivos</h2>
-      <p class="meta arquivos-resumo">${audios.length} ${audios.length === 1 ? "áudio" : "áudios"} e ${videos.length} ${videos.length === 1 ? "vídeo" : "vídeos"} guardados neste aparelho.</p>
-      <div class="arquivos-busca">
+      <h2 class="titulo-tela">Arquivos</h2>
+      <div class="arquivos-busca" data-busca-caixa hidden>
         <input type="search" data-arquivos-busca
                placeholder="Buscar por nome, ritmo ou variação"
-               aria-label="Buscar em Meus Arquivos">
+               aria-label="Buscar em Arquivos">
       </div>
       <div class="arquivos-abas" role="tablist" aria-label="Áudios e vídeos">
         <button type="button" role="tab" data-arquivos-aba="audios"
@@ -673,6 +673,8 @@ export async function ligarMeusArquivos(conteudo, recarregar) {
     }
     const campo = document.querySelector("[data-arquivos-busca]");
     if (campo && busca) {
+      const caixa = campo.closest("[data-busca-caixa]");
+      if (caixa) caixa.hidden = false;
       campo.value = busca;
       campo.dispatchEvent(new Event("input", { bubbles: true }));
     }

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#14100d">
   <script>
     // Tema salvo aplicado antes da primeira pintura (sem piscar).
     try {
@@ -21,47 +21,108 @@
       document.documentElement.dataset.paleta = "branco-terracota";
     }
   </script>
-  <meta name="description" content="Povaria — catálogo de ritmos da cultura popular brasileira, com loops tocáveis e navegação offline.">
-  <title>Povaria</title>
+  <meta name="description" content="POV Ritmos — catálogo de ritmos da cultura popular brasileira, com loops tocáveis e navegação offline.">
+  <title>POV Ritmos</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="src/shared/styles.css">
 </head>
 <body>
   <header class="appbar">
-    <a class="appbar-marca" href="#/">
-      <svg class="appbar-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7" ry="2.6"/><path d="M5 5.5v11c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6v-11"/><path d="M5 10.5c2.2 1.2 4.6 1.8 7 1.8s4.8-.6 7-1.8"/></svg>
-      <span>Povaria</span>
+    <a class="appbar-marca" href="#/" aria-label="POV Ritmos — início">
+      <img class="appbar-logo logo-clara" data-midia="midia/marca/logo-letreiro-preto.png" alt="Povaria">
+      <img class="appbar-logo logo-escura" data-midia="midia/marca/logo-letreiro-branco.png" alt="" aria-hidden="true">
+      <span data-midia-aviso hidden></span>
     </a>
+    <a class="appbar-voltar" data-appbar-voltar href="#/" hidden
+       aria-label="Voltar" title="Voltar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.6 4.8 7.4 12l7.2 7.2"/><path class="icone-acento" d="M7.6 12h12.6"/></svg>
+    </a>
+    <span class="appbar-titulo" data-appbar-titulo hidden></span>
     <span id="selo-offline" class="selo" hidden>Offline</span>
+    <button type="button" id="botao-busca" class="botao-busca"
+            aria-label="Buscar" title="Buscar" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"/><path class="icone-acento" d="m15.8 15.8 4.8 4.8"/></svg>
+    </button>
     <button type="button" id="botao-notificacoes" class="botao-notificacoes"
             aria-label="Notificações" title="Notificações">
-      <svg id="icone-notificacoes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 3h-15Z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></svg>
+      <svg id="icone-notificacoes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.2 15.8v-4.9a5.8 5.8 0 1 1 11.6 0v4.9l1.4 2.8H4.8Z"/><circle class="icone-acento-cheio" cx="12" cy="20.9" r="1.15"/></svg>
       <span id="selo-notificacoes" class="selo-notificacoes" hidden></span>
     </button>
-    <div class="menu-caixa">
-      <button type="button" id="botao-menu" class="botao-menu" aria-haspopup="menu"
-              aria-expanded="false" aria-label="Menu">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/></svg>
-      </button>
-      <nav id="menu" class="menu" role="menu" hidden>
-        <a role="menuitem" href="#/perfil"><svg class="menu-item-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.4-3.4 4.2-5 7.5-5s6.1 1.6 7.5 5"/></svg>Perfil</a>
-        <a role="menuitem" href="#/configuracoes"><svg class="menu-item-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>Configurações</a>
-        <a role="menuitem" href="#/sobre"><svg class="menu-item-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".6"/></svg>Sobre</a>
-        <a role="menuitem" href="#/versoes"><svg class="menu-item-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Versões</a>
-        <a role="menuitem" href="#/ajuda"><svg class="menu-item-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3A2.6 2.6 0 1 1 12 12v1.6"/><circle cx="12" cy="17" r=".6"/></svg>Ajuda</a>
-        <a role="menuitem" href="#/termos"><svg class="menu-item-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7Z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg>Termos de Uso</a>
-      </nav>
-    </div>
+    <a href="#/menu" id="botao-menu" class="botao-menu"
+       aria-label="Menu" title="Menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6.8h16"/><path class="icone-acento" d="M4 12h16"/><path d="M4 17.2h16"/></svg>
+    </a>
   </header>
+
+
+  <!-- Splash screen (v0.41, pedido dele): logo atual, montagem com
+       as imagens dos ritmos e o slogan do app. -->
+  <div id="splash" class="splash" data-splash role="status"
+       aria-label="POV Ritmos — a cultura popular se aprende tocando junto">
+    <div class="splash-montagem" aria-hidden="true">
+      <img data-midia="midia/ritmos/jongo.jpg" alt="">
+      <img data-midia="midia/ritmos/capoeira-angola.jpg" alt="">
+      <img data-midia="midia/ritmos/afro-brasileiros.jpg" alt="">
+      <span data-midia-aviso hidden></span>
+    </div>
+    <div class="splash-centro">
+      <span class="splash-marca" data-logo-sem-fundo data-fonte-logo="peixe-frito"><img class="splash-logo" data-midia="midia/marca/logo-preto.png" alt="Povaria — Memória da Cultura Popular Brasileira"><span data-midia-aviso hidden></span></span>
+      <strong class="splash-nome">POV Ritmos</strong>
+      <p class="splash-slogan">A cultura popular se aprende tocando junto.</p>
+    </div>
+  </div>
 
   <main id="conteudo" class="conteudo">
     <p class="aviso">Carregando o catálogo…</p>
   </main>
 
   <section id="tela-configuracoes" class="conteudo" hidden>
-    <h2 class="titulo-tela">Configurações</h2>
-    <div class="config-grupo" data-config-grupo="aparência">
+    <p data-config-voltar hidden><a class="voltar" href="#/configuracoes">‹ Configurações</a></p>
+    <h2 class="titulo-tela" data-config-titulo>Configurações</h2>
+    <ul class="lista-instrumentos lista-opcoes" data-config-lista>
+        <li><a class="linha-instrumento" href="#/configuracoes/aparencia" data-config-opcao="aparencia">
+          <span class="linha-texto"><strong>Aparência</strong>
+          <span class="meta">Tema e visualização de ritmos</span></span>
+          <span class="linha-seta" aria-hidden="true">›</span>
+        </a></li>
+        <li><a class="linha-instrumento" href="#/configuracoes/audio" data-config-opcao="audio">
+          <span class="linha-texto"><strong>Áudio</strong>
+          <span class="meta">Ajuste fino, latência, volume de entrada e exportação</span></span>
+          <span class="linha-seta" aria-hidden="true">›</span>
+        </a></li>
+        <li><a class="linha-instrumento" href="#/configuracoes/metronomo" data-config-opcao="metronomo">
+          <span class="linha-texto"><strong>Metrônomo</strong>
+          <span class="meta">Click das 4 bolinhas do mixer: ativo, volume e som</span></span>
+          <span class="linha-seta" aria-hidden="true">›</span>
+        </a></li>
+        <li><a class="linha-instrumento" href="#/configuracoes/video" data-config-opcao="video">
+          <span class="linha-texto"><strong>Vídeo</strong>
+          <span class="meta">Ajuste fino, câmera, resolução e tempo limite</span></span>
+          <span class="linha-seta" aria-hidden="true">›</span>
+        </a></li>
+        <li><a class="linha-instrumento" href="#/configuracoes/microfone" data-config-opcao="microfone">
+          <span class="linha-texto"><strong>Microfone padrão</strong>
+          <span class="meta">Qual microfone grava faixa e vídeo</span></span>
+          <span class="linha-seta" aria-hidden="true">›</span>
+        </a></li>
+        <li><a class="linha-instrumento" href="#/configuracoes/offline" data-config-opcao="offline">
+          <span class="linha-texto"><strong>Offline</strong>
+          <span class="meta">Baixar ritmos para tocar sem internet</span></span>
+          <span class="linha-seta" aria-hidden="true">›</span>
+        </a></li>
+        <li><a class="linha-instrumento" href="#/configuracoes/permissoes" data-config-opcao="permissoes">
+          <span class="linha-texto"><strong>Permissões</strong>
+          <span class="meta">Microfone, câmera, arquivos e notificações</span></span>
+          <span class="linha-seta" aria-hidden="true">›</span>
+        </a></li>
+        <li><a class="linha-instrumento" href="#/configuracoes/desenvolvedor" data-config-opcao="desenvolvedor" data-config-opcao-dev hidden>
+          <span class="linha-texto"><strong>Desenvolvedor</strong>
+          <span class="meta">Tema, importar zip e limpezas</span></span>
+          <span class="linha-seta" aria-hidden="true">›</span>
+        </a></li>
+    </ul>
+    <div class="config-grupo" data-config-grupo="aparência" data-config-slug="aparencia">
       <button type="button" class="config-grupo-titulo config-grupo-botao"
               data-config-grupo-botao aria-expanded="true">
         <span>Aparência</span><span aria-hidden="true" data-config-grupo-seta>▾</span>
@@ -81,14 +142,13 @@
       <p class="meta">Como os ritmos aparecem na Home ao abrir o app.</p>
       <div class="visualizacao visualizacao-config" role="group"
            aria-label="Visualização de ritmos padrão">
-        <button type="button" data-visualizacao-padrao="lista">Lista</button>
         <button type="button" data-visualizacao-padrao="grid">Grid</button>
         <button type="button" data-visualizacao-padrao="slide">Slide</button>
       </div>
     </div>
       </div>
     </div>
-    <div class="config-grupo" data-config-grupo="áudio">
+    <div class="config-grupo" data-config-grupo="áudio" data-config-slug="audio">
       <button type="button" class="config-grupo-titulo config-grupo-botao"
               data-config-grupo-botao aria-expanded="true">
         <span>Áudio</span><span aria-hidden="true" data-config-grupo-seta>▾</span>
@@ -137,7 +197,14 @@
           <input type="checkbox" data-exibir-ajuste-fino>
           Exibir Ajuste Fino
         </label>
-        <p class="meta">Ligado: o bloco de ajuste fino aparece no detalhe da faixa adicionada, na Tela de Ritmo. Desligado (padrão): o bloco fica oculto — o botão Ajustar Áudio continua visível.</p>
+        <p class="meta">Ligado: o bloco de ajuste fino aparece no detalhe da faixa adicionada, na Tela de Ritmo. Desligado (padrão): o bloco fica oculto.</p>
+      </div>
+      <div class="config-item">
+        <label class="ajuste-padrao-aplicar">
+          <input type="checkbox" data-manter-tom-bpm checked>
+          Manter tom ao alterar BPM (teste)
+        </label>
+        <p class="meta">Ligado (padrão nesta versão de teste): mudar o BPM não deixa o som mais agudo nem mais grave — quem toca o loop é o caminho nativo do Android, com velocidade e tom separados. Desligado: volta o comportamento anterior, em que BPM e tom mudam juntos. No MP3 exportado, o tom também é mantido: o arquivo sai como se ouve no play. O BPM é limitado a 40–260 em todos os caminhos: valor salvo ou importado fora da faixa entra limitado para a borda mais próxima.</p>
       </div>
       <div class="config-item">
         <label class="config-rotulo" for="ciclos-maximos-exportar">Ciclos máximos de loop ao exportar</label>
@@ -146,10 +213,70 @@
                aria-label="Ciclos máximos de loop ao exportar">
         <p class="meta">Teto da quantidade de ciclos no Exportar Áudio (padrão: 30).</p>
       </div>
+      <div class="config-item" data-exportar-audio-config>
+        <h4 class="config-subtitulo">Exportar áudio</h4>
+        <p class="meta">Qualidade do MP3 exportado e fade no início e no fim do arquivo. Com o BPM alterado e “Manter tom” ligado, o arquivo sai como se ouve no play: andamento novo, tom original.</p>
+        <p class="config-rotulo">Qualidade do áudio</p>
+        <div class="visualizacao visualizacao-config" role="group" aria-label="Qualidade do áudio exportado">
+          <button type="button" data-exportar-qualidade="64">64 kbps</button>
+          <button type="button" data-exportar-qualidade="128">128 kbps</button>
+          <button type="button" data-exportar-qualidade="192">192 kbps</button>
+        </div>
+        <label class="ajuste-padrao-aplicar">
+          <input type="checkbox" data-exportar-fade-in-ativo checked>
+          Fade in no início
+        </label>
+        <label class="ajuste-padrao-valor">Duração do fade in (segundos)
+          <input type="number" data-exportar-fade-in-valor value="0.5" step="0.1" min="0" max="10"
+                 aria-label="Duração do fade in, em segundos">
+        </label>
+        <label class="ajuste-padrao-aplicar">
+          <input type="checkbox" data-exportar-fade-out-ativo checked>
+          Fade out no fim
+        </label>
+        <label class="ajuste-padrao-valor">Duração do fade out (segundos)
+          <input type="number" data-exportar-fade-out-valor value="0.5" step="0.1" min="0" max="10"
+                 aria-label="Duração do fade out, em segundos">
+        </label>
+      </div>
     </div>
       </div>
     </div>
-    <div class="config-grupo" data-config-grupo="vídeo">
+    <div class="config-grupo" data-config-grupo="metrônomo" data-config-slug="metronomo">
+      <button type="button" class="config-grupo-titulo config-grupo-botao"
+              data-config-grupo-botao aria-expanded="true">
+        <span>Metrônomo</span><span aria-hidden="true" data-config-grupo-seta>▾</span>
+      </button>
+      <div class="config-grupo-corpo" data-config-grupo-corpo>
+    <div class="painel-offline painel-visualizacao">
+      <h3 class="config-titulo">Metrônomo</h3>
+      <p class="meta">As 4 bolinhas do mixer da Tela de Ritmo marcam o tempo do BPM (de 40 a 260), com o primeiro tempo junto do início de cada ciclo. Tocar nas bolinhas abre estas configurações básicas na própria tela.</p>
+      <div class="config-item">
+        <label class="ajuste-padrao-aplicar">
+          <input type="checkbox" data-metronomo-ativo checked>
+          Ativo
+        </label>
+      </div>
+      <div class="config-item">
+        <label class="config-rotulo" for="metronomo-volume">Volume
+          <output data-metronomo-volume-valor>70%</output></label>
+        <input type="range" id="metronomo-volume" data-metronomo-volume min="0" max="100" step="5" value="70">
+      </div>
+      <div class="config-item">
+        <label class="config-rotulo" for="metronomo-som">Áudio</label>
+        <select id="metronomo-som" data-metronomo-som aria-label="Som do metrônomo">
+          <option value="click">Click padrão</option>
+          <option value="madeira">Madeira</option>
+          <option value="sino">Sino</option>
+          <option value="beep">Beep</option>
+          <option value="tambor">Tambor</option>
+        </select>
+        <p class="meta">Sons padrão gerados pelo app. O Android não libera a lista de sons do sistema para o app escolher, então estes são os clicks disponíveis aqui — o primeiro tempo de cada ciclo soa mais agudo, como acento.</p>
+      </div>
+    </div>
+      </div>
+    </div>
+    <div class="config-grupo" data-config-grupo="vídeo" data-config-slug="video">
       <button type="button" class="config-grupo-titulo config-grupo-botao"
               data-config-grupo-botao aria-expanded="true">
         <span>Vídeo</span><span aria-hidden="true" data-config-grupo-seta>▾</span>
@@ -233,7 +360,7 @@
     </div>
       </div>
     </div>
-    <div class="config-grupo" data-config-grupo="microfone padrão">
+    <div class="config-grupo" data-config-grupo="microfone padrão" data-config-slug="microfone">
       <button type="button" class="config-grupo-titulo config-grupo-botao"
               data-config-grupo-botao aria-expanded="true">
         <span>Microfone padrão</span><span aria-hidden="true" data-config-grupo-seta>▾</span>
@@ -255,7 +382,7 @@
     </div>
       </div>
     </div>
-    <div class="config-grupo" data-config-grupo="offline">
+    <div class="config-grupo" data-config-grupo="offline" data-config-slug="offline">
       <button type="button" class="config-grupo-titulo config-grupo-botao"
               data-config-grupo-botao aria-expanded="true">
         <span>Offline</span><span aria-hidden="true" data-config-grupo-seta>▾</span>
@@ -305,7 +432,62 @@
     </div>
     <!-- Grupo do modo desenvolvedor (v0.26): só aparece com o modo
          ativo (5 toques no nome, na tela Sobre). -->
-    <div class="config-grupo" data-config-grupo="desenvolvedor" data-grupo-desenvolvedor hidden>
+    <div class="config-grupo" data-config-grupo="permissões" data-config-slug="permissoes">
+      <button type="button" class="config-grupo-titulo config-grupo-botao"
+              data-config-grupo-botao aria-expanded="true">
+        <span>Permissões</span><span aria-hidden="true" data-config-grupo-seta>▾</span>
+      </button>
+      <div class="config-grupo-corpo" data-config-grupo-corpo>
+    <div class="painel-offline painel-permissoes">
+      <p class="meta">O que o Povaria pode usar neste aparelho, e
+      para quê. Nada é pedido antes da hora: cada permissão só é
+      solicitada quando você usa a função.</p>
+      <ul class="lista-permissoes">
+        <li class="permissao-item" data-permissao="microfone">
+          <span class="permissao-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></span>
+          <span class="permissao-texto">
+            <strong>Microfone</strong>
+            <small>Gravar sua faixa de áudio junto com o loop e o
+            som dos seus vídeos. A gravação fica no aparelho.</small>
+          </span>
+          <span class="permissao-estado" data-permissao-estado>—</span>
+        </li>
+        <li class="permissao-item" data-permissao="camera">
+          <span class="permissao-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4Z"/><circle cx="12" cy="13.5" r="3.5"/></svg></span>
+          <span class="permissao-texto">
+            <strong>Câmera</strong>
+            <small>Gravar vídeo tocando junto com o loop, na câmera
+            frontal ou traseira que você escolher aqui.</small>
+          </span>
+          <span class="permissao-estado" data-permissao-estado>—</span>
+        </li>
+        <li class="permissao-item" data-permissao="arquivos">
+          <span class="permissao-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/></svg></span>
+          <span class="permissao-texto">
+            <strong>Arquivos</strong>
+            <small>Salvar o áudio e o vídeo exportados em Downloads
+            e importar ritmo ou variação em zip. O app não lê seus
+            outros arquivos.</small>
+          </span>
+          <span class="permissao-estado" data-permissao-estado>Quando você exporta ou importa</span>
+        </li>
+        <li class="permissao-item" data-permissao="notificacoes">
+          <span class="permissao-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 3h-15Z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></svg></span>
+          <span class="permissao-texto">
+            <strong>Notificações</strong>
+            <small>Os avisos do sino são internos do app (novidades
+            e alertas do catálogo) — o Povaria não pede permissão
+            de notificação do sistema.</small>
+          </span>
+          <span class="permissao-estado" data-permissao-estado>Internas do app</span>
+        </li>
+      </ul>
+      <p class="meta">Para mudar uma permissão já concedida ou
+      negada: Ajustes do Android → Apps → POV Ritmos → Permissões.</p>
+    </div>
+      </div>
+    </div>
+    <div class="config-grupo" data-config-grupo="desenvolvedor" data-config-slug="desenvolvedor" data-grupo-desenvolvedor hidden>
       <button type="button" class="config-grupo-titulo config-grupo-botao"
               data-config-grupo-botao aria-expanded="true">
         <span>Desenvolvedor</span><span aria-hidden="true" data-config-grupo-seta>▾</span>
@@ -365,19 +547,19 @@
 
   <nav class="abas" aria-label="Navegação principal">
     <a href="#/" data-aba="home" aria-label="Home" title="Home">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 9.5V20h11V9.5"/><path d="M10 20v-5h4v5"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.8 11.2 12 3.8l8.2 7.4"/><path d="M6.2 9.6V20h11.6V9.6"/><path class="icone-acento" d="M10 20v-4.6h4V20"/></svg>
     </a>
-    <a href="#/ritmos" data-aba="ritmos" aria-label="Ritmos" title="Ritmos">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7" ry="2.6"/><path d="M5 5.5v11c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6v-11"/><path d="M5 10.5c2.2 1.2 4.6 1.8 7 1.8s4.8-.6 7-1.8"/></svg>
+    <a href="#/favoritos" data-aba="favoritos" aria-label="Favoritos" title="Favoritos">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.4C7.1 16.4 3.7 13.1 3.7 9.6 3.7 7 5.6 5.1 8 5.1c1.7 0 3.2.9 4 2.1.8-1.2 2.3-2.1 4-2.1 2.4 0 4.3 1.9 4.3 4.5 0 3.5-3.4 6.8-8.3 10.8Z"/><circle class="icone-acento-cheio" cx="12" cy="12.6" r="1.15"/></svg>
     </a>
-    <a href="#/meus-arquivos" data-aba="meus-arquivos" aria-label="Meus Arquivos" title="Meus Arquivos">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2.5h9A1.5 1.5 0 0 1 21 10v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18Z"/></svg>
+    <a href="#/meus-arquivos" data-aba="meus-arquivos" aria-label="Arquivos" title="Arquivos">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 7.6A1.6 1.6 0 0 1 4.8 6h3.9l2.1 2.5h8.4a1.6 1.6 0 0 1 1.6 1.6v7.8a1.6 1.6 0 0 1-1.6 1.6H4.8a1.6 1.6 0 0 1-1.6-1.6Z"/><path class="icone-acento" d="M3.2 11h17.6"/></svg>
     </a>
     <a href="#/instrumentos" data-aba="instrumentos" aria-label="Instrumentos" title="Instrumentos">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="4.6" r="1.1"/><circle cx="18.4" cy="8.2" r="1.1"/><circle cx="18.4" cy="15.8" r="1.1"/><circle cx="12" cy="19.4" r="1.1"/><circle cx="5.6" cy="15.8" r="1.1"/><circle cx="5.6" cy="8.2" r="1.1"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.6 3.4C10.6 5.4 8.2 9.4 8.4 13.6c.1 2.6 1.6 4.6 3.7 5.2"/><path class="icone-acento" d="M12.6 3.6v13.2"/><circle cx="12.4" cy="17.6" r="3"/><path d="m16.4 7.4 4.4 3.6"/></svg>
     </a>
     <a href="#/loja" data-aba="loja" aria-label="Loja" title="Loja">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5 5.2 4h13.6L20 9.5"/><path d="M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/><path d="M5.5 12.5V20h13v-7.5"/><path d="M9.5 20v-4.5h5V20"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 9.2h15l-1.4 10.6H5.9Z"/><path class="icone-acento" d="M8.6 9.2a3.4 3.4 0 0 1 6.8 0"/></svg>
     </a>
   </nav>
 

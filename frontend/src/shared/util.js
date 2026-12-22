@@ -127,6 +127,48 @@ export function variacaoDoLoop(catalogo, loop) {
   );
 }
 
+// Instrumento só aparece publicamente se toca em algum Ritmo
+// (v0.52, regra dele): cadastrado sem stem em loop de variação
+// alcançável de um ritmo existente não entra na lista de
+// Instrumentos, na busca, no detalhe direto nem na Loja — o
+// cadastro continua existindo (admin/importação/exportação
+// mantêm) e ele volta a aparecer sozinho quando entrar num
+// ritmo/variação. A relação é stem -> loop -> variação -> ritmo.
+export function slugsInstrumentosEmRitmos(catalogo) {
+  const ritmos = porSlug(catalogo?.ritmos);
+  const loops = porSlug(catalogo?.loops);
+  const variacoesPorRitmo = new Map();
+  const slugs = new Set();
+  for (const stem of lista(catalogo?.stems)) {
+    const loop = loops.get(slugDe(stem.loop));
+    const ritmoSlug = slugDe(loop?.ritmo);
+    if (!loop || !ritmos.has(ritmoSlug)) continue;
+    if (!variacoesPorRitmo.has(ritmoSlug)) {
+      variacoesPorRitmo.set(
+        ritmoSlug,
+        new Set(variacoesDoRitmo(catalogo, ritmoSlug).map((v) => v.slug)),
+      );
+    }
+    const variacoes = variacoesPorRitmo.get(ritmoSlug);
+    if (!variacoes.has(slugDe(loop.variacao)) && !variacoes.has(loop.slug)) {
+      continue;
+    }
+    const instrumentoSlug = slugDe(stem.instrumento);
+    if (instrumentoSlug) slugs.add(instrumentoSlug);
+  }
+  return slugs;
+}
+
+export function instrumentosVisiveis(catalogo) {
+  const emRitmos = slugsInstrumentosEmRitmos(catalogo);
+  return lista(catalogo?.instrumentos).filter((instrumento) =>
+    emRitmos.has(instrumento.slug));
+}
+
+export function instrumentoVisivel(catalogo, slug) {
+  return slugsInstrumentosEmRitmos(catalogo).has(slug);
+}
+
 // ---------------------------------------------------------------------------
 // Estado do loop em execução (v0.32): o player registra aqui, por
 // loop, se está tocando e em que ciclo está (contador total de

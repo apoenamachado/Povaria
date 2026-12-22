@@ -1,16 +1,24 @@
 // Home, catálogo de ritmos e lista de instrumentos — sempre a partir
 // dos dados locais (o pacote guardado no aparelho).
 //
-// Home elaborada: busca, escolha de visualização (lista / grid /
-// slide estilo catálogo) e seção de favoritos. Visualização e
+// Home elaborada: busca, escolha de visualização (grid / slide
+// estilo catálogo; Lista saiu da Home na v0.50, pedido dele, e
+// continua só em Favoritos) e seção de favoritos. Visualização e
 // favoritos persistem no aparelho (localStorage).
 
 import { avisar } from "../../shared/avisos.js";
 import { capaGrafica, icone, iconeInstrumento } from "../../shared/icones.js";
-import { esc, lista, slugDe, variacoesDoRitmo } from "../../shared/util.js";
+import { esc, instrumentosVisiveis, lista, slugDe, variacoesDoRitmo } from "../../shared/util.js";
 import { ritmosApagados } from "../desenvolvedor/desenvolvedor.js";
 
-const CHAVE_VISUALIZACAO = "povaria:visualizacao";
+const CHAVE_VISUALIZACAO = "povaria:visualizacao"; // Home
+// Modo de visualização independente por tela (v0.45, pedido
+// dele): Home e Favoritos guardam a escolha separada.
+const CHAVE_VISUALIZACAO_FAVORITOS = "povaria:visualizacao-favoritos";
+const CHAVES_VISUALIZACAO = {
+  home: CHAVE_VISUALIZACAO,
+  favoritos: CHAVE_VISUALIZACAO_FAVORITOS,
+};
 const CHAVE_VISUALIZACAO_PADRAO = "povaria:visualizacaoPadrao";
 const CHAVE_FAVORITOS = "povaria:favoritos"; // antigo: slugs de ritmo
 // Favoritar é da VARIAÇÃO (v0.26, pedido dele): entradas
@@ -18,6 +26,9 @@ const CHAVE_FAVORITOS = "povaria:favoritos"; // antigo: slugs de ritmo
 // para a primeira variação do ritmo (documentado nas Versões).
 const CHAVE_FAVORITOS_VARIACOES = "povaria:favoritos-variacoes";
 export const VISUALIZACOES = ["lista", "grid", "slide"];
+// Home sem Lista (v0.50, pedido dele): só Grid e Slide. Favoritos
+// não foi citado e mantém os três modos.
+export const VISUALIZACOES_HOME = ["grid", "slide"];
 
 function lerLocal(chave) {
   try {
@@ -38,21 +49,41 @@ export function visualizacaoPadrao() {
   const salva = lerLocal(CHAVE_VISUALIZACAO_PADRAO);
   // Padrão de fábrica (v0.25, pedido dele): Slide. Só vale sem
   // preferência salva — escolha já feita não é sobrescrita.
-  return VISUALIZACOES.includes(salva) ? salva : "slide";
+  // Lista salva como padrão migra para Slide (v0.50): o modo não
+  // existe mais na Home e a preferência guardada é corrigida.
+  if (salva === "lista") {
+    gravarLocal(CHAVE_VISUALIZACAO_PADRAO, "slide");
+    if (lerLocal(CHAVE_VISUALIZACAO) === "lista") {
+      gravarLocal(CHAVE_VISUALIZACAO, "slide");
+    }
+    return "slide";
+  }
+  return VISUALIZACOES_HOME.includes(salva) ? salva : "slide";
 }
 
 // Definir o padrão (Configurações) também vale já para a Home: ela
 // abre nesse modo. O botão de ícones na Home troca na hora e guarda
-// a escolha dela sem apagar o padrão configurado.
+// a escolha dela sem apagar o padrão configurado. Favoritos tem
+// escolha própria (v0.45) e não é mexido pelo padrão da Home.
 export function definirVisualizacaoPadrao(modo) {
-  if (!VISUALIZACOES.includes(modo)) return;
+  if (!VISUALIZACOES_HOME.includes(modo)) return;
   gravarLocal(CHAVE_VISUALIZACAO_PADRAO, modo);
   gravarLocal(CHAVE_VISUALIZACAO, modo);
 }
 
-export function visualizacaoAtual() {
-  const salva = lerLocal(CHAVE_VISUALIZACAO);
-  return VISUALIZACOES.includes(salva) ? salva : visualizacaoPadrao();
+export function visualizacaoAtual(escopo = "home") {
+  const chave = CHAVES_VISUALIZACAO[escopo] || CHAVE_VISUALIZACAO;
+  const salva = lerLocal(chave);
+  if (escopo === "favoritos") {
+    return VISUALIZACOES.includes(salva) ? salva : "slide";
+  }
+  // Quem estava em Lista na Home migra para Slide sem quebrar
+  // (v0.50) e a escolha guardada já sai corrigida.
+  if (salva === "lista") {
+    gravarLocal(chave, "slide");
+    return "slide";
+  }
+  return VISUALIZACOES_HOME.includes(salva) ? salva : visualizacaoPadrao();
 }
 
 export function favoritosAtuais() {
@@ -107,7 +138,7 @@ function botaoFavoritoVariacao(ritmo, variacao, favoritos) {
   return `<button type="button" class="botao-favorito botao-favorito-variacao${ativo ? " ativo" : ""}"
     data-favoritar-variacao="${esc(chave)}" aria-pressed="${ativo}"
     aria-label="${ativo ? "Remover" : "Favoritar"} ${esc(variacao.nome)}, variação de ${esc(ritmo.nome)}"
-    title="${ativo ? "Remover dos favoritos" : "Favoritar variação"}"><img data-midia="midia/icones/favorito.jpg" alt="" aria-hidden="true"><span data-midia-aviso hidden></span></button>`;
+    title="${ativo ? "Remover dos favoritos" : "Favoritar variação"}">${icone("coracao")}</button>`;
 }
 
 // Home e Ritmos com variações (v0.23, prévia aprovada): cada ritmo
@@ -115,8 +146,8 @@ function botaoFavoritoVariacao(ritmo, variacao, favoritos) {
 // abre o Detalhe do Ritmo) e, logo abaixo, os cards das variações
 // dele — tocar numa variação cai direto na Tela de Ritmo com ela
 // selecionada. A lista de variações muda com o modo de
-// visualização: lista (linhas simples), grid (card retangular só
-// com a cor do ritmo e o nome, 3 por linha — v0.29) ou slide
+// visualização: grid (card igual ao Slide, metade da largura —
+// v0.46) ou slide na Home; lista (linhas simples) só em Favoritos
 // (cards grandes deslizáveis, com pontos de posição).
 // Imagem da variação (v0.24): cada variação pode ter imagem
 // própria (campo opcional `imagem` nos dados); sem ela, cai para
@@ -129,71 +160,38 @@ function capaVariacao(ritmo, variacao, classe) {
     : capaGrafica(ritmo, `${classe} capa-grafica`);
 }
 
-// Cor do ritmo no Grid (v0.29, pedido dele): uma cor para cada
-// ritmo, "aleatória" mas estável — derivada do slug, a mesma em
-// toda abertura (não sorteada a cada render, para o ritmo não
-// trocar de cor a cada visita). Paleta fechada de tons escuros
-// o bastante para o nome em branco continuar legível.
-const CORES_RITMO = [
-  "#b34700", // terracota
-  "#3e6b34", // verde cerrado
-  "#1d5c7a", // azul rio
-  "#6b3fa0", // ipê roxo
-  "#7a1f2b", // bordô
-  "#8a5a00", // ocre
-  "#14665a", // verde-água
-  "#6b3a1f", // barro
-  "#9c2b54", // magenta escuro
-  "#33526e", // azul noite
-];
-
-export function corDoRitmo(ritmo) {
-  const chave = String(ritmo?.slug || ritmo?.nome || "");
-  let soma = 7;
-  for (let i = 0; i < chave.length; i += 1) {
-    soma = (soma * 17 + chave.charCodeAt(i)) >>> 0;
-  }
-  return CORES_RITMO[soma % CORES_RITMO.length];
-}
-
-function cartaoVariacao(ritmo, variacao, visualizacao, favoritos = []) {
+function cartaoVariacao(ritmo, variacao, visualizacao, favoritos = [], mostrarRitmo = false) {
+  // Grid (v0.46, pedido dele): Home e Favoritos no mesmo
+  // padrão — card igual ao do Slide (capa inteira + nome sobre
+  // o degradê), metade da largura, sem descrição, só o nome
+  // da variação. Slide mantém a descrição pequena.
   const selo = variacao.exemplo
     ? ` <span class="selo-exemplo">Exemplo</span>`
     : "";
-  // Grid (v0.29, pedido dele): simplificado — só o card
-  // retangular com a cor do ritmo ocupando o card inteiro (sem
-  // margem/respiro da cor) e o nome, 3 por linha, sem slide nem
-  // rolagem lateral. O nome no card é o da variação (é nela que
-  // se toca); o ritmo já está identificado no cabeçalho do
-  // grupo, logo acima.
-  // Slide (v0.25): estilo portal de streaming, quase um Hero —
-  // imagem ocupando todo o card, título grande e descrição
-  // pequena sobre o degradê.
-  const descricaoSlide = variacao.descricao || ritmo.descricao || "";
-  const cor = visualizacao === "grid" ? corDoRitmo(ritmo) : null;
+  const descricaoSlide = visualizacao === "slide"
+    ? variacao.descricao || ritmo.descricao || ""
+    : "";
   const conteudo =
     visualizacao === "lista"
       ? `<span class="variacao-ponto" aria-hidden="true"></span>
-         <span class="variacao-nome">${esc(variacao.nome)}${selo}</span>
+         <span class="variacao-nome">${esc(variacao.nome)}${selo}${mostrarRitmo ? ` <span class="meta">${esc(ritmo.nome)}</span>` : ""}</span>
          <span class="linha-seta" aria-hidden="true">›</span>`
-      : visualizacao === "grid"
-        ? `<strong class="variacao-nome">${esc(variacao.nome)}${selo}</strong>`
-        : `${capaVariacao(ritmo, variacao, "variacao-capa")}
+      : `${capaVariacao(ritmo, variacao, "variacao-capa")}
          <span class="variacao-hero-texto">
            <span class="variacao-nome">${esc(variacao.nome)}${selo}</span>
            ${descricaoSlide ? `<span class="variacao-descricao-slide">${esc(descricaoSlide)}</span>` : ""}
          </span>`;
   return `
-      <li class="variacao-item">
+      <li class="variacao-item" data-busca-variacao="${esc(
+        `${variacao.nome} ${ritmo.nome} ${variacao.descricao || ""}`.toLowerCase(),
+      )}">
         <a class="variacao-card" data-variacao-card
            data-ritmo="${esc(ritmo.slug)}" data-variacao="${esc(variacao.slug)}"
-           ${cor ? `data-cor-ritmo="${cor}" style="background:${cor}"` : ""}
            href="#/ritmo/${encodeURIComponent(ritmo.slug)}/${encodeURIComponent(variacao.slug)}"
            aria-label="Tocar ${esc(variacao.nome)}, variação de ${esc(ritmo.nome)}">${conteudo}</a>
         ${botaoFavoritoVariacao(ritmo, variacao, favoritos)}
       </li>`;
 }
-
 function grupoRitmo(ritmo, favoritos, visualizacao, catalogo) {
   const variacoes = variacoesDoRitmo(catalogo, ritmo.slug);
   const meta = [ritmo.territorio, ritmo.matriz].filter(Boolean).map(esc).join(" · ");
@@ -243,14 +241,16 @@ function listaRitmos(ritmos, visualizacao, favoritos, id = "", catalogo = null) 
     .join("")}</div>`;
 }
 
-function seletorVisualizacao(visualizacao) {
+function seletorVisualizacao(visualizacao, escopo = "home") {
   const rotulos = { lista: "Lista", grid: "Grid", slide: "Slide" };
   const iconesModo = { lista: "lista", grid: "grade", slide: "slide" };
-  return `<div class="visualizacao" role="group" aria-label="Tipo de visualização dos ritmos">
-        ${VISUALIZACOES.map(
+  const modos = escopo === "favoritos" ? VISUALIZACOES : VISUALIZACOES_HOME;
+  return `<div class="visualizacao" role="group" aria-label="Tipo de visualização">
+        ${modos.map(
           (modo) => `<button type="button" data-visualizacao="${modo}"
+            data-visualizacao-escopo="${escopo}"
             aria-pressed="${modo === visualizacao}"
-            aria-label="Ver ritmos em ${rotulos[modo].toLowerCase()}"
+            aria-label="Ver em ${rotulos[modo].toLowerCase()}"
             title="${rotulos[modo]}"
             class="${modo === visualizacao ? "ativo" : ""}">${icone(iconesModo[modo])}</button>`,
         ).join("")}
@@ -397,7 +397,7 @@ export function renderNotificacoes(catalogo) {
     return `
       <h2 class="titulo-tela">Notificações</h2>
       <div class="estado-vazio notificacoes-vazias">
-        <img data-midia="midia/ritmos/coco.jpg" alt="" loading="lazy">
+        <img data-midia="midia/ritmos/jongo.jpg" alt="" loading="lazy">
         <span data-midia-aviso hidden></span>
         <p>Nenhuma novidade ou alerta no momento.</p>
       </div>`;
@@ -434,7 +434,7 @@ export function renderNotificacoes(catalogo) {
       <h2 class="titulo-tela">Notificações</h2>
       <button type="button" class="botao-texto notificacoes-limpar" data-notificacoes-limpar>Limpar todas</button>
     </div>
-    <p class="meta notificacoes-dica">Arraste uma notificação para a esquerda para apagá-la.</p>
+    <p class="meta notificacoes-dica">Arraste para a esquerda para apagar.</p>
     <ul class="lista-notificacoes">${itens}</ul>`;
 }
 
@@ -509,10 +509,15 @@ export function ligarNotificacoes(raiz, catalogo, recarregar) {
   });
 }
 
-// Favoritos (v0.26): lista de VARIAÇÕES favoritas, sempre em
-// Slide com cards menores, cabendo 3 por vez — independente do
-// modo de visualização escolhido para os ritmos.
-function renderFavoritosVariacoes(catalogo, favoritos) {
+// Favoritos (v0.42, alteração estrutural pedida por ele): aba
+// própria no lugar da aba Ritmos. Favorita-se somente a
+// Variação, nunca o ritmo; a aba lista apenas as variações
+// favoritas, sem agrupar por ritmo, nos mesmos modos da Home:
+// Lista, Grid ou Slide. Favorito antigo de ritmo migra para a
+// primeira variação dele (migrarFavoritosAntigos) e não quebra.
+export function renderFavoritos(catalogo) {
+  const visualizacao = visualizacaoAtual("favoritos");
+  const favoritos = migrarFavoritosAntigos(catalogo);
   const itens = [];
   for (const chave of favoritos) {
     const [ritmoSlug, variacaoSlug] = chave.split("/");
@@ -521,26 +526,25 @@ function renderFavoritosVariacoes(catalogo, favoritos) {
     const variacao = variacoesDoRitmo(catalogo, ritmoSlug)
       .find((v) => v.slug === variacaoSlug);
     if (!variacao) continue;
-    itens.push(`
-      <li class="favorito-variacao-item">
-        <a class="favorito-variacao-card" data-favorito-variacao-card
-           data-ritmo="${esc(ritmo.slug)}" data-variacao="${esc(variacao.slug)}"
-           href="#/ritmo/${encodeURIComponent(ritmo.slug)}/${encodeURIComponent(variacao.slug)}"
-           aria-label="Tocar ${esc(variacao.nome)}, variação de ${esc(ritmo.nome)}">
-          ${capaVariacao(ritmo, variacao, "favorito-variacao-capa")}
-          <span class="favorito-variacao-texto">
-            <strong>${esc(variacao.nome)}${variacao.exemplo ? ` <span class="selo-exemplo">Exemplo</span>` : ""}</strong>
-            <span class="meta">${esc(ritmo.nome)}</span>
-          </span>
-        </a>
-        ${botaoFavoritoVariacao(ritmo, variacao, favoritos)}
-      </li>`);
+    itens.push(cartaoVariacao(ritmo, variacao, visualizacao, favoritos, true));
   }
-  if (!itens.length) return "";
   return `
-    <div class="secao-cabeca"><h3>Favoritos</h3></div>
-    <ul class="favoritos-variacoes" id="lista-favoritos"
-        aria-label="Variações favoritas">${itens.join("")}</ul>`;
+    <div class="secao-cabeca favoritos-cabeca">
+      <h2 class="titulo-tela">Favoritos</h2>
+      ${seletorVisualizacao(visualizacao, "favoritos")}
+    </div>
+    <label class="busca favoritos-busca" data-busca-caixa hidden>
+      <span class="sr-only">Buscar nos favoritos</span>
+      <input type="search" id="busca-favoritos" placeholder="Buscar nos favoritos…" autocomplete="off">
+    </label>
+    ${itens.length
+      ? `<ul class="variacoes-home variacoes-${visualizacao} favoritos-lista"
+           data-favoritos-lista data-modo="${visualizacao}"
+           aria-label="Variações favoritas">${itens.join("")}</ul>`
+      : `<p class="aviso" data-favoritos-vazio>Nenhuma variação favorita ainda.
+         Toque no coração do card de uma variação, na Home, para
+         guardar o toque aqui.</p>`}
+    <p class="aviso" id="busca-favoritos-vazia" hidden>Nenhum favorito encontrado para essa busca.</p>`;
 }
 
 // Sem nenhum ritmo (v0.30): estado vazio honesto, com busca
@@ -559,11 +563,10 @@ export function renderHome(catalogo) {
   const favoritos = migrarFavoritosAntigos(catalogo);
   return `
     ${renderPainelNoticias(catalogo)}
-    <label class="busca home-busca">
+    <label class="busca home-busca" data-busca-caixa hidden>
       <span class="sr-only">Buscar ritmo</span>
       <input type="search" id="busca-home" placeholder="Buscar ritmo, variação, território…" autocomplete="off">
     </label>
-    ${renderFavoritosVariacoes(catalogo, favoritos)}
     <div class="secao-cabeca">
       <h3>Ritmos</h3>
       ${seletorVisualizacao(visualizacao)}
@@ -582,7 +585,7 @@ export function renderCatalogo(catalogo) {
       <h2 class="titulo-tela">Ritmos</h2>
       ${seletorVisualizacao(visualizacao)}
     </div>
-    <label class="busca">
+    <label class="busca" data-busca-caixa hidden>
       <span class="sr-only">Buscar ritmo</span>
       <input type="search" id="busca-ritmos" placeholder="Buscar ritmo, variação, território…" autocomplete="off">
     </label>
@@ -593,39 +596,40 @@ export function renderCatalogo(catalogo) {
 }
 
 export function renderInstrumentos(catalogo) {
-  const instrumentos = [...lista(catalogo?.instrumentos)].sort((a, b) =>
+  // v0.52: só instrumento que aparece em algum Ritmo; cadastrado
+  // sem ritmo não é exibido (nem na busca desta lista).
+  const instrumentos = [...instrumentosVisiveis(catalogo)].sort((a, b) =>
     String(a.nome).localeCompare(String(b.nome), "pt-BR"),
   );
   if (!instrumentos.length)
     return `<p class="aviso">Nenhum instrumento no catálogo ainda.</p>`;
+  // Cards compactos, só com o nome (v0.41, pedido dele): sem
+  // descrição na lista — ela continua no detalhe do instrumento.
   const itens = instrumentos
     .map(
       (instrumento) => `
       <li data-busca-instrumento="${esc(
         `${instrumento.nome} ${instrumento.descricao || ""}`.toLowerCase(),
       )}">
-        <a class="linha-instrumento" href="#/instrumento/${encodeURIComponent(instrumento.slug)}">
-          <span class="linha-icone">${
+        <a class="instrumento-card" data-instrumento-card
+           href="#/instrumento/${encodeURIComponent(instrumento.slug)}">
+          <span class="instrumento-card-icone">${
             instrumento.imagem
               ? `<img data-midia="${esc(instrumento.imagem)}" alt="" loading="lazy"><span data-midia-aviso hidden></span>`
               : iconeInstrumento(instrumento.slug, instrumento.nome)
           }</span>
-          <span class="linha-texto">
-            <strong>${esc(instrumento.nome)}</strong>
-            ${instrumento.descricao ? `<span class="meta">${esc(instrumento.descricao)}</span>` : ""}
-          </span>
-          <span class="linha-seta" aria-hidden="true">›</span>
+          <strong>${esc(instrumento.nome)}</strong>
         </a>
       </li>`,
     )
     .join("");
   return `
     <h2 class="titulo-tela">Instrumentos</h2>
-    <label class="busca">
+    <label class="busca" data-busca-caixa hidden>
       <span class="sr-only">Filtrar instrumentos</span>
       <input type="search" id="busca-instrumentos" placeholder="Filtrar instrumento…" autocomplete="off">
     </label>
-    <ul class="lista-instrumentos">${itens}</ul>
+    <ul class="instrumentos-grade">${itens}</ul>
     <p class="aviso" id="busca-instrumentos-vazia" hidden>Nenhum instrumento encontrado.</p>`;
 }
 
@@ -747,6 +751,14 @@ export function ligarBusca(raiz, recarregar) {
     raiz.querySelector("#busca-vazia"),
     "busca",
   );
+  // Busca de Favoritos filtra na própria tela (v0.46): sem
+  // campo aqui, a lupa caía na Home.
+  ligarFiltro(
+    raiz.querySelector("#busca-favoritos"),
+    [...raiz.querySelectorAll("[data-favoritos-lista] .variacao-item")],
+    raiz.querySelector("#busca-favoritos-vazia"),
+    "buscaVariacao",
+  );
   ligarFiltro(
     raiz.querySelector("#busca-instrumentos"),
     [...raiz.querySelectorAll("[data-busca-instrumento]")],
@@ -755,7 +767,11 @@ export function ligarBusca(raiz, recarregar) {
   );
   for (const botao of raiz.querySelectorAll("[data-visualizacao]")) {
     botao.addEventListener("click", () => {
-      gravarLocal(CHAVE_VISUALIZACAO, botao.dataset.visualizacao);
+      gravarLocal(
+        CHAVES_VISUALIZACAO[botao.dataset.visualizacaoEscopo] ||
+          CHAVE_VISUALIZACAO,
+        botao.dataset.visualizacao,
+      );
       if (recarregar) recarregar();
     });
   }

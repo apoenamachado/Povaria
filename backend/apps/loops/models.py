@@ -8,7 +8,13 @@ class Loop(models.Model):
                               related_name="loops", verbose_name="ritmo")
     titulo = models.CharField("título", max_length=160,
                               help_text="Ex.: Jongo — toque tradicional.")
-    andamento_bpm = models.PositiveIntegerField("andamento (BPM)", default=96)
+    # BPM limitado a 40-260 (v0.52), igual ao app: o admin recusa
+    # fora da faixa; valor antigo fora dela é limitado na leitura
+    # pelo app (clamp declarado), sem apagar o cadastro.
+    andamento_bpm = models.PositiveIntegerField(
+        "andamento (BPM)", default=96,
+        validators=[MinValueValidator(40), MaxValueValidator(260)],
+        help_text="Entre 40 e 260 BPM.")
     compasso = models.CharField("compasso", max_length=20, default="4/4")
     variacao = models.ForeignKey(
         "ritmos.Variacao", on_delete=models.PROTECT,

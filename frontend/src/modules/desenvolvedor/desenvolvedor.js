@@ -21,7 +21,7 @@
 // no IndexedDB (camada sobre o catálogo embutido/baixado) e
 // sobrevive a fechar/abrir o app.
 
-import { CACHE_MIDIA, URL_MIDIA } from "../../shared/config.js";
+import { CACHE_MIDIA, limitarBpm, URL_MIDIA } from "../../shared/config.js";
 import { db } from "../../shared/db.js";
 import { lista, normalizarCaminhoMidia, slugDe } from "../../shared/util.js";
 import { criarZipPovaria, lerZipPovaria } from "../../shared/zip.js";
@@ -148,6 +148,26 @@ async function lerCatalogoImportado() {
   }
 }
 
+// BPM 40–260 também na importação/exportação (v0.52): loop que
+// chega ou sai com andamento fora da faixa é limitado (clamp)
+// para a borda, sem recusar o zip por isso.
+function loopsComBpmLimitado(loops) {
+  return lista(loops).map((loop) => {
+    if (!loop || typeof loop !== "object") return loop;
+    const bruto = Number(loop.andamento_bpm);
+    const limitado = limitarBpm(bruto, 100);
+    return {
+      ...loop,
+      andamento_bpm: limitado,
+      // Clamp declarado (v0.52): a Tela de Ritmo mostra que o
+      // valor guardado precisou ser limitado para 40–260.
+      ...(Number.isFinite(bruto) && bruto > 0 && limitado !== Math.round(bruto)
+        ? { bpm_limitado: true }
+        : {}),
+    };
+  });
+}
+
 function mesclarPorSlug(base, importados) {
   const mapa = new Map(lista(base).map((item) => [item.slug, item]));
   for (const item of lista(importados)) {
@@ -198,7 +218,7 @@ export async function aplicarCatalogoImportado(catalogoBase) {
   if (!importado) return catalogo;
   catalogo.ritmos = mesclarPorSlug(catalogo.ritmos, importado.ritmos);
   catalogo.variacoes = mesclarPorSlug(catalogo.variacoes, importado.variacoes);
-  catalogo.loops = mesclarPorSlug(catalogo.loops, importado.loops);
+  catalogo.loops = loopsComBpmLimitado(mesclarPorSlug(catalogo.loops, importado.loops));
   catalogo.instrumentos = mesclarPorSlug(
     catalogo.instrumentos,
     importado.instrumentos,
@@ -367,7 +387,7 @@ async function montarZipExportacao({
     exportadoEm: new Date().toISOString(),
     ritmo,
     variacoes,
-    loops,
+    loops: loopsComBpmLimitado(loops),
     stems,
     instrumentos,
     faixas,
@@ -590,7 +610,7 @@ export async function importarZipPovaria(arquivo, tipoEsperado, catalogoAtual) {
     camada.ritmos = mesclarPorSlug(camada.ritmos, [manifesto.ritmo]);
   }
   camada.variacoes = mesclarPorSlug(camada.variacoes, manifesto.variacoes);
-  camada.loops = mesclarPorSlug(camada.loops, manifesto.loops);
+  camada.loops = loopsComBpmLimitado(mesclarPorSlug(camada.loops, manifesto.loops));
   camada.instrumentos = mesclarPorSlug(camada.instrumentos, manifesto.instrumentos);
   const loopsNovos = new Set(lista(manifesto.loops).map((l) => l.slug));
   camada.stems = [
